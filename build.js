@@ -284,6 +284,11 @@ function build() {
 
   // The public site uses the source assets. Compiled chunks belong only to /app/assets.
   copyPublishedTree(path.join(SRC, 'frontend', 'assets'), path.join(DIST, 'assets'));
+  // Keep the previous deployment's icon reachable for already-open tabs.
+  if (REF === COMPATIBLE_REF) {
+    fs.copyFileSync(path.join(DIST, 'assets', 'trycord-assets', 'app', 'favicon.svg'),
+      path.join(app, 'assets', 'favicon-GBAbCnNy.svg'));
+  }
 
   // Deployment-local page revisions. The product repo owns the canonical
   // public/; anything an operator of this deployment needs to say differently

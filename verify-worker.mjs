@@ -171,14 +171,18 @@ console.log('\n--- every page in the tree, by its clean address ---');
     + ' pages are reachable by their clean address (a page cannot 404 by being forgotten)');
 }
 
-console.log('\n--- app tab icon does not depend on a separate asset ---');
-{
-  const { body } = await hit('/app/login');
-  const icon = /<link rel="icon"[^>]+href="([^"]+)"/i.exec(body)?.[1];
-  if (!icon?.startsWith('data:image/svg+xml,') || !decodeURIComponent(icon).includes('Trycord favicon')) {
-    fail('The desktop app inline tab icon is missing or is not the Trycord mark');
-  } else {
-    ok(true, 'The login document includes the Trycord tab icon');
+if (JSON.parse(fs.readFileSync(path.join(DIST, 'build-info.json'), 'utf8')).logoCommit) {
+  console.log('\n--- app tab icon does not depend on a separate asset ---');
+  {
+    const { body } = await hit('/app/login');
+    const icon = /<link rel="icon"[^>]+href="([^"]+)"/i.exec(body)?.[1];
+    if (!icon?.startsWith('data:image/svg+xml,') || !decodeURIComponent(icon).includes('Trycord favicon')) {
+      fail('The desktop app inline tab icon is missing or is not the Trycord mark');
+    } else {
+      ok(true, 'The login document includes the Trycord tab icon');
+    }
+    const legacyIcon = await hit('/app/assets/favicon-GBAbCnNy.svg');
+    if (legacyIcon.status !== 200 || !legacyIcon.type.includes('image/svg+xml')) fail('Already-open tabs lost their previous favicon');
   }
 }
 
