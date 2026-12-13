@@ -41,6 +41,12 @@ TRYCORD_REF=<sha> node build.js
 The build clones into `.build/`, which is gitignored. The resolved commit is
 printed so a deploy can be traced back to a source revision.
 
+The default pin temporarily tracks the API-compatible product revision and
+applies only the three Ember authentication presentation files from the pinned
+auth update. This keeps the website on a compatible API until the production
+backends support the newer product routes. Building an explicitly different
+`TRYCORD_REF` skips the patch and uses that complete revision.
+
 ## Deploying
 
 ```bash

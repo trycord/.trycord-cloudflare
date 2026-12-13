@@ -652,3 +652,55 @@ button { cursor: pointer; }
 }
 .login-submit:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
 .login-submit:disabled { opacity: 0.6; }
+
+/* Account pages share the app's Ember halo and a quick, optional entrance. */
+.login-body {
+  background:
+    radial-gradient(65ch 54ch at 19% 23%, var(--color-accent-muted), transparent 72%),
+    radial-gradient(64ch 48ch at 96% 72%, var(--color-accent-muted), transparent 77%),
+    var(--color-background);
+}
+.login-page { min-height: calc(100svh - var(--masthead-height, 72px)); }
+.login-card {
+  position: relative; min-width: 0;
+  background: linear-gradient(145deg, var(--color-surface-elevated) 0%, var(--color-surface) 58%);
+  box-shadow: 0 28px 72px -33px var(--color-overlay-scrim);
+}
+.login-card::before {
+  content: ''; position: absolute; inset: -1px 18% auto; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+}
+.login-brand .login-brand-mark {
+  width: auto; height: auto; justify-self: start;
+  min-height: 44px; padding: 5px 13px 5px 8px; border: 1px solid var(--color-border);
+  border-radius: 14px; background: var(--color-surface);
+}
+.login-brand {
+  position: relative; isolation: isolate; min-width: 0;
+}
+.login-brand::after {
+  content: ''; pointer-events: none; position: absolute; z-index: -1;
+  width: min(78%, 360px); aspect-ratio: 2.25; top: -24px; right: 12px;
+  transform: rotate(-22deg);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 32%, transparent);
+  box-shadow: 0 0 0 13px color-mix(in srgb, var(--color-accent) 5%, transparent);
+  border-radius: 50%;
+}
+.login-card :is(h1, h2, p, a) { overflow-wrap: anywhere; }
+.login-card .login-input { font-size: 16px; }
+@media (max-width: 980px) {
+  .login-page { padding: clamp(18px, 4vw, 36px) 14px; }
+  .login-grid { max-width: 34rem; min-width: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-card { animation: site-auth-enter 400ms cubic-bezier(.18,.75,.22,1) both; }
+  .login-brand::after { animation: site-auth-orbit 740ms cubic-bezier(.18,.75,.22,1) both; }
+}
+@keyframes site-auth-enter {
+  from { opacity: .78; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes site-auth-orbit {
+  from { opacity: .15; transform: rotate(-30deg) scale(.93); }
+  to { opacity: 1; transform: rotate(-22deg) scale(1); }
+}

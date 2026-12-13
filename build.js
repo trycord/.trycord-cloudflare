@@ -31,7 +31,10 @@ const { assertEntry, copyPublishedTree, checkPublishedTree } = require('./publis
 const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
 
 // Update the pin deliberately when promoting a new product build.
-const REF = process.env.TRYCORD_REF || 'd80b9e9cb5cb56d0229905e91d9009e353173356';
+const COMPATIBLE_REF = '0ef44c51e405251eb18bc78f3949b05d5289df78';
+const REF = process.env.TRYCORD_REF || COMPATIBLE_REF;
+const AUTH_STYLE_REF = '0b65af42fe7b75e8e913649aba76f850e7204b03';
+const AUTH_STYLE_PATHS = ['frontend/src/screens/AuthFrame.tsx', 'frontend/src/screens/auth-frame.css', 'public/css/site.css'];
 
 // The repository this deployment itself lives in.
 //
@@ -183,7 +186,18 @@ function clientDir() {
   return path.join(SRC, 'frontend', 'dist');
 }
 
+function stageAuthStyle() {
+  if (REF !== COMPATIBLE_REF) return;
+  git('-C', SRC, 'fetch', '--quiet', '--depth', '2', 'origin', AUTH_STYLE_REF);
+  const patch = execFileSync('git', ['-C', SRC, 'diff', '--binary', AUTH_STYLE_REF + '^', AUTH_STYLE_REF, '--', ...AUTH_STYLE_PATHS]);
+  if (!patch.length) throw new Error('The pinned Ember auth update has no deployment changes.');
+  execFileSync('git', ['-C', SRC, 'apply', '--check'], { input: patch });
+  execFileSync('git', ['-C', SRC, 'apply'], { input: patch });
+  process.stdout.write(`auth styling from ${AUTH_STYLE_REF}\n`);
+}
+
 function buildClient() {
+  stageAuthStyle();
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
   for (const args of [['ci', '--include=dev', '--no-audit', '--no-fund'], ['run', 'build']]) {
@@ -357,7 +371,8 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, builtAt: new Date().toISOString() }, null, 2) + '\n',
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF } : {}),
+    builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
 const n = fs.readdirSync(DIST, { recursive: true }).filter((f) => fs.statSync(path.join(DIST, f)).isFile()).length;
