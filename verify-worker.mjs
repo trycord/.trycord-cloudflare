@@ -19,7 +19,7 @@ const PORT = 9988;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json',
-  '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2', '.map': 'application/json', '.txt': 'text/plain',
 };
 
@@ -175,12 +175,40 @@ console.log('\n--- app caching keeps documents current and hashed chunks reusabl
 console.log('\n--- the public support desk opens the mounted ticket app ---');
 {
   const landing = await hit('/support');
-  const desk = await hit('/support/tickets');
-  if (landing.status !== 200 || landing.desktop || !landing.body.includes('href="/support/tickets"') ||
-      desk.status !== 200 || !desk.desktop || !desk.base.includes('/app/')) {
+  const desk = await hit('/app/support/tickets');
+  const appeal = await hit('/support/tickets');
+  if (landing.status !== 200 || landing.desktop || !landing.body.includes('href="/app/support/tickets"') ||
+      [desk, appeal].some(result => result.status !== 200 || !result.desktop || !result.base.includes('/app/'))) {
     fail('The support landing or its ticket application is not reachable.');
+  } else {
+    ok(true, 'the support CTA and existing appeal links both reach the ticket application');
   }
 }
+console.log('\n--- homepage styles render as CSS, not HTML ---');
+{
+  const home = await hit('/');
+  const styles = [...home.body.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)].map((match) => match[1]);
+  if (!styles.length) fail('The homepage did not declare stylesheets.');
+  for (const style of styles) {
+    const css = await hit(style);
+    if (css.status !== 200 || !/^text\/css\b/i.test(css.type) || /^\s*<!doctype html/i.test(css.body)) {
+      fail(style + ' did not serve a stylesheet.');
+    }
+  }
+}
+
+console.log('\n--- the homepage showcase media is available ---');
+{
+  const home = await hit('/');
+  const paths = [...new Set([...home.body.matchAll(/"(\/media\/[\w./-]+\.(?:png|webp|mp4))"/g)].map((match) => match[1]))];
+  if (paths.length < 8) fail('Showcase images or videos are missing from the homepage.');
+  for (const pathname of paths) {
+    const media = await hit(pathname);
+    const mime = MIME[path.extname(pathname)];
+    if (media.status !== 200 || media.type !== mime || !media.body.length) fail(pathname + ' did not serve its media file.');
+  }
+}
+
 console.log('\n--- public assets still served ---');
 {
   let n = 0;

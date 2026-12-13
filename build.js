@@ -17,6 +17,7 @@
 //   TRYCORD_REF=<sha> node build.js     # pin an exact commit
 //   TRYCORD_REPO=<path-or-url> node build.js
 const { execFileSync } = require('child_process');
+const { createHash } = require('node:crypto');
 const fs = require('fs');
 const path = require('path');
 const { assertEntry, copyPublishedTree, checkPublishedTree } = require('./publish-tree');
@@ -41,6 +42,7 @@ const OCCUPANTS_REF = '7cced5e6523c09afd20b86689a87caa0b56a40fe';
 const WORKSPACE_LOAD_REF = '904020340a393cd7a612e80162586f3d1597431a';
 const EXPANSION_REF = '34275cbfa21bf285d41b54c6c8329d6e147abecf';
 const SETTINGS_REF = '021279b601d1f6497906cce4005ecd8ae2248ec6';
+const SHOWCASE_REF = '959db7c8fc3b45af87deeb5a5faa67a2febee6d5';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -294,6 +296,7 @@ function buildClient() {
     git('-C', SRC, 'checkout', EXPANSION_REF, '--', ...EXPANSION_SNAPSHOTS);
     stageSnapshot('personal and community settings', EXPANSION_REF, SETTINGS_REF, ['frontend/mobile', 'frontend/src']);
     git('-C', SRC, 'checkout', SETTINGS_REF, '--', 'frontend/src/platform/api.ts');
+    stageSnapshot('public showcase', SETTINGS_REF, SHOWCASE_REF, ['public']);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -307,6 +310,19 @@ function buildClient() {
   if (!index.includes('<meta name="trycord-auth" content="app"')) {
     throw new Error('The frontend build did not produce the reworked web client.');
   }
+}
+
+function fingerprintHomeAssets(home) {
+  const html = fs.readFileSync(home, 'utf8');
+  const stamped = html.replace(/"(\/(?:css|media)\/[\w./-]+\.(?:css|webp|png|mp4))"/g, (_, url) => {
+    const asset = path.join(DIST, url.slice(1));
+    const hash = createHash('sha256').update(fs.readFileSync(asset)).digest('hex').slice(0, 12);
+    const ext = path.extname(asset);
+    const suffix = '.' + hash + ext;
+    fs.copyFileSync(asset, asset.slice(0, -ext.length) + suffix);
+    return '"' + url.slice(0, -ext.length) + suffix + '"';
+  });
+  fs.writeFileSync(home, stamped);
 }
 
 function build() {
@@ -347,6 +363,7 @@ function build() {
   if (!homeFrom) {
     throw new Error('FATAL: no homepage found (looked for dist/welcome.html and dist/home.html)');
   }
+  fingerprintHomeAssets(path.join(DIST, homeFrom));
   fs.copyFileSync(path.join(DIST, homeFrom), path.join(DIST, 'index.html'));
   process.stdout.write(`  index.html <- ${homeFrom}\n`);
 
@@ -473,7 +490,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

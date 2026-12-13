@@ -81,3 +81,11 @@
   .legal-article { max-width: none; border: 0; color: black; background: white; padding: 0; }
   .legal-article :is(h2,h3) { color: black; }
 }
+
+/* Keep long-form policies quiet: strong title, one seam, legible navigation. */
+.legal-page .legal-sidebar {
+  border-color: var(--editorial-line);
+  border-radius: var(--editorial-corner);
+  background: var(--editorial-panel);
+}
+.legal-page .legal-article { min-width: 0; }

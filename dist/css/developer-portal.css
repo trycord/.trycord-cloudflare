@@ -34,3 +34,24 @@
   .dev-doors { grid-template-columns: 1fr; }
   .dev-actions a { flex: 1 1 200px; justify-content: center; }
 }
+
+/* Operator-facing guides use the same editorial grid as the product site. */
+.dev-portal .dev-lead {
+  border-bottom: 1px solid var(--editorial-line);
+  padding-bottom: clamp(1.5rem, 4vw, 3.25rem);
+}
+.dev-portal .dev-lead h1 {
+  font-size: var(--editorial-display);
+  line-height: 1.01;
+  font-weight: 720;
+  letter-spacing: -.06em;
+  text-wrap: balance;
+}
+.dev-portal .dev-map, .dev-portal .dev-doors > a {
+  border-radius: var(--editorial-corner);
+  border-color: var(--editorial-line);
+  background: var(--editorial-panel);
+}
+@media (max-width: 570px) {
+  .dev-portal .dev-lead h1 { font-size: clamp(2.35rem, 11vw, 3.5rem); }
+}

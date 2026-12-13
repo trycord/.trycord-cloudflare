@@ -7,7 +7,6 @@
   --glass-bottom: #c5776814;
   --glass-stage: #2e2429;
   --glass-warm: #a254493d;
-  --glass-cool: #5055765c;
   --glass-sheen: #ffddd82e;
   --glass-shadow: #0c080e45;
 }
@@ -19,11 +18,10 @@
   --glass-bottom: #ffffff52;
   --glass-stage: #eedcd6;
   --glass-warm: #ee967667;
-  --glass-cool: #b6b7dd8c;
   --glass-sheen: #ffffffa3;
   --glass-shadow: #3a202c26;
 }
-.workbench-page .site-header { background: var(--color-background); }
+.workbench-page .site-header { --masthead-height: 60px; background: var(--color-background); }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .workbench-page .site-header {
     background: color-mix(in srgb, var(--color-background) 77%, transparent);
@@ -31,11 +29,7 @@
     backdrop-filter: blur(16px);
   }
 }
-.workbench-page .site-header .wrap { min-height: 60px; }
 .workbench-page .masthead-actions .btn { border-radius: 999px; }
-.workbench-page .site-nav .nav-trigger .chevron {
-  width: 14px; height: 14px; padding: 0; border: 0; border-radius: 0; background: transparent;
-}
 /* The landing shares the same background as the public docs and portal. */
 .ember-workbench { background: transparent; }
 .workbench-lead { text-align: center; padding: clamp(42px, 7vw, 101px) 0 clamp(32px, 5vw, 60px); }
@@ -64,7 +58,7 @@
   padding: clamp(14px, 4vw, 54px) clamp(12px, 8.5vw, 125px);
   border: 1px solid var(--workbench-divider); border-radius: clamp(16px, 3vw, 34px);
   background: radial-gradient(ellipse at 12% 14%, var(--glass-warm), transparent 68%),
-    radial-gradient(ellipse at 88% 73%, var(--glass-cool), transparent 70%), var(--glass-stage);
+    var(--glass-stage);
 }
 .workbench-stage::before {
   content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -18%;
@@ -223,15 +217,11 @@
 
 /* These shortcuts are available before the tall phone capture and need no script. */
 .workbench-lead { padding-bottom: clamp(24px, 4vw, 52px); }
-.workbench-jumps {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem 1rem;
-  margin: .55rem auto 0; font-size: .82rem;
-}
-.workbench-jumps a, .workbench-proof-links a {
+.workbench-proof-links a {
   display: inline-flex; align-items: center; min-height: 44px; color: var(--color-text-secondary);
   text-underline-offset: .2em;
 }
-.workbench-jumps a:is(:hover, :focus-visible), .workbench-proof-links a:is(:hover, :focus-visible) { color: var(--ember-accent); }
+.workbench-proof-links a:is(:hover, :focus-visible) { color: var(--ember-accent); }
 .workbench-image { display: block; }
 .workbench-proof-links { display: flex; gap: 0 1.15rem; flex-wrap: wrap; }
 #privacy-title { scroll-margin-top: 85px; }
@@ -258,4 +248,142 @@
   .workbench-image img { height: 100%; object-fit: contain; }
   .workbench-demos { margin-block: 54px; }
   .workbench-demo-text h3 { margin-top: .8rem; }
+}
+
+/* Product landing: display type, a real app capture, and distinct reading bands. */
+/* Use one architectural Ember light, not competing washes or decorative browser chrome. */
+.workbench-lead {
+  text-align: center;
+  padding-block: clamp(2.5rem, 5.55vw, 5.25rem) clamp(1.7rem, 3.8vw, 3.15rem);
+}
+.workbench-label { color: var(--color-accent-text); font-size: .83rem; margin-bottom: .85rem; }
+.workbench-lead h1 {
+  font-size: clamp(3rem, 6.3vw, 6.35rem);
+  line-height: .98;
+  letter-spacing: -.071em;
+  text-wrap: balance;
+}
+.workbench-lead > .workbench-intro {
+  color: var(--color-text-secondary);
+  font-size: clamp(1.02rem, 1.65vw, 1.2rem);
+  line-height: 1.55;
+  max-width: 48ch;
+  margin: clamp(.85rem, 2vw, 1.15rem) auto 0;
+  text-wrap: pretty;
+}
+.workbench-paths { width: min(100%, 25rem); margin: 1.25rem auto 0; gap: .6rem; }
+.workbench-paths .ember-door {
+  min-height: 50px;
+  padding-inline: clamp(.48rem, 1.2vw, 1rem);
+  border-radius: 999px;
+  border-color: var(--editorial-line);
+  background: color-mix(in srgb, var(--workbench-panel) 84%, var(--glass-stage));
+}
+.workbench-paths .ember-door span { justify-content: center; }
+.workbench-paths .ember-door svg { flex: 0 0 .85rem; }
+.workbench-stage-wrap { width: min(100% - 32px, 1330px); }
+.workbench-stage {
+  --theater-floor: #151312;
+  --theater-warm: #79452d;
+  --theater-grid: #ecc3ae13;
+  padding: clamp(1rem, 4vw, 3.45rem) clamp(1rem, 5.4vw, 5.3rem) clamp(.85rem, 2.45vw, 2rem);
+  background: var(--theater-floor);
+  border-color: var(--editorial-line);
+  border-radius: clamp(16px, 2.8vw, 32px);
+}
+:root[data-theme='light'] .workbench-stage {
+  --theater-floor: #eee3d7;
+  --theater-warm: #ddb199;
+  --theater-grid: #572f2318;
+}
+.workbench-stage::before {
+  inset: 0;
+  opacity: 1;
+  background:
+    linear-gradient(var(--theater-grid) 1px, transparent 1px) center / 56px 56px,
+    linear-gradient(90deg, var(--theater-grid) 1px, transparent 1px) center / 56px 56px,
+    radial-gradient(ellipse at 50% 35%, var(--theater-warm), transparent 73%);
+  mask-image: radial-gradient(ellipse at 50% 33%, black 25%, transparent 85%);
+}
+.workbench-image { aspect-ratio: 1440 / 900; box-shadow: 0 16px 46px #100a0860; }
+.workbench-image img { height: 100%; object-fit: contain; }
+.workbench-screen {
+  width: min(100%, 1080px);
+  border-radius: clamp(10px, 2vw, 19px);
+  padding: clamp(.35rem, .9vw, .65rem);
+  background: color-mix(in srgb, #231b16 82%, transparent);
+  border-color: #b48b7255;
+  box-shadow: inset 0 1px 0 #f4cbaa19, 0 16px 58px #0f070683;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.workbench-screen figcaption { color: #e2d0c4; padding-block: .62rem .18rem; }
+.workbench-stage-caption {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .15rem 1.3rem;
+  padding-block: .4rem;
+  border-bottom: 1px solid var(--editorial-line);
+  font-size: .86rem;
+}
+.workbench-stage-caption a { min-height: 44px; }
+.workbench-demos > header { margin-bottom: clamp(1.2rem, 3vw, 2.5rem); }
+.workbench-demos > header > .workbench-label { color: var(--color-accent-text); margin: 0 0 .7rem; }
+.workbench-demos h2 { font-size: clamp(2.2rem, 5.6vw, 4.55rem); }
+.workbench-demo-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 2rem); }
+.workbench-demo {
+  padding: clamp(.65rem, 1.8vw, 1.25rem);
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--editorial-corner);
+  background: var(--editorial-panel);
+}
+.workbench-demo:first-child {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, .85fr);
+  gap: clamp(1rem, 4vw, 3rem);
+  align-items: center;
+}
+.workbench-demo:first-child .workbench-demo-text { padding-inline-end: clamp(0rem, 2vw, 1.5rem); }
+.workbench-demo:first-child .workbench-demo-text h3 { font-size: clamp(1.35rem, 3vw, 2.5rem); letter-spacing: -.045em; }
+.workbench-entries { gap: .65rem; border: 0; }
+.workbench-entries > a, .workbench-entries > a + a {
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--editorial-corner);
+  padding: clamp(.9rem, 2.2vw, 1.4rem);
+  background: var(--editorial-panel);
+}
+.workbench-close { background: color-mix(in srgb, var(--color-background) 85%, var(--glass-stage)); }
+.ember-docs .ember-doc-head {
+  border-bottom: 1px solid var(--editorial-line);
+  padding-bottom: clamp(1.5rem, 4vw, 3.25rem);
+}
+.ember-docs .ember-doc-head h1 {
+  font-size: var(--editorial-display);
+  line-height: 1.01;
+  font-weight: 720;
+  letter-spacing: -.06em;
+  text-wrap: balance;
+}
+.ember-docs .ember-doc-head .ember-eyebrow { color: var(--color-accent-text); }
+.ember-docs .ember-actions .ember-door { border-radius: var(--editorial-corner); }
+.ember-docs .ember-doc-nav { border-color: var(--editorial-line); border-radius: var(--editorial-corner); }
+.ember-docs .ember-doc-body > section { border-color: var(--editorial-line); }
+@media (prefers-reduced-motion: no-preference) {
+  .workbench-intro { animation: workbench-arrive 460ms 90ms cubic-bezier(.15,.55,.25,1) both; }
+}
+@media (max-width: 760px) {
+  .workbench-lead h1 { font-size: clamp(2.65rem, 9.5vw, 4.65rem); }
+  .workbench-demo:first-child { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 570px) {
+  .workbench-lead { padding-top: 2.4rem; }
+  .workbench-lead h1 { max-width: 13ch; margin-inline: auto; }
+  .workbench-stage-wrap { width: min(100% - 28px, 28rem); }
+  .workbench-stage { padding: .85rem .75rem; }
+  .workbench-demo-list { grid-template-columns: minmax(0, 1fr); }
+  .workbench-demo:first-child { gap: 0; }
+  .workbench-image { aspect-ratio: 390 / 844; }
+  .workbench-screen { width: min(100%, 290px); }
+  .ember-docs .ember-doc-head h1 { font-size: clamp(2.3rem, 10.5vw, 3.5rem); }
 }
