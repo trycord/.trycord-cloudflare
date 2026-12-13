@@ -276,10 +276,11 @@ export function renderConversation(context, scope) {
     if (!continued) {
       // The author's name is a way to their page, and it sits on the line
       // where a reader looks for it — not squeezed under the face.
-      meta.appendChild(el('button', {
+      const name = message.authorDisplay || message.authorName || 'Someone';
+      meta.appendChild(isDm ? el('span', { class: 'm-msg__author' }, mine ? 'You' : name) : el('button', {
         class: 'm-msg__author', type: 'button',
-        onClick: () => { if (!isDm && message.authorId) navigate(path('/users/' + message.authorId + '?server=' + (scope.serverId || ''))); },
-      }, message.authorDisplay || message.authorName || 'Someone'));
+        onClick: () => { if (message.authorId) navigate(path('/users/' + message.authorId + '?server=' + (scope.serverId || ''))); },
+      }, name));
     }
     if (message.authorIsBot) meta.appendChild(el('span', { class: 'm-msg__time' }, 'bot'));
     if (message.pinned) meta.appendChild(icon('pin', { size: 12 }));
@@ -535,7 +536,7 @@ export function renderConversation(context, scope) {
     try {
       const page = await Api.thread(isDm ? 'dm' : 'channel', scope.id, root.id);
       clear(layer.body);
-      const replies = (page && page.messages) || page || [];
+      const replies = isDm && Array.isArray(page?.replies) ? page.replies : (page && page.messages) || page || [];
       for (const raw of replies) {
         const message = normalizeMessage(await encrypted.readRow(raw, scope.id));
         if (!message) continue;

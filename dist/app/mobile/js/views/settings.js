@@ -64,14 +64,9 @@ function settingsHome() {
   const reset = el('button', { type: 'button', class: 'm-go m-go--quiet', hidden: true, onClick: () => {
     search.value = ''; paint(); search.focus();
   } }, 'Clear search');
-  const modeButtons = ['basic', 'advanced'].map(value => el('button', {
-    class: 'm-settings-mode-button', type: 'button', 'aria-pressed': 'false',
-    onClick: () => changeSettingsPresentation(value),
-  }, value === 'basic' ? 'Basic' : 'Advanced'));
   host.append(
-    el('div', { class: 'm-settings-presentation' },
-      el('div', { class: 'm-settings-mode', role: 'group', 'aria-label': 'Settings view' }, modeButtons),
-      modeNote),
+    el('div', { class: 'm-settings-presentation' }, modeNote,
+      el('a', { class: 'm-link', href: path('/settings/appearance') }, 'Change settings view in Appearance')),
     el('div', { class: 'm-settings-search' },
       el('label', { for: 'm-settings-filter' }, 'Find a setting'), search, status, reset),
     result,
@@ -80,10 +75,7 @@ function settingsHome() {
   function paint() {
     const mode = readSettingsPresentation();
     const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    modeButtons[0].setAttribute('aria-pressed', mode === 'basic' ? 'true' : 'false');
-    modeButtons[1].setAttribute('aria-pressed', mode === 'advanced' ? 'true' : 'false');
-    modeNote.textContent = mode === 'basic' ? 'Everyday settings. Switch to Advanced to see all sections.'
-      : 'All settings for your account, app and instance.';
+    modeNote.textContent = mode === 'basic' ? 'Basic view · Everyday settings.' : 'Advanced view · All settings.';
     result.replaceChildren();
     let count = 0;
     for (const [label, entries] of ALL_GROUPS) {
@@ -836,9 +828,27 @@ const SECTIONS = {
   'settings.updates': updates,
 };
 
+function appearanceSettingsView() {
+  const hint = 'When off, Settings shows everyday sections. Search still finds every section.';
+  const toggle = el('input', { class: 'm-settings__check', type: 'checkbox', role: 'switch',
+    'aria-label': 'Advanced settings', 'aria-describedby': 'm-settings-view-hint' });
+  const sync = () => { toggle.checked = readSettingsPresentation() === 'advanced'; };
+  toggle.addEventListener('change', () => {
+    changeSettingsPresentation(toggle.checked ? 'advanced' : 'basic');
+    sync();
+  });
+  sync();
+  return {
+    node: cardOf('Settings view', [el('label', { class: 'm-surface-option' }, toggle,
+      el('span', {}, el('strong', {}, 'Advanced settings'), el('small', { id: 'm-settings-view-hint' }, hint)))]),
+    watch: () => { sync(); return watchSettingsPresentation(sync); },
+  };
+}
+
 export function renderSettings(ctx) {
   const home = ctx.page.id === 'settings';
   const screen = home ? settingsHome() : consoleScreen(ctx.page.id, SECTIONS, ctx);
+  const view = ctx.page.id === 'settings.appearance' ? appearanceSettingsView() : null;
   const [title, glyph, summary] = DETAILS.get(ctx.page.id)
     || ['Settings', 'settings', 'Manage your account, preferences and this installation.'];
   const header = el('header', { class: 'm-settings__intro' },
@@ -849,5 +859,12 @@ export function renderSettings(ctx) {
       el('span', { class: 'm-settings__glyph' }, icon(glyph, { size: 20 })),
       el('div', {}, el('h1', {}, title), el('p', {}, summary))),
   );
-  return { ...screen, door: '/you', head: { title: 'Settings' }, node: el('div', { class: 'm-settings m-stack' }, header, screen.node) };
+  const node = el('div', { class: 'm-settings m-stack' }, header, view?.node, screen.node);
+  if (!view) return { ...screen, door: '/you', head: { title: 'Settings' }, node };
+  let stop = () => {};
+  return {
+    ...screen, door: '/you', head: { title: 'Settings' }, node,
+    onMount() { stop(); stop = view.watch(); return screen.onMount?.(); },
+    cleanup() { stop(); screen.cleanup?.(); },
+  };
 }
