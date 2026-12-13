@@ -28,3 +28,20 @@ node_modules
 .DS_Store
 Thumbs.db
 *.swp
+
+# Local coding-tool settings and instruction files.
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+kilo.jsonc
+opencode.json*
+.cursor
+.cursorrules
+.claude
+.codex
+.agents
+.kilo
+.kilocode
+.windsurf
+.windsurfrules
+.github/copilot-instructions.md

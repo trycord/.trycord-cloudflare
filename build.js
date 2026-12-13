@@ -31,7 +31,7 @@ const { assertEntry, copyPublishedTree, checkPublishedTree } = require('./publis
 const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
 
 // Update the pin deliberately when promoting a new product build.
-const REF = process.env.TRYCORD_REF || '14cbb72edc6d6b1e30d8918738118e17cb0444c8';
+const REF = process.env.TRYCORD_REF || '10c221ae2be82936bce10151eda6f722b41ed285';
 
 // The repository this deployment itself lives in.
 //

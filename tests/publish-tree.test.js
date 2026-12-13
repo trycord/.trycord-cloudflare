@@ -28,7 +28,7 @@ test('copies ordinary assets and notices but skips non-public source roots', (t)
   checkPublishedTree(out);
 });
 
-for (const name of ['.env.production', 'backup.sqlite3-wal', 'signing.p12', '.dev.vars', 'credentials.json']) {
+for (const name of ['.env.production', 'backup.sqlite3-wal', 'signing.p12', '.dev.vars', 'credentials.json', 'AGENTS.md', 'kilo.jsonc', 'copilot-instructions.md']) {
   test('rejects ' + name + ' when nested below a published asset folder', (t) => {
     const { src, out } = fixture(t);
     fs.writeFileSync(path.join(src, 'media', name), 'fixture only');

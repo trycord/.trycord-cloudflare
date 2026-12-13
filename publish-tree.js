@@ -5,10 +5,11 @@ const path = require('node:path');
 
 const localName = /^(?:\.env(?:$|[._-])|\.dev\.vars(?:$|\.)|\.npmrc$|\.netrc$|\.npm$|\.git$|\.ssh$|\.aws$|\.codex$|\.wrangler$|\.build$|\.ds_store$|thumbs\.db$|node_modules$|credentials\.json$|id_(?:rsa|ed25519|ecdsa|dsa)$)/i;
 const localExtension = /\.(?:env|key|pem|pfx|p12|jks|keystore|sqlite3?(?:-[a-z]+)?|db(?:-[a-z]+)?|log|bak|swp)$/i;
+const toolConfig = /^(?:agents\.md|claude\.md|gemini\.md|copilot-instructions\.md|kilo\.jsonc|opencode\.jsonc?|\.(?:agents|claude|cursor|cursorrules|kilo|kilocode|windsurf|windsurfrules))$/i;
 
 function assertEntry(entry, file) {
   if ((!entry.isFile() && !entry.isDirectory()) || localName.test(entry.name) ||
-      localExtension.test(entry.name) || entry.name.endsWith('~')) {
+      localExtension.test(entry.name) || toolConfig.test(entry.name) || entry.name.endsWith('~')) {
     throw new Error('Refusing to publish local or unsupported file: ' + file);
   }
 }
