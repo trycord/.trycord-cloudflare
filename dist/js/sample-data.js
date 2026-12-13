@@ -1,13 +1,4 @@
-// Labelled sample content, and nothing else.
-//
-// The demo and the directory prefer this instance's real public communities.
-// When there are none - discovery is switched off, or nobody has published a
-// public community yet - the page still needs to be something rather than an
-// empty frame. This is the something, and every surface that shows it says so.
-//
-// It is deliberately not dressed up as real: the names are obviously examples,
-// there are no invite links, and the counts are stated as sample counts. A
-// fabricated community presented as live is exactly the thing the brief forbids.
+// Labeled demo data for instances without discoverable communities.
 (function () {
   'use strict';
 

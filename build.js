@@ -30,7 +30,7 @@ const path = require('path');
 const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
 
 // Update the pin deliberately when promoting a new product build.
-const REF = process.env.TRYCORD_REF || '22fa0f59efef9f8963767650c0599fda0d883ceb';
+const REF = process.env.TRYCORD_REF || '030fe6acb4ccd99a44436085d0f1cb4593d6de0b';
 
 // The repository this deployment itself lives in.
 //
@@ -326,89 +326,31 @@ function applyOverrides(dir) {
   if (n) process.stdout.write(`  public-overrides: ${n} file(s)\n`);
 }
 
-// The hosted front end is the only place a backup instance is named.
-//
-// The product repo's trycord-client/backend.json deliberately carries no
-// fallback list, so a self-hoster's build has none: their instance is never
-// quietly repointed at someone else's. Adding it here, in the deployment, is
-// what keeps that true while still giving the hosted client somewhere to go
-// when the primary API is unreachable.
-//
-// The client announces the switch and offers a way back - it does not fail
-// silently - because accounts and communities live on one instance's database.
-// The backup the client fails over to when the primary API is unreachable.
-//
-// This has to be a host that resolves. It defaulted to backend-api.trycord.dev,
-// which has no DNS record, so every deployment shipped a fallback that could not
-// connect - and a client failing over to an unresolvable host is worse than one
-// that does not fail over at all, because it also announces the switch and then
-// shows an empty instance.
-//
-// A deployment that needs a different backup sets TRYCORD_BACKEND_URL, which
-// overrides this. The client still announces the switch and offers a way back -
-// it does not fail silently - because accounts and communities live on one
-// instance's database.
-const DEFAULT_BACKUP_URL = 'https://trycord-api.wispbyte.app';
-const BACKUP_URL = (process.env.TRYCORD_BACKEND_URL || DEFAULT_BACKUP_URL).replace(/\/+$/, '');
-
-if (!/^https?:\/\//i.test(BACKUP_URL)) {
-  throw new Error('TRYCORD_BACKEND_URL must be an absolute http(s) URL, got: ' + BACKUP_URL);
+// These defaults are for the hosted wrapper, not for self-hosted builds.
+function requireHttpsOrigin(value, name) {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password ||
+    url.pathname !== '/' || url.search || url.hash) {
+    throw new Error(name + ' must be an HTTPS origin without credentials or a path');
+  }
+  return url.origin;
 }
-
-// Both hosted browser surfaces use the same API origin.
-const HOSTED_BACKEND = new URL(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://trycord-api.wispbyte.app');
-if (HOSTED_BACKEND.protocol !== 'https:' || HOSTED_BACKEND.username || HOSTED_BACKEND.password ||
-  HOSTED_BACKEND.pathname !== '/' || HOSTED_BACKEND.search || HOSTED_BACKEND.hash) {
-  throw new Error('TRYCORD_DEPLOY_ORIGIN must be an HTTPS origin without credentials or a path');
-}
-const hostedOrigin = HOSTED_BACKEND.origin;
+const hostedOrigin = requireHttpsOrigin(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://api.trycord.dev', 'TRYCORD_DEPLOY_ORIGIN');
+const backup = requireHttpsOrigin(process.env.TRYCORD_BACKEND_URL || 'https://trycord-api.wispbyte.app', 'TRYCORD_BACKEND_URL');
+const fallbackUrls = backup === hostedOrigin ? [] : [backup];
 
 function writeBackendConfig(dest) {
-  let cfg = {};
   const existing = path.join(clientDir(), 'backend.json');
-  if (fs.existsSync(existing)) {
-    try { cfg = JSON.parse(fs.readFileSync(existing, 'utf8')); } catch (e) {
-      throw new Error('frontend/dist/backend.json is not valid JSON: ' + e.message);
-    }
-  }
-  const fallbacks = [BACKUP_URL].filter(value => value !== hostedOrigin);
-  const out = Object.assign({}, cfg, { backendUrl: hostedOrigin, fallbackUrls: fallbacks });
+  const current = fs.existsSync(existing) ? JSON.parse(fs.readFileSync(existing, 'utf8')) : {};
+  const out = { ...current, backendUrl: hostedOrigin, fallbackUrls, connectionSelector: true };
   fs.writeFileSync(dest, JSON.stringify(out, null, 2) + '\n');
-  process.stdout.write(`  app/backend.json: ${out.backendUrl || '(unset)'} + ${fallbacks.length} fallback(s)\n`);
 }
 
-// The public site's own backend.json.
-//
-// The site's pages read the instance's API from here, so a site deployed
-// somewhere other than the instance knows which instance to ask. It carries
-// the address only: the public pages do not fail over, so a backup would only
-// confuse them.
 function writeSiteBackendConfig(dest) {
-  const backendUrl = hostedOrigin;
-  fs.writeFileSync(dest, JSON.stringify({ backendUrl }, null, 2) + '\n');
-  process.stdout.write('  backend.json: ' + backendUrl + '\n');
+  fs.writeFileSync(dest, JSON.stringify({ backendUrl: hostedOrigin, fallbackUrls }, null, 2) + '\n');
 }
 
-// The tree is removed before anything is fetched.
-//
-// A build that fails leaves the tree of the last successful build on disk,
-// and a deploy that runs after a failed build publishes it. The tree is
-// therefore taken away first: if the build fails, there is nothing to
-// publish, and the deploy fails rather than publishing yesterday's site.
-//
-// The source is fetched before the tree is removed, so that a fetch failure
-// does not destroy a tree that a rollback might want. What protects the
-// deploy is the order below: the tree goes, and only then is it written.
-// The tree goes before anything is fetched.
-//
-// A build that fails leaves the tree of the last successful build on disk,
-// and a deploy that runs after a failed build publishes it. The tree is
-// therefore taken away first: if the build fails, there is nothing to
-// publish, and the deploy fails rather than publishing yesterday's site.
-//
-// The source is fetched first, so that a fetch failure does not destroy a
-// tree a rollback might want - but the tree is gone by the time anything is
-// written, and the build writes it from scratch.
+// Never leave a stale deployable tree behind after a failed build.
 fs.rmSync(DIST, { recursive: true, force: true });
 
 const head = fetchSource();

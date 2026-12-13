@@ -14,6 +14,12 @@ const QUERY_KEY = 'api';
 let staticBackend = null;
 let staticFallbacks = [];
 let staticLoaded = false;
+let sessionBackend = null;
+
+// The React shell resolves the origin before booting the shared client modules.
+export function setSessionBackend(url) {
+  sessionBackend = plausibleUrl(url);
+}
 
 function store(action) {
   try { return action(); } catch { return null; }
@@ -123,6 +129,7 @@ export function resolveBackend() {
   const stored = readStored();
   if (stored) return { url: stored, source: 'stored' };
 
+  if (sessionBackend) return { url: sessionBackend, source: 'static' };
   if (staticBackend) return { url: staticBackend, source: 'static' };
 
   const origin = servingOrigin();

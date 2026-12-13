@@ -197,7 +197,7 @@ for (const alias of ['/app?from=bookmark', '/app.html?from=bookmark', '/app/inde
 }
 for (const file of ['/backend.json', '/app/backend.json', '/app/mobile/backend.json']) {
   const result = await hit(file);
-  if (result.status !== 200 || JSON.parse(result.body).backendUrl !== new URL(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://trycord-api.wispbyte.app').origin) fail('wrong API at ' + file);
+  if (result.status !== 200 || JSON.parse(result.body).backendUrl !== new URL(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://api.trycord.dev').origin) fail('wrong API at ' + file);
 }
 console.log('\n--- the Desktop SPA fallback: every app route ---');
 const APP = ['/app/', '/app/home', '/app/dms', '/app/dms/abc', '/app/friends', '/app/notifications',

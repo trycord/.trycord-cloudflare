@@ -31,7 +31,8 @@ Environment:
 | --- | --- | --- |
 | `TRYCORD_REPO` | `https://github.com/trycord/.trycord.git` | Product source. A local path also works. The build refuses to fetch this deployment's own repository. |
 | `TRYCORD_REF` | Pinned product commit in `build.js` | Branch, tag or commit to build. Pin a SHA for a reproducible deploy. |
-| `TRYCORD_DEPLOY_ORIGIN` | `https://trycord-api.wispbyte.app` | HTTPS API origin shared by the public site and the app. |
+| `TRYCORD_DEPLOY_ORIGIN` | `https://api.trycord.dev` | Primary API origin. |
+| `TRYCORD_BACKEND_URL` | `https://trycord-api.wispbyte.app` | Backup API origin. |
 
 ```bash
 TRYCORD_REF=<sha> node build.js
@@ -59,9 +60,11 @@ reached a deployment once.
 The wrapper builds and serves the product repository's public pages and compiled
 React app together. The Worker serves the app only from `dist/app/`, without
 proxying old HTML or JavaScript from the API host. The site and app both use
-`https://trycord-api.wispbyte.app` by default; override this at build time with
-`TRYCORD_DEPLOY_ORIGIN`. The Wispbyte instance needs to allow the wrapper's web
-origin through its normal CORS configuration.
+`https://api.trycord.dev` first, with `https://trycord-api.wispbyte.app` as the
+backup. Automatic mode checks health at app startup. Users can pin an endpoint
+on the sign-in screen or under Connection settings. Sessions remain scoped to
+their issuing origin; requests and credentials are not replayed on another
+endpoint. Both API origins must allow the wrapper origin in CORS.
 
 Self-hosters can continue to serve the site, app, and API on one domain directly
 from the product repository. No wrapper or Cloudflare account is required.

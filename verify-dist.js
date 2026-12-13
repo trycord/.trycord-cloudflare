@@ -146,11 +146,16 @@ if (!fs.existsSync(wrangler)) {
   const site = read('backend.json');
   const mobile = read('app/mobile/backend.json');
   const target = new URL(app.backendUrl);
-  const expected = process.env.TRYCORD_DEPLOY_ORIGIN || 'https://trycord-api.wispbyte.app';
+  const expected = process.env.TRYCORD_DEPLOY_ORIGIN || 'https://api.trycord.dev';
   ok('site, app, and mobile have the same configured HTTPS API origin',
     target.protocol === 'https:' && target.origin === new URL(expected).origin &&
     app.backendUrl === target.origin && app.backendUrl === site.backendUrl &&
     app.backendUrl === mobile.backendUrl, 'browser runtime config does not match');
+  const backup = new URL(process.env.TRYCORD_BACKEND_URL || 'https://trycord-api.wispbyte.app').origin;
+  const want = JSON.stringify(backup === target.origin ? [] : [backup]);
+  ok('hosted backup is shared and the app opts in to automatic selection', app.connectionSelector === true &&
+    [app, mobile, site].every((cfg) => JSON.stringify(cfg.fallbackUrls) === want), want);
+
 }
 // Every "Open the app" call to action must address the app, not the site root.
 // On this deployment the root is the marketing site, so a link to "/" lands the
