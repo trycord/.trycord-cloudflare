@@ -50,6 +50,7 @@ const HOSTED_PICKER_REF = 'd40b0154341af0084b8889d0ad961ae9e011eb17';
 const HOME_HEADLINE_REF = '608712d9b879ad89b6f170da4d00c95fb060a5ae';
 const AUTH_EXPERIENCE_REF = 'a1c0da591919e08e110041f15b4312d6c887577a';
 const APP_POLISH_REF = '465f34844a7b711a89955053bc426a030072f93f';
+const ADMIN_FEDERATION_REF = '268e5aa69d9fbcd59b879d7c3d08e82b82a1e439';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -312,6 +313,7 @@ function buildClient() {
     stageSnapshot('authentication, recovery email, and conversation polish', HOSTED_PICKER_REF, AUTH_EXPERIENCE_REF, ['frontend/src', 'frontend/mobile', 'frontend/packages', 'frontend/tests/parity']);
     stageSnapshot('app page polish', AUTH_EXPERIENCE_REF, APP_POLISH_REF, ['frontend/src', 'frontend/mobile', 'frontend/packages', 'frontend/tests/parity']);
     git('-C', SRC, 'checkout', APP_POLISH_REF, '--', 'frontend/src/features/community/CommunityTemplateMarket.tsx', 'frontend/src/platform/communityTemplatesApi.ts');
+    stageSnapshot('administration federation', APP_POLISH_REF, ADMIN_FEDERATION_REF, ['frontend/src', 'frontend/tests/parity']);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -549,7 +551,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
