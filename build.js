@@ -58,6 +58,8 @@ const SETTINGS_UX_REF = '377d860826d6b1e0ec247c16f2574b0e5bee0e9c';
 const DM_BUBBLES_REF = '8a8a16824df554afe95cc189ecd96964cd068773';
 const EARNED_BADGES_REF = '16e81f54b84d430c28ce895291c7f5c431e55fc6';
 const EMBER_RESTORE_REF = 'e843c3b3304ebedf2aadcddd396b9df92d1a92ca';
+const PARITY_RESTORE_REF = 'ee8208d38302c6ee303ff7a144265c71d1329339';
+const GLASS_RANGE_REF = '74a52a35f82c5a18b609e5520c7e524baadf4999';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -328,6 +330,8 @@ function buildClient() {
     git('-C', SRC, 'checkout', DM_BUBBLES_REF, '--', 'frontend/src/features/messages/timeline-actions.css');
     stageSnapshot('earned profile badges', DM_BUBBLES_REF, EARNED_BADGES_REF, ['frontend/src', 'frontend/tests/parity']);
     stageSnapshot('Appearance settings switch and original dark Ember glass', EARNED_BADGES_REF, EMBER_RESTORE_REF, ['frontend/src', 'frontend/mobile', 'frontend/tests/parity', 'frontend/tests/mobile-settings-presentation.test.js']);
+    stageSnapshot('two-step setup, moderator notes and portable downloads', EMBER_RESTORE_REF, PARITY_RESTORE_REF, ['frontend/src', 'frontend/tests/parity']);
+    stageSnapshot('darker Ember and visible adjustable glass', PARITY_RESTORE_REF, GLASS_RANGE_REF, ['frontend/src', 'frontend/mobile', 'frontend/tests/parity', 'frontend/tests/mobile-surface-presets.test.js']);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -569,7 +573,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, parityRestoreCommit: PARITY_RESTORE_REF, glassRangeCommit: GLASS_RANGE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

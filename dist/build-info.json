@@ -24,6 +24,8 @@
   "dmBubblesCommit": "8a8a16824df554afe95cc189ecd96964cd068773",
   "earnedBadgesCommit": "16e81f54b84d430c28ce895291c7f5c431e55fc6",
   "emberRestoreCommit": "e843c3b3304ebedf2aadcddd396b9df92d1a92ca",
+  "parityRestoreCommit": "ee8208d38302c6ee303ff7a144265c71d1329339",
+  "glassRangeCommit": "74a52a35f82c5a18b609e5520c7e524baadf4999",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-13T20:52:11.050Z"
+  "builtAt": "2026-12-13T21:00:09.315Z"
 }

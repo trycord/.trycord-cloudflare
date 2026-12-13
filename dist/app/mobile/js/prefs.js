@@ -15,7 +15,7 @@ const KEY_PREFIX = 'trycord.mobile';
 
 export const SURFACE_PRESETS = ['solid', 'frosted', 'custom'];
 export const DEFAULT_GLASS_TRANSPARENCY = 14;
-export const MAX_GLASS_TRANSPARENCY = 25;
+export const MAX_GLASS_TRANSPARENCY = 80;
 
 export const DENSITIES = ['compact', 'cozy', 'comfortable'];
 
