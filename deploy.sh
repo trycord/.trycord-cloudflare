@@ -52,6 +52,7 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -r dist "$STAGE/dist"
 cp -r cloudflare "$STAGE/cloudflare"
+cp wrangler.jsonc "$STAGE/wrangler.jsonc"
 CF_STAGE="$STAGE" node verify-worker.mjs
 
 if [ "$DEPLOY" -eq 0 ]; then

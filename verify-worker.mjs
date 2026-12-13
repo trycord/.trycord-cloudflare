@@ -1,20 +1,6 @@
-// Exercises the real cloudflare/worker.js against a simulation of the
-// Cloudflare ASSETS binding, and checks every route.
-//
-// The simulation reproduces the behaviour that caused the original bug, taken
-// from the live site rather than assumed:
-//
-//   /app/index.html      -> 307 to /app/     (asset binding strips the index)
-//   /app/settings        -> 307 to /app/     (unknown under a directory)
-//   /app/js/main.js      -> 200              (a real file)
-//
-// A fallback written as `status !== 404` therefore never fires.
-//
-// It also covers the two surfaces that share this origin: the public website at
-// the root, the Desktop app under /app/, and the Mobile app under /app/mobile/.
-// The asset/route boundary is asserted on both app surfaces, because the origin
-// (backend/src/serve-client.js) draws it and the static host has to agree: a
-// missing .js must be a 404, never the shell.
+// Exercise the real worker with the deployed asset-binding settings.
+// In automatic HTML mode Cloudflare redirects /docs.html to /docs; a worker
+// mapping /docs back to /docs.html would create a redirect loop.
 
 import fs from 'fs';
 import path from 'path';
@@ -27,6 +13,8 @@ import { fileURLToPath } from 'url';
 // there - and the build failed everywhere else with a missing directory.
 const ROOT = process.env.CF_STAGE || path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
+const { assets } = JSON.parse(fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8'));
+const autoHtml = assets.html_handling !== 'none';
 const PORT = 9988;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -35,7 +23,7 @@ const MIME = {
   '.woff2': 'font/woff2', '.map': 'application/json', '.txt': 'text/plain',
 };
 
-// Serves dist/ with Cloudflare's directory semantics.
+// Serve exact assets when HTML handling is off; model its redirects when on.
 const files = new Map();
 (function walk(dir, rel) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -46,40 +34,25 @@ const files = new Map();
   }
 })(DIST, '');
 
-const isDir = (p) => p.endsWith('/') && files.has(p + 'index.html');
-const fileAt = (p) => files.get(p) || (isDir(p) ? files.get(p + 'index.html') : null);
-
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(req.url.split('?')[0]);
   const send = (status, body, type) => {
     res.writeHead(status, { 'Content-Type': type || 'text/plain' });
     res.end(body || '');
   };
-  // 1. A real file, or a directory's index.html.
-  const hit = fileAt(p);
-  if (hit) {
-    if (p.endsWith('/index.html')) {
-      // Cloudflare redirects an explicit index file to its directory.
-      res.writeHead(307, { Location: p.replace(/index\.html$/, '') });
+  if (autoHtml) {
+    const normalized = p.endsWith('/index.html') && files.has(p) ? p.slice(0, -10)
+      : p.endsWith('.html') && files.has(p) ? p.slice(0, -5)
+      : files.has(p + '/index.html') ? p + '/' : null;
+    if (normalized) {
+      res.writeHead(307, { Location: normalized });
       return res.end();
     }
-    const ext = path.extname(hit).toLowerCase();
-    return send(200, fs.readFileSync(hit), MIME[ext] || 'application/octet-stream');
   }
-  // 2. An index file that exists but was not the requested path.
-  if (files.has(p + '/index.html')) {
-    res.writeHead(307, { Location: p + '/' });
-    return res.end();
-  }
-  // 3. Unknown under an existing directory -> redirect to that directory.
-  //    This is the behaviour that broke the SPA fallback.
-  const dir = p.slice(0, p.lastIndexOf('/') + 1);
-  if (dir && files.has(dir + 'index.html')) {
-    res.writeHead(307, { Location: dir });
-    return res.end();
-  }
-  // 4. Genuinely absent.
-  send(404, 'Not Found');
+  const exact = files.get(p) || (autoHtml && (files.get(p + '.html') || (p.endsWith('/') && files.get(p + 'index.html'))));
+  if (!exact) return send(404, 'Not Found');
+  const ext = path.extname(exact).toLowerCase();
+  return send(200, fs.readFileSync(exact), MIME[ext] || 'application/octet-stream');
 });
 await new Promise((r) => server.listen(PORT, r));
 
@@ -90,10 +63,7 @@ const env = {
   ASSETS: {
     async fetch(input) {
       const u = new URL(typeof input === 'string' ? input : input.url);
-      // redirect: 'manual' is essential. The Cloudflare ASSETS binding does NOT
-      // follow redirects - it returns the 307 Response - and that is the whole
-      // bug. A simulation that followed them would pass while the live site
-      // bounced every route to /app/, which is exactly what it did.
+      // Return the binding response rather than following redirects.
       const res = await fetch(`http://127.0.0.1:${PORT}${u.pathname}`, { redirect: 'manual' });
       return new Response(res.ok && res.status < 300 ? await res.arrayBuffer() : null, {
         status: res.status, headers: res.headers,
@@ -183,6 +153,22 @@ if (JSON.parse(fs.readFileSync(path.join(DIST, 'build-info.json'), 'utf8')).logo
     }
     const legacyIcon = await hit('/app/assets/favicon-GBAbCnNy.svg');
     if (legacyIcon.status !== 200 || !legacyIcon.type.includes('image/svg+xml')) fail('Already-open tabs lost their previous favicon');
+  }
+}
+
+console.log('\n--- app caching keeps documents current and hashed chunks reusable ---');
+{
+  const doc = await hit('/app/login');
+  const js = /src="[^"]*?\/(client-[^"/]+\.js)"/.exec(doc.body)?.[1];
+  const css = /href="[^"]*?\/(client-[^"/]+\.css)"/.exec(doc.body)?.[1];
+  if (!doc.cache.includes('no-store') || !js || !css) fail('The app document must be fresh and reference hashed assets');
+  else {
+    for (const asset of [js, css]) {
+      const result = await hit('/app/assets/' + asset);
+      if (result.status !== 200 || !result.cache.includes('immutable')) fail(asset + ' was not served with immutable caching');
+    }
+    const config = await hit('/app/backend.json');
+    if (config.cache.includes('immutable')) fail('Connection configuration must not be cached as immutable');
   }
 }
 

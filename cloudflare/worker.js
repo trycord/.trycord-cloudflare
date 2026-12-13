@@ -6,12 +6,8 @@
 // here - wrangler validates it and rejects a rule whose target matches its own
 // source pattern.
 //
-// The app is a single-page application, so any path under /app/ that is not a
-// real file has to be answered with its shell and left to the client router.
-// Getting that wrong is subtle: the asset binding does NOT answer an unknown
-// path with a 404. It answers with a redirect to the containing directory, so a
-// fallback written as `if (status !== 404)` never fires and every route in the
-// app bounces to /app/.
+// The worker owns HTML routing. The asset binding serves exact files, so
+// mapping a clean URL to its HTML file cannot redirect back to that URL.
 
 // A path whose last segment carries a file extension is an asset, not a client
 // route. The origin draws the same line (serve-client.js: `/\.[a-z0-9]+$/`), and
@@ -20,6 +16,17 @@
 // arrives at the browser as HTML where it expected JavaScript - a MIME/syntax
 // error a long way from the cause, instead of a 404 at the address that is wrong.
 const ASSET_PATH = /\.[a-z0-9]+$/i;
+const APP_CHUNK = /^\/app\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/;
+
+// Vite puts content hashes in these filenames. Documents and backend.json
+// must revalidate independently; neither is part of this asset class.
+function withAppChunkCache(path, response) {
+  if (response.status !== 200 || !APP_CHUNK.test(path) ||
+      !/javascript|^text\/css/i.test(response.headers.get('content-type') || '')) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return new Response(response.body, { status: response.status, headers });
+}
 
 // The public 404 page, with a 404 status. Fetching it plainly would return a 200
 // carrying the not-found page, so a client checking status would read a missing
@@ -75,13 +82,16 @@ async function withPageMeta(request, response) {
   const head = html.replace('</head>', '  ' + meta.join('\n  ') + '\n</head>');
   const headers = new Headers(response.headers);
   headers.set('content-type', 'text/html; charset=utf-8');
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  headers.delete('etag');
   return new Response(head, { status: response.status, statusText: response.statusText, headers });
 }
 
 // App documents always come from the same build as their assets. Wispbyte
 // is the API, never a fallback UI (the compiled backend.json names it).
 async function appShell(request, env, route) {
-  const response = await env.ASSETS.fetch(new Request(new URL(route, request.url), request));
+  const response = await env.ASSETS.fetch(new Request(new URL(route + 'index.html', request.url), request));
   if (!response.ok) return notFound(request, env);
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store');
@@ -140,14 +150,10 @@ export default {
       return redirect(request, url, '/app/mobile/' + rest);
     }
 
-    // Public clean routes
-    // The homepage is addressed as the directory, never as /index.html. The
-    // asset binding redirects a request for an explicit index file to its
-    // directory, so mapping '/' onto '/index.html' asks for /index.html, gets
-    // redirected back to '/', and asks again.
+    // Public pages use clean addresses; the binding receives exact files.
     const publicRoutes = {
-      '/': '/',
-      '/welcome': '/',
+      '/': '/index.html',
+      '/welcome': '/index.html',
       '/features': '/features.html',
       '/docs': '/docs.html',
       '/developers': '/developers.html',
@@ -162,11 +168,11 @@ export default {
       '/trust-and-safety': '/trust-and-safety.html',
     };
 
-    if (publicRoutes[path]) {
-      const page = await env.ASSETS.fetch(
-        new Request(new URL(publicRoutes[path], request.url), request),
-      );
-      return withPageMeta(request, page);
+    const publicPath = publicRoutes[path.replace(/\/+$/, '') || '/'];
+    if (publicPath) {
+      const page = await env.ASSETS.fetch(new Request(new URL(publicPath, request.url), request));
+      if (page.ok) return withPageMeta(request, page);
+      return notFound(request, env);
     }
 
     if (['/app', '/app.html', '/app/index.html', '/app/client.html'].includes(path)) {
@@ -181,7 +187,7 @@ export default {
       const entry = path.startsWith('/app/mobile/') ? '/app/mobile/' : '/app/';
       if (path === entry) return appShell(request, env, entry);
       const response = await env.ASSETS.fetch(request);
-      if (response.ok) return response;
+      if (response.ok) return withAppChunkCache(path, response);
       if (ASSET_PATH.test(path)) return notFound(request, env);
       return appShell(request, env, entry);
     }

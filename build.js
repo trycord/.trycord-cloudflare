@@ -38,6 +38,8 @@ const AUTH_MOTION_REF = '261edb67ec39245fb8ccc790dab0c52ec790cd60';
 const STARTUP_REF = '23737a3e49a6f3288aec506407f23d0d843132fa';
 const LOGO_REF = 'a6c260931fc988f3e0a0c1afbbbf470cf2d2137a';
 const OCCUPANTS_REF = '7cced5e6523c09afd20b86689a87caa0b56a40fe';
+const WORKSPACE_LOAD_REF = '904020340a393cd7a612e80162586f3d1597431a';
+const WORKSPACE_LOAD_PATHS = ['frontend/src/main.tsx', 'frontend/src/app/App.tsx', 'frontend/src/app/AppLoadBoundary.tsx'];
 const OCCUPANTS_PATHS = ['frontend/src/app/Shell.tsx', 'frontend/src/platform/api.ts', 'frontend/src/features/voice/ChannelOccupants.tsx', 'frontend/src/features/voice/channel-occupants.css'];
 const LOGO_PATHS = ['frontend/client.html', 'frontend/src/app/Shell.tsx', 'frontend/src/screens/AuthFrame.tsx'];
 const STARTUP_PATHS = ['frontend/src/platform/config.ts'];
@@ -225,6 +227,7 @@ function buildClient() {
     stagePatch('administration client', COMPATIBLE_REF, ADMIN_CLIENT_REF, ADMIN_CLIENT_PATHS);
     stagePatch('embedded client mark', LOGO_REF + '^', LOGO_REF, LOGO_PATHS);
     stagePatch('voice channel occupants', OCCUPANTS_REF + '^', OCCUPANTS_REF, OCCUPANTS_PATHS);
+    stagePatch('workspace lazy loading', WORKSPACE_LOAD_REF + '^', WORKSPACE_LOAD_REF, WORKSPACE_LOAD_PATHS);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -404,7 +407,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
