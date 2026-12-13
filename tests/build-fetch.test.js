@@ -111,6 +111,7 @@ function makeSource() {
 function makeBuild() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trycord-build-'));
   fs.copyFileSync(BUILD, path.join(dir, 'build.js'));
+  fs.copyFileSync(path.join(ROOT, 'publish-tree.js'), path.join(dir, 'publish-tree.js'));
   const overrides = path.join(ROOT, 'public-overrides');
   if (fs.existsSync(overrides)) fs.cpSync(overrides, path.join(dir, 'public-overrides'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'wrangler.jsonc'), '{"name":"trycord","assets":{"directory":"./dist"}}');

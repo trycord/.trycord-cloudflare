@@ -19,6 +19,7 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { assertEntry, copyPublishedTree, checkPublishedTree } = require('./publish-tree');
 
 // The product source. This deployment holds only the deployment, so the
 // product source is fetched from the product repository at a pinned ref.
@@ -30,7 +31,7 @@ const path = require('path');
 const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
 
 // Update the pin deliberately when promoting a new product build.
-const REF = process.env.TRYCORD_REF || 'bf891312df9d46b409572475ed14fd45ff1cc85d';
+const REF = process.env.TRYCORD_REF || '14cbb72edc6d6b1e30d8918738118e17cb0444c8';
 
 // The repository this deployment itself lives in.
 //
@@ -177,16 +178,6 @@ function commitIsPresent(sha) {
   }
 }
 
-function copyInto(src, dest) {
-  fs.mkdirSync(dest, { recursive: true });
-  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
-    const s = path.join(src, e.name);
-    const d = path.join(dest, e.name);
-    if (e.isDirectory()) copyInto(s, d);
-    else fs.copyFileSync(s, d);
-  }
-}
-
 // Build exactly the same frontend package Docker and the local instance use.
 function clientDir() {
   return path.join(SRC, 'frontend', 'dist');
@@ -230,13 +221,10 @@ function build() {
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST, { recursive: true });
 
-  copyInto(publicSrc, DIST);
-  for (const dir of ['tests', 'scripts', 'app']) {
-    fs.rmSync(path.join(DIST, dir), { recursive: true, force: true });
-  }
+  copyPublishedTree(publicSrc, DIST, { skipRoot: new Set(['tests', 'scripts', 'app']) });
   const app = path.join(DIST, 'app');
   fs.mkdirSync(app, { recursive: true });
-  copyInto(clientSrc, app);
+  copyPublishedTree(clientSrc, app);
 
   // The public source has used both names for the homepage at various points,
   // so accept either rather than assuming one. Missing this silently produces
@@ -259,7 +247,7 @@ function build() {
   // WAC now lives under dist/app/ and the product repo keeps exactly one copy
   // of the brand images (in trycord-client/assets). Republish them at the
   // deployment root so the static site resolves them.
-  copyInto(path.join(app, 'assets'), path.join(DIST, 'assets'));
+  copyPublishedTree(path.join(app, 'assets'), path.join(DIST, 'assets'));
 
   // Deployment-local page revisions. The product repo owns the canonical
   // public/; anything an operator of this deployment needs to say differently
@@ -305,6 +293,7 @@ function applyOverrides(dir) {
     for (const e of fs.readdirSync(src, { withFileTypes: true })) {
       const s = path.join(src, e.name);
       const d = path.join(DIST, path.relative(dir, s));
+      assertEntry(e, path.relative(dir, s));
       if (e.isDirectory()) { fs.mkdirSync(d, { recursive: true }); walk(s); continue; }
       // A stylesheet here freezes the site's design: the one that was in this
       // folder was a copy from months earlier, and it was laid over the
@@ -354,7 +343,13 @@ function writeSiteBackendConfig(dest) {
 fs.rmSync(DIST, { recursive: true, force: true });
 
 const head = fetchSource();
-build();
+try {
+  build();
+  checkPublishedTree(DIST);
+} catch (error) {
+  fs.rmSync(DIST, { recursive: true, force: true });
+  throw error;
+}
 
 // The tree says where it came from.
 //

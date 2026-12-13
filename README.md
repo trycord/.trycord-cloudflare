@@ -55,6 +55,10 @@ reached a deployment once.
 `dist/` is committed, so `wrangler deploy` alone is enough. Rebuild and commit
 `dist/` whenever the product source changes; nothing regenerates it implicitly.
 
+The build and verifier reject local credentials, database files, and symlinks
+in the publish tree. Put runtime credentials in the hosting environment, not
+in the source, static assets, or `public-overrides/`.
+
 ## One frontend build, one API
 
 The wrapper builds and serves the product repository's public pages and compiled

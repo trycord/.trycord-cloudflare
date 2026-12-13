@@ -8,6 +8,7 @@
 //      page from a dangling import
 const fs = require('fs');
 const path = require('path');
+const { checkPublishedTree } = require('./publish-tree');
 
 const ROOT = __dirname;
 const DIST = path.join(ROOT, 'dist');
@@ -45,6 +46,7 @@ if (!isDir('')) {
   console.error('dist/ does not exist. Run: node build.js');
   process.exit(1);
 }
+checkPublishedTree(DIST);
 
 console.log('--- public site at the root ---');
 for (const f of ['index.html', 'home.html', 'docs.html', 'documentation.html', '404.html',
