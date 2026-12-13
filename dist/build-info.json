@@ -26,6 +26,9 @@
   "emberRestoreCommit": "e843c3b3304ebedf2aadcddd396b9df92d1a92ca",
   "parityRestoreCommit": "ee8208d38302c6ee303ff7a144265c71d1329339",
   "glassRangeCommit": "74a52a35f82c5a18b609e5520c7e524baadf4999",
+  "encryptionContinuationCommit": "c7db78821e55a8de78fe94bc0084b02fd361f8f6",
+  "canonicalAdminCommit": "ce56cb0aad101db105d8c1441143a1085ae088eb",
+  "fullBleedDmCommit": "5ac4b80d8e70dc7d08595514f483fd2d60b46863",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-13T21:00:09.315Z"
+  "builtAt": "2026-12-13T21:34:00.372Z"
 }
