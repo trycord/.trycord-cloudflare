@@ -11,7 +11,7 @@ import {
 } from '../../../packages/store.js';
 import { navigate, path } from '../../../packages/nav.js';
 import { avatar } from '../../../js/ui/primitives.js';
-import { applyTheme } from '../../../packages/theme.js';
+import { setTheme } from '../../../packages/theme.js';
 import { checkImage, previewOf, uploadProfilePicture, removeProfilePicture } from '../../../packages/profileMedia.js';
 import * as encrypted from '../../../js/ui/encrypted.js';
 import { sheet, closeSheet, confirm, failed, toast, emptyState, failure, field, section } from '../ui.js';
@@ -50,6 +50,7 @@ export function renderYou(ctx) {
       row('Your picture', 'camera-off', pictureSheet)));
 
     host.appendChild(section('This app',
+      row('Settings', 'settings', () => navigate(path('/settings'))),
       row('Dark or light', 'eye-off', themeSheet, { note: document.documentElement.dataset.theme || 'dark' }),
       row('Encryption on this device', 'shield', encryptionSheet)));
 
@@ -123,13 +124,11 @@ export function renderYou(ctx) {
       layer.body.appendChild(el('button', {
         class: 'm-row', type: 'button',
         onClick: () => {
-          document.documentElement.dataset.theme = theme;
-          try { localStorage.setItem('trycord:theme', theme); } catch { /* private modes keep the default */ }
-          applyTheme();
+          setTheme(theme === 'dark' ? 'trycord' : 'light');
           layer.close(); paint();
         },
       }, el('div', { class: 'm-row__body' }, el('div', { class: 'm-row__name' }, theme === 'dark' ? 'Dark, like the charcoal' : 'Light, like paper')),
-        (document.documentElement.dataset.theme || 'dark') === theme ? icon('check', { size: 18 }) : null));
+        ((document.documentElement.dataset.theme === 'light') === (theme === 'light')) ? icon('check', { size: 18 }) : null));
     }
   }
 

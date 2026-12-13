@@ -17,32 +17,41 @@ import { readPrefs, resetPrefs, rememberGlass } from '../prefs.js';
 
 // -- the index ----------------------------------------------------------------
 
+const GROUPS = [
+  ['Account', [
+    ['settings.security', 'Security', 'shield', 'Password, sessions and two-step sign-in'],
+    ['settings.privacy', 'Privacy', 'lock', 'Contact controls, blocked accounts and your data'],
+    ['settings.encryption', 'Encryption', 'key', 'Encryption keys and trusted devices'],
+  ]],
+  ['Preferences', [
+    ['settings.notifications', 'Notifications', 'bell', 'Quiet hours and muted channels'],
+    ['settings.appearance', 'Appearance', 'palette', 'Theme, glass and motion'],
+    ['settings.language', 'Language', 'globe', 'Choose the language Trycord displays'],
+  ]],
+  ['This installation', [
+    ['settings.backend', 'Connection', 'server', 'See which Trycord instance you are using'],
+    ['settings.updates', 'Updates', 'package', 'Check the current build and update status'],
+  ]],
+];
+const DETAILS = new Map(GROUPS.flatMap(([, entries]) => entries.map(([id, ...detail]) => [id, detail])));
+
 async function index(host) {
   const me = State.user || {};
-  host.appendChild(cardOf('Signed in as', [row({
+  host.appendChild(cardOf('Your profile', [row({
+    lead: el('span', { class: 'm-settings__glyph' }, icon('users', { size: 17 })),
     title: nameOf(me) || me.username || 'You',
-    sub: me.email ? me.email : '@' + (me.username || ''),
+    sub: me.username ? '@' + me.username : '',
     chevron: true,
-    onClick: () => navigate(path('/users/' + (me.id || 'me'))),
+    onClick: () => navigate(path(me.id ? '/users/' + me.id : '/you')),
   })]));
-  host.appendChild(cardOf('The sections', SECTIONS_LIST.map(([pageId, label, iconName]) => row({
-    lead: el('span', { class: 'm-row__chevron' }, icon(iconName, { size: 16 })),
-    title: label,
-    chevron: true,
-    onClick: () => navigate(path('/' + ROUTES[pageId])),
-  }))));
+  for (const [label, entries] of GROUPS) {
+    host.appendChild(cardOf(label, entries.map(([pageId, title, iconName, sub]) => row({
+      lead: el('span', { class: 'm-settings__glyph' }, icon(iconName, { size: 17 })),
+      title, sub, chevron: true,
+      onClick: () => navigate(path('/' + ROUTES[pageId])),
+    }))));
+  }
 }
-
-const SECTIONS_LIST = [
-  ['settings.security', 'Security', 'shield'],
-  ['settings.privacy', 'Privacy', 'lock'],
-  ['settings.notifications', 'Notifications', 'bell'],
-  ['settings.encryption', 'Encryption', 'key'],
-  ['settings.appearance', 'Appearance', 'palette'],
-  ['settings.language', 'Language', 'globe'],
-  ['settings.backend', 'The connection', 'server'],
-  ['settings.updates', 'The build', 'package'],
-];
 
 const ROUTES = {
   'settings': 'settings',
@@ -572,7 +581,7 @@ async function appearance(host) {
     themeCard.replaceChildren(el('div', { class: 'm-kicker' }, 'The theme'), failure(error, () => { host.replaceChildren(); return appearance(host); }));
   }
 
-  const glassBox = el('input', { class: 'm-input', type: 'checkbox', 'aria-label': 'Glass surfaces' });
+  const glassBox = el('input', { class: 'm-settings__check', type: 'checkbox', 'aria-label': 'Glass surfaces' });
   glassBox.checked = !!readPrefs().glass;
   glassBox.addEventListener('change', () => {
     rememberGlass(glassBox.checked);
@@ -713,5 +722,17 @@ const SECTIONS = {
 };
 
 export function renderSettings(ctx) {
-  return consoleScreen(ctx.page.id, SECTIONS, ctx);
+  const screen = consoleScreen(ctx.page.id, SECTIONS, ctx);
+  const home = ctx.page.id === 'settings';
+  const [title, glyph, summary] = DETAILS.get(ctx.page.id)
+    || ['Settings', 'settings', 'Manage your account, preferences and this installation.'];
+  const header = el('header', { class: 'm-settings__intro' },
+    el('button', { type: 'button', class: 'm-settings__back',
+      onClick: () => navigate(path(home ? '/you' : '/settings')) },
+      icon('arrow-left', { size: 16 }), home ? 'You' : 'All settings'),
+    el('div', { class: 'm-settings__heading' },
+      el('span', { class: 'm-settings__glyph' }, icon(glyph, { size: 20 })),
+      el('div', {}, el('h1', {}, title), el('p', {}, summary))),
+  );
+  return { ...screen, door: '/you', head: { title: 'Settings' }, node: el('div', { class: 'm-settings m-stack' }, header, screen.node) };
 }

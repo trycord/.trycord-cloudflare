@@ -26,33 +26,41 @@ import { sheet, closeSheet } from '../ui.js';
 async function index(host, ctx) {
   const serverId = ctx.serverId;
   const server = serverById(serverId) || {};
-  const manage = can(serverId, 'MANAGE_SERVER') || isOwner(serverId);
-  if (!manage) {
-    host.appendChild(emptyState('settings', 'Not your settings',
-      'Only the people who run this place read its settings.'));
-    return;
-  }
   host.appendChild(cardOf(server.name || 'The place', [
     fact('Members', server.member_count != null ? server.member_count : (server.memberCount != null ? server.memberCount : '—')),
     fact('Channels', server.channel_count != null ? server.channel_count : (server.channelCount != null ? server.channelCount : '—')),
   ]));
-  host.appendChild(cardOf('The sections', [
-    row({ title: 'Overview', lead: el('span', { class: 'm-row__chevron' }, icon('home', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/overview')) }),
-    row({ title: 'Appearance', lead: el('span', { class: 'm-row__chevron' }, icon('image', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/appearance')) }),
-    row({ title: 'Emojis', lead: el('span', { class: 'm-row__chevron' }, icon('smile', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/emojis')) }),
-    row({ title: 'Channels', lead: el('span', { class: 'm-row__chevron' }, icon('hash', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/channels')) }),
-    row({ title: 'Categories', lead: el('span', { class: 'm-row__chevron' }, icon('folder', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/categories')) }),
-    row({ title: 'Members', lead: el('span', { class: 'm-row__chevron' }, icon('users', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/members')) }),
-    row({ title: 'Roles', lead: el('span', { class: 'm-row__chevron' }, icon('shield', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/roles')) }),
-    row({ title: 'Invitations', lead: el('span', { class: 'm-row__chevron' }, icon('mail', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/invites')) }),
-    row({ title: 'Moderation', lead: el('span', { class: 'm-row__chevron' }, icon('gavel', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/moderation')) }),
-    row({ title: 'Memory', lead: el('span', { class: 'm-row__chevron' }, icon('book', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/memory')) }),
-    row({ title: 'Rules', lead: el('span', { class: 'm-row__chevron' }, icon('book', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/rules')) }),
-    row({ title: 'Voice', lead: el('span', { class: 'm-row__chevron' }, icon('mic', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/voice')) }),
-    row({ title: 'Analytics', lead: el('span', { class: 'm-row__chevron' }, icon('activity', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/analytics')) }),
-    row({ title: 'Integrations', lead: el('span', { class: 'm-row__chevron' }, icon('plug', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/integrations')) }),
-    row({ title: 'Ownership', lead: el('span', { class: 'm-row__chevron' }, icon('key', { size: 16 })), chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/ownership')) }),
-  ]));
+  const groups = [
+    ['Community profile', [
+      ['Overview', 'overview', 'home', 'Name, description and guidelines'],
+      ['Appearance', 'appearance', 'image', 'Community icon and banner'],
+      ['Emojis', 'emojis', 'smile', 'Custom reactions and emoji'],
+    ]],
+    ['People and channels', [
+      ['Channels', 'channels', 'hash', 'Manage the rooms people use'],
+      ['Categories', 'categories', 'folder', 'Organize channels into groups'],
+      ['Members', 'members', 'users', 'Find and manage community members'],
+      ['Roles', 'roles', 'shield', 'Role names, colors and permissions'],
+      ['Invitations', 'invites', 'mail', 'Create and manage invite links'],
+    ]],
+    ['Safety and resources', [
+      ['Moderation', 'moderation', 'gavel', 'Review moderation records'],
+      ['Rules', 'rules', 'book', 'Manage community rules'],
+      ['Memory', 'memory', 'book', 'Read shared community notes'],
+    ]],
+    ['Operations', [
+      ['Voice', 'voice', 'mic', 'Voice settings for this community'],
+      ['Analytics', 'analytics', 'activity', 'Activity and membership counts'],
+      ['Integrations', 'integrations', 'plug', 'Manage webhooks'],
+      ['Ownership', 'ownership', 'key', 'Community ownership and transfer'],
+    ]],
+  ];
+  for (const [title, sections] of groups) {
+    host.appendChild(cardOf(title, sections.map(([title, section, glyph, sub]) => row({
+      title, sub, lead: el('span', { class: 'm-row__chevron' }, icon(glyph, { size: 16 })),
+      chevron: true, onClick: () => navigate(path('/server/' + serverId + '/settings/' + section)),
+    }))));
+  }
 }
 
 // -- overview -----------------------------------------------------------------
@@ -909,5 +917,11 @@ const SECTIONS = {
 };
 
 export function renderPlaceSettings(ctx) {
+  // Deep links have the same entry guard as the settings index. Individual
+  // editors and the API still enforce their own action-specific permissions.
+  if (!can(ctx.serverId, 'MANAGE_SERVER') && !isOwner(ctx.serverId)) {
+    return { node: emptyState('settings', 'Community settings are restricted',
+      'Only people who can manage this community can open these settings.') };
+  }
   return consoleScreen(ctx.page.id, SECTIONS, ctx);
 }

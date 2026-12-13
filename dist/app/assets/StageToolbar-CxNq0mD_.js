@@ -1,0 +1,1 @@
+import{Bt as e,zt as t}from"./client-D8vgMkoT.js";var n=e(),r=t(),i=(0,n.createContext)(null);function a({children:e}){let t=(0,n.useContext)(i);return t?(0,r.createPortal)(e,t):e}export{i as n,a as t};

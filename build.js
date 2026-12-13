@@ -40,6 +40,7 @@ const LOGO_REF = 'a6c260931fc988f3e0a0c1afbbbf470cf2d2137a';
 const OCCUPANTS_REF = '7cced5e6523c09afd20b86689a87caa0b56a40fe';
 const WORKSPACE_LOAD_REF = '904020340a393cd7a612e80162586f3d1597431a';
 const EXPANSION_REF = '34275cbfa21bf285d41b54c6c8329d6e147abecf';
+const SETTINGS_REF = '021279b601d1f6497906cce4005ecd8ae2248ec6';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -268,6 +269,18 @@ function stagePatch(label, from, to, paths) {
   process.stdout.write(`${label} from ${to}\n`);
 }
 
+function stageSnapshot(label, from, to, paths) {
+  git('-C', SRC, 'fetch', '--quiet', '--depth', '2', 'origin', to);
+  const options = ['-C', SRC, 'diff', '--name-only', '--no-renames', '-z'];
+  const list = (filter) => execFileSync('git', [...options, '--diff-filter=' + filter, from, to, '--', ...paths])
+    .toString().split('\0').filter(Boolean);
+  if (list('D').length) throw new Error('Review removed files before promoting ' + label + '.');
+  const files = list('AMT');
+  if (!files.length) throw new Error('The pinned ' + label + ' has no deployment changes.');
+  git('-C', SRC, 'checkout', to, '--', ...files);
+  process.stdout.write(label + ' from ' + to + '\n');
+}
+
 function buildClient() {
   if (REF === COMPATIBLE_REF) {
     stagePatch('auth styling', AUTH_STYLE_REF + '^', AUTH_STYLE_REF, AUTH_STYLE_PATHS);
@@ -279,6 +292,8 @@ function buildClient() {
     stagePatch('workspace lazy loading', WORKSPACE_LOAD_REF + '^', WORKSPACE_LOAD_REF, WORKSPACE_LOAD_PATHS);
     stagePatch('community and support workflows', WORKSPACE_LOAD_REF, EXPANSION_REF, EXPANSION_PATHS);
     git('-C', SRC, 'checkout', EXPANSION_REF, '--', ...EXPANSION_SNAPSHOTS);
+    stageSnapshot('personal and community settings', EXPANSION_REF, SETTINGS_REF, ['frontend/mobile', 'frontend/src']);
+    git('-C', SRC, 'checkout', SETTINGS_REF, '--', 'frontend/src/platform/api.ts');
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -458,7 +473,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

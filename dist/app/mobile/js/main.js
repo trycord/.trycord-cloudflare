@@ -77,13 +77,15 @@ function wireRealtime() {
   onRealtime(E2EE_EVENTS.KEY_CHANGE, (event) => {
     encrypted.keyChanged(event);
   });
-  onStore('user', () => { refreshChrome(); });
+  onStore('user', () => { applyGlass(); refreshChrome(); });
+  onStore('signed-out', applyGlass);
   onStore('notifications', () => { refreshChrome(); });
   onStore('dms', () => { refreshChrome(); });
 }
 
 async function boot() {
   applyTheme();
+  try { document.documentElement.dataset.motion = localStorage.getItem('trycord.motion') || ''; } catch { /* use the system preference */ }
   mount();
   wireNavigation();
   setLocalUserId(() => (State.user && State.user.id) || '');
@@ -98,6 +100,7 @@ async function boot() {
     State.user = null;
   }
   setSession(State.user ? 'in' : 'out');
+  applyGlass();
   setLocalUserId(() => (State.user && State.user.id) || '');
 
   try { await loadLocale(); } catch { /* the built-in language stands */ }

@@ -6,7 +6,7 @@
 // shell. A signed-out reader is answered with the front door whatever they
 // asked for.
 
-import { matchRoute, renderPage, rendererFor } from '../../packages/registry.js';
+import { matchRoute, pageById, renderPage, rendererFor } from '../../packages/registry.js';
 import { currentRoute, currentQuery, navigate, path } from '../../packages/nav.js';
 import { State, signedIn, serverById, refreshServer, refreshServerTree, channelById, channelsOf } from '../../packages/store.js';
 import { paintScreen, paintComposer, refreshChrome, shellRoot } from './shell.js';
@@ -45,9 +45,21 @@ export async function run() {
   }
 }
 
+// The community-settings records in the shared registry are virtual: the
+// desktop resolves them in its own shell. A phone deep link needs the same
+// lookup before the generic community fallback can claim the address.
+function matchMobileRoute(route) {
+  const section = /^\/server\/([^/]+)\/settings\/([a-z]+)\/?$/.exec(route);
+  if (!section) return matchRoute(route);
+  const page = pageById('community.settings.' + section[2]);
+  if (!page) return null;
+  try { return { page, params: { id: decodeURIComponent(section[1]) }, rest: [] }; }
+  catch { return null; }
+}
+
 async function paintRoute(seq) {
   const route = currentRoute();
-  const match = matchRoute(route);
+  const match = matchMobileRoute(route);
 
   if (activeCleanup) {
     try { activeCleanup(); } catch { /* a cleanup that throws must not stop the route */ }

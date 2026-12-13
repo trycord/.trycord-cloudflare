@@ -455,3 +455,74 @@ svg { flex: none; }
 .sheet-return { display: inline-flex; align-items: center; }
 
 * { scrollbar-width: none; }
+
+.m-settings {
+  width: min(100%, 41rem);
+  margin-inline: auto;
+  min-width: 0;
+}
+.m-settings__intro {
+  display: grid;
+  gap: var(--tc-space-3);
+  padding: var(--tc-space-3) var(--m-pad) var(--tc-space-5);
+  border: 1px solid var(--m-line);
+  border-radius: var(--tc-radius-xl);
+  background: linear-gradient(125deg, var(--m-brand-soft), transparent 62%), var(--m-card);
+}
+.m-settings__back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tc-space-2);
+  min-height: 44px;
+  padding-inline: var(--tc-space-2);
+  color: var(--m-ink-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--tc-radius-md);
+  font-weight: 750;
+}
+.m-settings__back:hover { background: var(--m-card-2); color: var(--m-ink); }
+.m-settings__heading { display: flex; align-items: flex-start; gap: var(--tc-space-3); min-width: 0; }
+.m-settings__heading h1 { font-size: clamp(24px, 6vw, 32px); line-height: 1.15; margin: 0; }
+.m-settings__heading p { font-size: var(--m-sm); color: var(--m-ink-2); margin: 5px 0 0; }
+.m-settings__glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--m-ink);
+  background: var(--m-brand-soft);
+  border: 1px solid var(--m-brand-line);
+  border-radius: var(--tc-radius-md);
+}
+.m-settings__heading > .m-settings__glyph { width: 44px; height: 44px; }
+.m-settings .m-kicker {
+  margin-bottom: var(--tc-space-2);
+  font-weight: 850;
+  color: var(--m-ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.m-settings .m-row + .m-row { border-top: 1px solid var(--m-line); }
+.m-settings .m-row__body > .m-row__note { white-space: normal; overflow-wrap: anywhere; }
+.m-settings .m-card { min-width: 0; }
+.m-settings :is(.m-row, .m-settings__back, .m-go):focus-visible {
+  outline: 2px solid var(--m-brand);
+  outline-offset: -2px;
+}
+.m-settings__check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--m-brand);
+}
+
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
