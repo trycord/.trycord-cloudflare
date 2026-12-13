@@ -43,6 +43,7 @@ const WORKSPACE_LOAD_REF = '904020340a393cd7a612e80162586f3d1597431a';
 const EXPANSION_REF = '34275cbfa21bf285d41b54c6c8329d6e147abecf';
 const SETTINGS_REF = '021279b601d1f6497906cce4005ecd8ae2248ec6';
 const SHOWCASE_REF = '959db7c8fc3b45af87deeb5a5faa67a2febee6d5';
+const HOME_MEDIA_REF = '835347c7f8af5bc0fae32b7a3b8494101b10b32c';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -297,6 +298,7 @@ function buildClient() {
     stageSnapshot('personal and community settings', EXPANSION_REF, SETTINGS_REF, ['frontend/mobile', 'frontend/src']);
     git('-C', SRC, 'checkout', SETTINGS_REF, '--', 'frontend/src/platform/api.ts');
     stageSnapshot('public showcase', SETTINGS_REF, SHOWCASE_REF, ['public']);
+    stageSnapshot('compact homepage media', SHOWCASE_REF, HOME_MEDIA_REF, ['public/media']);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -322,7 +324,21 @@ function fingerprintHomeAssets(home) {
     fs.copyFileSync(asset, asset.slice(0, -ext.length) + suffix);
     return '"' + url.slice(0, -ext.length) + suffix + '"';
   });
-  fs.writeFileSync(home, stamped);
+  // Keep the hashed URLs for older tabs, but don't depend on extra requests
+  // to draw the homepage. Video files still load only after a visitor plays one.
+  const styled = stamped.replace(/<link\s+rel="stylesheet"\s+href="(\/css\/[\w.-]+\.css)">/g, (_, url) => {
+    const css = fs.readFileSync(path.join(DIST, url.slice(1)), 'utf8');
+    if (/<\/style/i.test(css)) throw new Error('Homepage stylesheet cannot be embedded: ' + url);
+    return '<style data-home-style="' + path.basename(url) + '">\n' + css + '\n</style>';
+  });
+  const embedded = styled.replace(/"(\/media\/[\w./-]+\.(?:png|webp))"/g, (_, url) => {
+    const compact = path.join(DIST, 'media', 'ember-workspace-preview.webp');
+    const file = url.startsWith('/media/ember-workspace-preview.') && fs.existsSync(compact)
+      ? compact : path.join(DIST, url.slice(1));
+    const mime = path.extname(file) === '.webp' ? 'image/webp' : 'image/png';
+    return '"data:' + mime + ';base64,' + fs.readFileSync(file).toString('base64') + '"';
+  });
+  fs.writeFileSync(home, embedded);
 }
 
 function build() {
@@ -490,7 +506,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

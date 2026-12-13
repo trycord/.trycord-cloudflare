@@ -184,28 +184,28 @@ console.log('\n--- the public support desk opens the mounted ticket app ---');
     ok(true, 'the support CTA and existing appeal links both reach the ticket application');
   }
 }
-console.log('\n--- homepage styles render as CSS, not HTML ---');
+console.log('\n--- the homepage has self-contained styling and preview images ---');
 {
   const home = await hit('/');
-  const styles = [...home.body.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)].map((match) => match[1]);
-  if (!styles.length) fail('The homepage did not declare stylesheets.');
-  for (const style of styles) {
-    const css = await hit(style);
-    if (css.status !== 200 || !/^text\/css\b/i.test(css.type) || /^\s*<!doctype html/i.test(css.body)) {
-      fail(style + ' did not serve a stylesheet.');
+  const styles = [...home.body.matchAll(/<style data-home-style="([^"]+)">([\s\S]*?)<\/style>/g)];
+  if (styles.length !== 4) fail('The homepage did not include its four stylesheets.');
+  for (const [, file, inline] of styles) {
+    const css = await hit('/css/' + file);
+    if (css.status !== 200 || !/^text\/css\b/i.test(css.type) || css.body.trim() !== inline.trim()) {
+      fail(file + ' does not match the deployed stylesheet.');
     }
   }
-}
-
-console.log('\n--- the homepage showcase media is available ---');
-{
-  const home = await hit('/');
-  const paths = [...new Set([...home.body.matchAll(/"(\/media\/[\w./-]+\.(?:png|webp|mp4))"/g)].map((match) => match[1]))];
-  if (paths.length < 8) fail('Showcase images or videos are missing from the homepage.');
-  for (const pathname of paths) {
+  const embedded = [...home.body.matchAll(/"data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g)];
+  if (embedded.length !== 5) fail('The hero and three showcase posters were not embedded.');
+  for (const [, bytes] of embedded) {
+    const contents = Buffer.from(bytes, 'base64');
+    if (contents.length < 1024 || contents.toString('ascii', 8, 12) !== 'WEBP') fail('An embedded showcase image is invalid.');
+  }
+  const clips = [...new Set([...home.body.matchAll(/"(\/media\/[\w./-]+\.mp4)"/g)].map((match) => match[1]))];
+  if (clips.length !== 3) fail('The showcase needs all three video clips.');
+  for (const pathname of clips) {
     const media = await hit(pathname);
-    const mime = MIME[path.extname(pathname)];
-    if (media.status !== 200 || media.type !== mime || !media.body.length) fail(pathname + ' did not serve its media file.');
+    if (media.status !== 200 || media.type !== 'video/mp4' || !media.body.length) fail(pathname + ' did not serve its video.');
   }
 }
 
