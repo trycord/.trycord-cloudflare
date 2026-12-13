@@ -3,39 +3,93 @@
 (function () {
   'use strict';
 
+  function rotateHomeHeadline() {
+    var headline = document.querySelector('[data-rotating-headline]');
+    if (!headline) return;
+
+    var lines = [
+      headline.textContent,
+      'Your community. Your server.',
+      'A server for your people.',
+      'Make it your own server.',
+    ];
+    var key = 'trycord.homeHeadline';
+    var previous;
+    try { previous = window.sessionStorage.getItem(key); } catch (_) {}
+    var options = lines.filter(function (line) { return line !== previous; });
+    var next = options[Math.floor(Math.random() * options.length)];
+    headline.textContent = next;
+    try { window.sessionStorage.setItem(key, next); } catch (_) {}
+  }
+
+  rotateHomeHeadline();
+
   var groups = Array.prototype.slice.call(document.querySelectorAll('[data-nav-group]'));
   var menuToggle = document.querySelector('[data-menu-toggle]');
   var header = document.querySelector('.site-header');
 
-  function setGroup(group, open) {
+  // The visible trigger and panel stay together. Clamp the panel rather
+  // than the page so links are still reachable at tight desktop widths.
+  function fitGroup(group) {
+    var panel = group.querySelector('.nav-menu');
+    if (!panel || window.getComputedStyle(panel).position !== 'absolute') return;
+    panel.style.removeProperty('--nav-shift');
+    var rect = panel.getBoundingClientRect();
+    var edge = document.documentElement.clientWidth - 12;
+    var shift = rect.right > edge ? edge - rect.right : 0;
+    if (rect.left + shift < 12) shift = 12 - rect.left;
+    if (shift) panel.style.setProperty('--nav-shift', shift + 'px');
+  }
+  function isOpen(trigger) {
+    return trigger.getAttribute('aria-expanded') === 'true';
+  }
+  function setGroup(group, open, mode) {
     var trigger = group.querySelector('[data-nav-trigger]');
-    if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!trigger) return;
+    trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      group.setAttribute('data-nav-open-mode', mode);
+      fitGroup(group);
+    } else group.removeAttribute('data-nav-open-mode');
   }
   function closeAllGroups(except) {
     groups.forEach(function (g) { if (g !== except) setGroup(g, false); });
   }
 
-  groups.forEach(function (group) {
+  groups.forEach(function (group, index) {
     var trigger = group.querySelector('[data-nav-trigger]');
     if (!trigger) return;
+    var panel = group.querySelector('.nav-menu');
+    if (panel) {
+      // Navigation links are a disclosure rather than an ARIA menu widget.
+      panel.id = panel.id || 'site-subnav-' + (index + 1);
+      trigger.setAttribute('aria-controls', panel.id);
+      trigger.removeAttribute('aria-haspopup');
+    }
 
     trigger.addEventListener('click', function () {
-      var open = trigger.getAttribute('aria-expanded') !== 'true';
+      // A click after hover pins the open panel; a second click closes it.
+      var open = !isOpen(trigger) || group.getAttribute('data-nav-open-mode') === 'hover';
       closeAllGroups(group);
-      setGroup(group, open);
+      setGroup(group, open, 'click');
     });
 
     trigger.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' || e.key === 'Down') {
+      if (e.key === 'ArrowDown' || e.key === 'Down' || e.key === 'ArrowUp') {
         e.preventDefault();
-        setGroup(group, true);
-        var first = group.querySelector('.nav-menu a');
-        if (first) first.focus();
+        closeAllGroups(group);
+        setGroup(group, true, 'keyboard');
+        var links = group.querySelectorAll('.nav-menu a');
+        var target = e.key === 'ArrowUp' ? links[links.length - 1] : links[0];
+        if (target) target.focus();
       }
     });
 
     group.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && isOpen(trigger)) {
+        e.preventDefault();
+        // One Escape closes the submenu. A second can close the mobile panel.
+        e.stopPropagation();
         setGroup(group, false);
         trigger.focus();
       }
@@ -50,13 +104,22 @@
       group.addEventListener('pointerenter', function (e) {
         if (e.pointerType !== 'mouse') return;
         if (timer) { clearTimeout(timer); timer = null; }
+        if (isOpen(trigger)) return;
+        // Don't hide the current keyboard target just because a pointer was
+        // parked by another group when the page moved underneath it.
+        var focusedPanel = document.activeElement && document.activeElement.closest('.nav-menu');
+        if (focusedPanel && !group.contains(focusedPanel)) return;
         closeAllGroups(group);
-        setGroup(group, true);
+        setGroup(group, true, 'hover');
       });
       group.addEventListener('pointerleave', function (e) {
         if (e.pointerType !== 'mouse') return;
         if (timer) clearTimeout(timer);
-        timer = setTimeout(function () { setGroup(group, false); }, 120);
+        timer = setTimeout(function () {
+          if (group.getAttribute('data-nav-open-mode') === 'hover' && !group.contains(document.activeElement)) {
+            setGroup(group, false);
+          }
+        }, 120);
       });
     }
   });
@@ -65,28 +128,38 @@
     document.addEventListener('click', function (e) {
       if (!e.target.closest || !e.target.closest('[data-nav-group]')) closeAllGroups();
     });
+    window.addEventListener('resize', function () {
+      groups.forEach(function (group) {
+        var trigger = group.querySelector('[data-nav-trigger]');
+        if (trigger && isOpen(trigger)) fitGroup(group);
+      });
+    });
   }
 
   if (menuToggle && header) {
-    menuToggle.addEventListener('click', function () {
-      var open = header.getAttribute('data-menu-open') !== 'true';
+    function setMenu(open) {
       header.setAttribute('data-menu-open', open ? 'true' : 'false');
       menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       if (!open) closeAllGroups();
+    }
+    menuToggle.addEventListener('click', function () {
+      setMenu(header.getAttribute('data-menu-open') !== 'true');
     });
     var nav = document.getElementById('site-nav');
     if (nav) {
       nav.addEventListener('click', function (e) {
-        if (e.target && e.target.tagName === 'A') {
-          header.setAttribute('data-menu-open', 'false');
-          menuToggle.setAttribute('aria-expanded', 'false');
-        }
+        if (header.getAttribute('data-menu-open') === 'true' && e.target.closest && e.target.closest('a')) setMenu(false);
       });
     }
+    var compact = window.matchMedia && window.matchMedia('(max-width: 980px)');
+    if (compact && compact.addEventListener) compact.addEventListener('change', function (e) {
+      if (!e.matches) setMenu(false);
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && header.getAttribute('data-menu-open') === 'true') {
-        header.setAttribute('data-menu-open', 'false');
-        menuToggle.setAttribute('aria-expanded', 'false');
+        e.preventDefault();
+        setMenu(false);
         menuToggle.focus();
       }
     });

@@ -49,6 +49,12 @@ export async function run() {
 // desktop resolves them in its own shell. A phone deep link needs the same
 // lookup before the generic community fallback can claim the address.
 function matchMobileRoute(route) {
+  // A truncated recovery link still opens the same gate, without submitting.
+  if (/^\/(?:reset-password|verify-email)\/?$/.test(route)) {
+    const id = route.startsWith('/reset-password') ? 'resetPassword' : 'verifyEmail';
+    const page = pageById(id);
+    return page ? { page, params: {}, rest: [] } : null;
+  }
   const section = /^\/server\/([^/]+)\/settings\/([a-z]+)\/?$/.exec(route);
   if (!section) return matchRoute(route);
   const page = pageById('community.settings.' + section[2]);

@@ -269,18 +269,93 @@ button.m-me:hover { border-color: var(--m-brand-line); }
 
 /* --- gates and documents ---------------------------------------------------- */
 
-.m-auth { min-height: 100%; display: grid; align-content: center; gap: var(--tc-space-6); padding: var(--tc-space-8) var(--m-pad); }
-.m-auth__brand { text-align: center; display: grid; gap: 4px; justify-items: center; }
-.m-auth__wordmark { font-size: var(--m-2x); font-weight: 850; letter-spacing: -0.05em; }
-.m-auth__title { font-size: var(--m-xl); font-weight: 850; }
-.m-auth__lede { color: var(--m-ink-2); }
-.m-auth__form { display: grid; gap: var(--tc-space-3); padding: var(--m-pad);
-  background: var(--m-card); border: 1px solid var(--m-line); border-radius: var(--tc-radius-lg); }
-.m-auth__reveal { display: flex; justify-content: space-between; align-items: center; }
-.m-auth__strength { height: 4px; border-radius: 99px; background: var(--m-card-2); }
+@font-face {
+  font-family: "Trycord Mobile Auth Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../../assets/trycord-assets/fonts/manrope-latin-wght-normal.woff2") format("woff2");
+}
+.m-auth {
+  --gate-floor: #161419;
+  --gate-deep: #100e11;
+  --gate-panel: #221e24;
+  --gate-input: #1b181e;
+  --gate-rim: #e9c8b830;
+  --gate-wash: #a64b333d;
+  --gate-ink: #fff4ed;
+  --gate-muted: #d3bfb7;
+  --gate-accent: #ff9a76;
+  --gate-ember: #ff4d24;
+  --gate-shadow: #0c080e5c;
+  position: relative; isolation: isolate; min-height: 100%; padding: 18px max(16px, env(safe-area-inset-right)) 28px max(16px, env(safe-area-inset-left));
+  color: var(--gate-ink); font-family: "Trycord Mobile Auth Manrope", var(--tc-font-sans);
+  background: radial-gradient(ellipse at 29% 14%, var(--gate-wash), transparent 62%), linear-gradient(145deg, var(--gate-floor), var(--gate-deep));
+}
+[data-theme="light"] .m-auth {
+  --gate-floor: #f7ede5; --gate-deep: #efe3da; --gate-panel: #fff8f2; --gate-input: #fffcf8;
+  --gate-rim: #6545383e; --gate-wash: #db784840; --gate-ink: #341f1b; --gate-muted: #63504a;
+  --gate-accent: #a2341d; --gate-shadow: #5b33241b;
+}
+.m-auth::before {
+  content: ""; z-index: -1; position: absolute; inset: 0 0 auto; height: min(58vh, 30rem); pointer-events: none;
+  background: linear-gradient(var(--gate-rim) 1px, transparent 1px) center / 43px 43px,
+    linear-gradient(90deg, var(--gate-rim) 1px, transparent 1px) center / 43px 43px;
+  opacity: .46; mask-image: radial-gradient(ellipse at top, #000 3%, transparent 72%);
+}
+.m-auth__shell { width: min(100%, 30rem); margin-inline: auto; display: grid; gap: .9rem; }
+.m-auth__brand { color: inherit; display: inline-flex; min-height: 44px; align-items: center; gap: .55rem; justify-self: start; font-size: 1.03rem; font-weight: 800; }
+.m-auth__brand img { display: block; width: 28px; height: 28px; }
+.m-auth__panel {
+  position: relative; min-width: 0; display: grid; gap: 1rem; padding: clamp(16px, 5vw, 27px);
+  background: var(--gate-panel); border: 1px solid var(--gate-rim); border-radius: 20px;
+  box-shadow: inset 0 1px #fff2, 0 15px 40px var(--gate-shadow);
+}
+.m-auth__panel::before {
+  content: ""; position: absolute; inset: -1px 15% auto; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gate-ember) 67%, transparent), transparent);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .m-auth__panel { background: color-mix(in srgb, var(--gate-panel) 92%, transparent); backdrop-filter: blur(15px); }
+}
+.m-auth__instance { display: flex; gap: .58rem; align-items: flex-start; border-bottom: 1px solid var(--gate-rim); padding-bottom: .75rem; }
+.m-auth__instance-dot { width: .44rem; height: .44rem; background: var(--gate-ember); border-radius: 50%; flex: 0 0 auto; margin-top: .31rem; }
+.m-auth__instance strong, .m-auth__instance small { display: block; overflow-wrap: anywhere; min-width: 0; }
+.m-auth__instance strong { font-size: .88rem; line-height: 1.35; }
+.m-auth__instance small, .m-auth__lede, .m-auth__hint { color: var(--gate-muted); }
+.m-auth__instance small, .m-auth__hint { font-size: .78rem; }
+.m-auth__title h1 { font-size: clamp(1.7rem, 8vw, 2.45rem); line-height: 1.1; font-weight: 770; letter-spacing: -.055em; margin: 0 0 .4rem; overflow-wrap: anywhere; }
+.m-auth__title p, .m-auth__hint { margin: 0; }
+.m-auth__form, .m-auth__phase { display: grid; gap: .8rem; min-width: 0; }
+.m-auth__form [hidden] { display: none !important; }
+.m-auth .m-input { min-width: 0; width: 100%; min-height: 46px; font-size: 16px; background: var(--gate-input); color: var(--gate-ink); border-color: var(--gate-rim); }
+.m-auth .m-field { margin: 0; }
+.m-auth .m-field__label { color: var(--gate-muted); }
+.m-auth .m-go { min-height: 46px; border-radius: 11px; }
+.m-auth .m-go:not(:disabled) { background: var(--gate-ember); border-color: var(--gate-ember); color: #201116; font-weight: 800; }
+.m-auth__password { position: relative; min-width: 0; }
+.m-auth__password .m-input { padding-inline-end: 4.65rem; }
+.m-auth__reveal { position: absolute; inset: auto .16rem .15rem auto; min-width: 3.8rem; min-height: 40px;
+  border: 1px solid var(--gate-rim); border-radius: 8px; background: var(--gate-input); color: var(--gate-muted); }
 .m-auth__accept { display: flex; gap: var(--tc-space-2); align-items: flex-start; }
-.m-auth__accept-box { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--m-brand); }
-.m-auth__swap { text-align: center; color: var(--m-ink-2); font-size: var(--m-sm); }
+.m-auth__accept-box { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--gate-ember); }
+.m-auth__swap { border-top: 1px solid var(--gate-rim); padding-top: .5rem; }
+.m-auth__split, .m-auth__links { display: flex; gap: .15rem .85rem; flex-wrap: wrap; align-items: center; }
+.m-auth__links { justify-content: center; }
+.m-auth__swap a, .m-auth__swap button, .m-auth__links a { min-height: 44px; display: inline-flex; align-items: center; }
+.m-auth a:not(.m-auth__brand), .m-auth__swap button { color: var(--gate-accent); text-decoration: underline; text-underline-offset: .16em; }
+.m-auth__links a { color: var(--gate-muted) !important; }
+.m-auth__status { border: 1px solid var(--gate-rim); border-radius: 10px; padding: .65rem .75rem; margin: 0; overflow-wrap: anywhere; }
+.m-auth__status p { margin: 0 0 .45rem; }
+.m-auth__codes { columns: 2 7rem; list-style: none; padding: 0; margin: 0; overflow-wrap: anywhere; }
+.m-auth__codes li { break-inside: avoid; padding-block: .2rem; }
+.m-auth :is(input, button, a):focus-visible { outline: 2px solid var(--gate-accent); outline-offset: 3px; }
+.m-auth .m-error { margin: 0; overflow-wrap: anywhere; }
+.m-screen:has(> .m-auth) { padding: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .m-auth__phase[data-state-changed] { animation: m-auth-state-in 210ms ease-out both; }
+}
+@keyframes m-auth-state-in { from { opacity: .86; } to { opacity: 1; } }
 
 /* --- every viewport: from a small phone to a tablet in landscape ----------- */
 
@@ -336,8 +411,7 @@ button.m-me:hover { border-color: var(--m-brand-line); }
 [data-glass="on"] .m-menu,
 [data-glass="on"] .m-toast,
 [data-glass="on"] .m-bar,
-[data-glass="on"] .m-send,
-[data-glass="on"] .m-auth__form {
+[data-glass="on"] .m-send {
   background: color-mix(in srgb, var(--m-card) 66%, transparent);
   border-color: color-mix(in srgb, var(--m-line) 70%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--m-ink) 8%, transparent), 0 8px 24px color-mix(in srgb, var(--m-deep) 16%, transparent);
@@ -450,8 +524,8 @@ svg { flex: none; }
 .switch[data-on="true"]::after,
 .switch:checked::after { transform: translateX(20px); background: var(--brand-ink); }
 
-.password-toggle, .sheet-return, .m-auth__swap button, .m-auth__reveal { min-height: 44px; }
-.password-toggle, .m-auth__swap button, .m-auth__reveal { padding: 0 10px; }
+.password-toggle, .sheet-return, .m-auth__swap button { min-height: 44px; }
+.password-toggle, .m-auth__swap button { padding: 0 10px; }
 .sheet-return { display: inline-flex; align-items: center; }
 
 * { scrollbar-width: none; }
@@ -526,3 +600,4 @@ svg { flex: none; }
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
 }
+.m-auth__strength:empty { display: none; }

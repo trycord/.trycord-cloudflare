@@ -97,6 +97,11 @@ async function appShell(request, env, route) {
   if (!response.ok) return notFound(request, env);
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store');
+  const appPath = new URL(request.url).pathname;
+  if (/^\/app(?:\/mobile)?\/(?:login|register|forgot|two-step|reset-password|verify-email|invite)(?:\/|$)/i.test(appPath)) {
+    headers.set('Referrer-Policy', 'no-referrer');
+    headers.set('X-Robots-Tag', 'noindex');
+  }
   return new Response(response.body, { status: 200, headers });
 }
 

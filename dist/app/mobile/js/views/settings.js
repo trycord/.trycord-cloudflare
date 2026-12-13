@@ -19,7 +19,7 @@ import { readPrefs, resetPrefs, rememberGlass } from '../prefs.js';
 
 const GROUPS = [
   ['Account', [
-    ['settings.security', 'Security', 'shield', 'Password, sessions and two-step sign-in'],
+    ['settings.security', 'Security', 'shield', 'Recovery email, password, sessions and two-step sign-in'],
     ['settings.privacy', 'Privacy', 'lock', 'Contact controls, blocked accounts and your data'],
     ['settings.encryption', 'Encryption', 'key', 'Encryption keys and trusted devices'],
   ]],
@@ -71,8 +71,44 @@ async function security(host) {
   const sessionsCard = cardOf('Sessions', []);
   const factorsCard = cardOf('Two-step sign-in', []);
   const passwordCard = cardOf('The password', []);
+  const recoveryCard = cardOf('Recovery email', []);
   const deleteCard = cardOf('Leaving', []);
-  host.append(sessionsCard, factorsCard, passwordCard, deleteCard);
+  host.append(recoveryCard, sessionsCard, factorsCard, passwordCard, deleteCard);
+
+  const paintRecovery = async () => {
+    const heading = el('div', { class: 'm-kicker' }, 'Recovery email');
+    recoveryCard.replaceChildren(heading, hold());
+    try {
+      const account = await Api.me();
+      recoveryCard.replaceChildren(heading,
+        fact('Current recovery email', account.email
+          ? account.email + (account.emailVerified ? ' · Verified' : ' · Not verified')
+          : account.email === null ? 'Not set' : 'Not reported by this instance'),
+        row({ title: account.emailVerified ? 'Change recovery email' : 'Set or verify recovery email', chevron: true,
+          onClick: () => {
+            const email = el('input', { class: 'm-input', type: 'email', autocomplete: 'email', maxlength: 254,
+              'aria-label': 'New recovery email', required: true });
+            const password = el('input', { class: 'm-input', type: 'password', autocomplete: 'current-password',
+              'aria-label': 'Current password', required: true });
+            formSheet({ title: 'Recovery email', confirmLabel: 'Send verification link' }, [
+              ['New recovery email', email], ['Current password', password],
+            ], async () => {
+              if (!email.checkValidity() || !password.value) throw new Error('Enter a valid email address and your current password.');
+              try {
+                const result = await Api.changeRecoveryEmail({ newEmail: email.value.trim(), currentPassword: password.value });
+                if (!result.ok) throw new Error('The instance did not confirm the request. Try again.');
+                recoveryCard.querySelector('[data-recovery-result]')?.remove();
+                recoveryCard.appendChild(el('p', { role: 'status', class: 'm-row__note', 'data-recovery-result': '' },
+                  'Check the requested inbox for a verification link. Your recovery email stays the same until you open it.'));
+              } finally { password.value = ''; }
+            });
+          },
+        }),
+        el('button', { type: 'button', class: 'm-go m-go--quiet', onClick: paintRecovery }, 'Refresh address'));
+    } catch (error) {
+      recoveryCard.replaceChildren(heading, failure(error, paintRecovery));
+    }
+  };
 
   const paintSessions = async () => {
     sessionsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Sessions'), hold());
@@ -225,7 +261,7 @@ async function security(host) {
     },
   }));
 
-  await Promise.all([paintSessions(), paintFactors()]);
+  await Promise.all([paintRecovery(), paintSessions(), paintFactors()]);
 }
 
 // -- privacy ------------------------------------------------------------------

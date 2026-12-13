@@ -278,6 +278,7 @@ const Api = {
   register: (body) => request('POST', '/api/auth/register', { body, auth: false }),
   login: (body) => request('POST', '/api/auth/login', { body, auth: false }),
   logout: () => request('POST', '/api/auth/logout'),
+  changeRecoveryEmail: (body) => request('POST', '/api/auth/change-email', { body }),
   changePassword: (body) => request('POST', '/api/auth/change-password', { body }),
   twoFactorStatus: () => request('GET', '/api/auth/2fa/status'),
   twoFactorSetup: (body) => request('POST', '/api/auth/2fa/setup', { body }),

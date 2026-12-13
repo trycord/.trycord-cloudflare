@@ -47,6 +47,8 @@ const HOME_MEDIA_REF = '835347c7f8af5bc0fae32b7a3b8494101b10b32c';
 const HOME_COPY_REF = '8929403e3f5236e0f9072a8e01a363e906b7eba0';
 const FEDERATED_RAIL_REF = '56f931a09b4a6c1a218ee7447abcff567ec44796';
 const HOSTED_PICKER_REF = 'd40b0154341af0084b8889d0ad961ae9e011eb17';
+const HOME_HEADLINE_REF = '608712d9b879ad89b6f170da4d00c95fb060a5ae';
+const AUTH_EXPERIENCE_REF = 'a1c0da591919e08e110041f15b4312d6c887577a';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -305,6 +307,8 @@ function buildClient() {
     stageSnapshot('homepage stories and motion', HOME_MEDIA_REF, HOME_COPY_REF, ['public/home.html', 'public/css']);
     stageSnapshot('joined Continuum servers', HOME_COPY_REF, FEDERATED_RAIL_REF, ['frontend/src', 'frontend/tests/parity']);
     stageSnapshot('hosted endpoint picker', FEDERATED_RAIL_REF, HOSTED_PICKER_REF, ['frontend/src', 'frontend/tests/parity']);
+    stageSnapshot('homepage server and community headlines', HOME_COPY_REF, HOME_HEADLINE_REF, ['public/home.html', 'public/js']);
+    stageSnapshot('authentication, recovery email, and conversation polish', HOSTED_PICKER_REF, AUTH_EXPERIENCE_REF, ['frontend/src', 'frontend/mobile', 'frontend/packages', 'frontend/tests/parity']);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -322,7 +326,7 @@ function buildClient() {
 
 function fingerprintHomeAssets(home) {
   const html = fs.readFileSync(home, 'utf8');
-  const stamped = html.replace(/"(\/(?:css|media)\/[\w./-]+\.(?:css|webp|png|mp4))"/g, (_, url) => {
+  const stamped = html.replace(/"(\/(?:css|js|media)\/[\w./-]+\.(?:css|js|webp|png|mp4))"/g, (_, url) => {
     const asset = path.join(DIST, url.slice(1));
     const hash = createHash('sha256').update(fs.readFileSync(asset)).digest('hex').slice(0, 12);
     const ext = path.extname(asset);
@@ -542,7 +546,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

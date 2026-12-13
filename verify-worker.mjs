@@ -90,6 +90,8 @@ async function hit(pathname) {
     base: (body.match(/<base href="[^"]*">/) || [''])[0],
     type: res.headers.get('content-type') || '',
     cache: res.headers.get('cache-control') || '',
+    referrer: res.headers.get('referrer-policy') || '',
+    robots: res.headers.get('x-robots-tag') || '',
   };
 }
 
@@ -271,6 +273,19 @@ for (const file of ['/backend.json', '/app/backend.json', '/app/mobile/backend.j
     fail('The sign-in document does not carry the configured hosted endpoints.');
   }
 }
+{
+  const routes = ['/app/login','/app/register','/app/forgot','/app/two-step',
+    '/app/reset-password/sample-token','/app/verify-email/sample-token','/app/invite/sample-code',
+    '/app/mobile/reset-password/sample-token'];
+  for (const route of routes) {
+    const page = await hit(route);
+    if (page.status !== 200 || page.cache !== 'no-store' || page.referrer !== 'no-referrer' ||
+        page.robots !== 'noindex' || page.body.includes('sample-token') || page.body.includes('sample-code')) {
+      fail(route + ' has incorrect authentication document privacy headers.');
+    }
+  }
+}
+
 console.log('\n--- the Desktop SPA fallback: every app route ---');
 const APP = ['/app/', '/app/home', '/app/dms', '/app/dms/abc', '/app/friends', '/app/notifications',
   '/app/menu', '/app/discover', '/app/support', '/app/settings', '/app/settings/privacy',
