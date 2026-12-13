@@ -1,3 +1,4 @@
+import { returnToStandaloneDms } from './views/dm-inbox-memory.js';
 // The Trycord Mobile shell.
 //
 // The concept: one hand, three doors. A bar that names where you are, one
@@ -25,7 +26,7 @@ export function mountShell() {
   const barFace = el('button', { class: 'm-bar__face', type: 'button', hidden: true, 'aria-label': 'Who this is' });
   const backBtn = el('button', {
     class: 'm-bar__btn', type: 'button', hidden: true,
-    'aria-label': 'Back', onClick: () => history.back(),
+    'aria-label': 'Back',
   }, icon('arrow-left', { size: 22 }));
   const mark = el('a', {
     class: 'm-bar__btn', href: path('/home'), 'aria-label': 'Trycord home',
@@ -153,9 +154,11 @@ function closeServerList() {
 
 function watchSwipe() {
   if (!refs || !refs.node) return;
-  let startX = 0; let startY = 0; let armed = false; let tracking = false;
+  let startX = 0; let startY = 0; let armed = false; let tracking = false; let chat = false;
   refs.node.addEventListener('touchstart', (event) => {
     if (refs.node.querySelector('.m-chrome--raw')) return;
+    if (event.touches.length !== 1) { tracking = false; armed = false; return; }
+    chat = !!refs.screen.querySelector('.m-dm-full-chat');
     const t = event.touches[0];
     startX = t.clientX; startY = t.clientY;
     armed = startX < 28 && refs.node.dataset.drawer !== 'open';
@@ -164,12 +167,14 @@ function watchSwipe() {
   refs.node.addEventListener('touchmove', (event) => {
     if (!tracking || !armed) return;
     const dx = event.touches[0].clientX - startX;
+    if (chat) { if (Math.abs(event.touches[0].clientY - startY) > 24) { armed = false; tracking = false; } return; }
     if (dx < 0) { armed = false; return; }
     if (dx > 56) { openServerList(); armed = false; tracking = false; }
   }, { passive: true });
   refs.node.addEventListener('touchend', (event) => {
     if (!tracking) return;
     const t = event.changedTouches[0];
+    if (chat && armed && t.clientX - startX > 56 && Math.abs(t.clientY - startY) < 24) returnToStandaloneDms();
     if (refs.node.dataset.drawer === 'open' && t.clientX - startX < -56) closeServerList();
     tracking = false;
   }, { passive: true });
@@ -192,6 +197,8 @@ export function paintScreen(screen) {
   }
 
   refs.backBtn.hidden = !s.head || !s.head.back;
+  refs.backBtn.setAttribute('aria-label', s.head?.onBack ? 'Back to messages' : 'Back');
+  refs.backBtn.onclick = s.head?.onBack || (() => history.back());
   refs.barFace.hidden = !(s.head && s.head.face);
   clear(refs.barFace);
   if (s.head && s.head.face) {

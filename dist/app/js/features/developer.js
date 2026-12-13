@@ -1048,6 +1048,24 @@ function openCreateApplication(serverId, onDone) {
 }
 
 // The applications of one community.
+async function botInstallsAvailable() {
+  try {
+    const metadata = await request('GET', V1 + '/instance', { auth: false });
+    return metadata?.features?.botInstallLinks === true;
+  } catch { return false; }
+}
+
+function botInstallsPortalLink() {
+  // The legacy portal is a separate document. A normal navigation opens
+  // the current app on the same origin instead of asking the old router
+  // to emulate the bot-install permission screens.
+  return el('a', {
+    class: 'btn btn--default btn--sm',
+    href: publicPath('/home/developer/applications'),
+    dataset: { external: 'true' },
+  }, 'Manage bot install links');
+}
+
 function applicationsSection() {
   const picker = el('select', { class: 'input', 'aria-label': 'The community whose applications are shown' });
   const list = el('div', { class: 'rowlist' });
@@ -1057,6 +1075,8 @@ function applicationsSection() {
   // only what the list says.
   const summary = el('p', { class: 'form-note' });
   let serverId = null;
+  let installsEnabled = false;
+  const installActions = el('span', { class: 'chips' });
 
   function communities() {
     return State.servers.filter((server) => {
@@ -1099,7 +1119,7 @@ function applicationsSection() {
       meta: application.status === 'active'
         ? el('span', { class: 'chip chip--on' }, 'active')
         : el('span', { class: 'chip chip--warn' }, String(application.status || 'disabled')),
-      side: el('div', { class: 'cardrow-side' },
+      side: application.installationId ? installsEnabled ? botInstallsPortalLink() : null : el('div', { class: 'cardrow-side' },
         el('button', {
           class: 'btn btn--default btn--sm', type: 'button',
           'aria-label': 'Manage ' + application.name,
@@ -1190,7 +1210,7 @@ function applicationsSection() {
         label: 'The applications of this community',
         glyph: 'bot',
         note: 'who they are, what they may do, and the commands they answer',
-        actions: tools,
+        actions: el('span', { class: 'chips' }, tools, installActions),
         body: el('div', { class: 'form-stack' }, picker, summary, list),
       }),
     ]),
@@ -1198,6 +1218,8 @@ function applicationsSection() {
       if (!State.servers.length) {
         try { await refreshServers(); } catch { /* the note below says what is missing */ }
       }
+      installsEnabled = await botInstallsAvailable();
+      if (installsEnabled) installActions.replaceChildren(botInstallsPortalLink());
       paintCommunities();
       await paint();
     },
@@ -1296,10 +1318,9 @@ function documentationSection() {
       memo({
         tone: 'info',
         title: 'How an application is installed',
-        text: 'There is no install page to visit and no list to be admitted to. Creating the '
-          + 'application in the community is the installation: it names the bot, scopes its '
-          + 'credential, and puts its account in the community as an ordinary member. Whoever '
-          + 'manages the community makes it.',
+        text: 'Create a bot in a community you manage. In the current developer console, '
+          + 'the app owner can generate a scoped install link for other communities on this instance. '
+          + 'Their managers approve each installation separately.',
       }),
     ]),
     onMount: () => {},
@@ -1493,6 +1514,7 @@ export function renderApplicationsPortal(ctx) {
       return perms || server.is_owner;
     });
 
+    const installsEnabled = await botInstallsAvailable();
     stage.replaceChildren(
       fold([
         head({ label: 'Developer Portal' }),
@@ -1504,7 +1526,8 @@ export function renderApplicationsPortal(ctx) {
             el('button', {
               class: 'btn btn--primary btn--sm', type: 'button',
               onClick: () => navigate('/applications/applications'),
-            }, 'Applications'))),
+            }, 'Applications'),
+            installsEnabled ? botInstallsPortalLink() : null)),
         el('div', { class: 'settings-item' },
           el('div', { class: 'settings-item-main' },
             el('p', { class: 'settings-item-label' }, 'API Keys'),

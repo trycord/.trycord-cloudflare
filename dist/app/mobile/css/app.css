@@ -737,3 +737,18 @@ svg { flex: none; }
   scroll-behavior: auto !important;
 }
 .m-auth__strength:empty { display: none; }
+
+.m-screen:has(> .m-dm-inbox) { padding-inline: 8px; }
+.m-dm-inbox-list { margin: 0; padding: 0; list-style: none; }
+.m-dm-inbox-item { display: flex; align-items: center; border-bottom: 1px solid var(--m-line); }
+.m-dm-inbox-item > .m-row { flex: 1; min-width: 0; min-height: 72px; touch-action: pan-y; }
+.m-dm-inbox-item .m-row__meta { display: grid; justify-items: end; gap: 5px; }
+.m-dm-inbox-item .m-row__note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.m-dm-inbox-item .m-row--unread .m-row__note { color: var(--m-ink); font-weight: 650; }
+.m-dm-unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--m-brand); }
+.m-dm-menu-button { flex: 0 0 44px; margin-inline-start: 2px; }
+.m-dm-flag { display: inline-flex; margin-inline-start: 5px; color: var(--m-ink-2); }
+.m-chrome:has(.m-dm-full-chat) .m-doors { display: none; }
+.m-screen:has(> .m-dm-full-chat) { padding-block-end: 0; }
+.m-dm-inbox-item .m-row__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.m-chrome:has(.m-dm-full-chat) .m-bar :is(.m-bar__list, [aria-label="Trycord home"], [aria-label="Alerts"]) { display: none; }

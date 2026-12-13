@@ -1,86 +1,100 @@
 // Chats: the people you talk to.
 //
-// The friend strip on top — requests first, then the people themselves — and
-// the conversations under it, newest words first. One press opens the
-// conversation; a long-press on a friend offers the things friends get.
+// The dedicated inbox leaves the friend directory to its own route.
 
 import { el, clear } from '../../../packages/dom.js';
 import { icon } from '../../../packages/icons.js';
-import Api from '../../../packages/api.js';
+import Api, { request } from '../../../packages/api.js';
 import {
-  State, nameOf, normalizeUser, refreshDms, refreshFriends, refreshDmInvites, on as onStore, signedIn,
+  State, nameOf, normalizeUser, refreshDms, refreshFriends, refreshDmInvites, on as onStore,
 } from '../../../packages/store.js';
+import realtime, { EVENTS } from '../../../packages/realtime.js';
 import { navigate, path } from '../../../packages/nav.js';
 import { avatar } from '../../../js/ui/primitives.js';
-import { confirm, attachLongPress, failed, emptyState, hold, failure, section } from '../ui.js';
+import { sheet, attachLongPress, failed, emptyState, hold, failure, section } from '../ui.js';
+import { openDmFromInbox, standaloneDmPosition } from './dm-inbox-memory.js';
 import { lastWordsOf, timeAgo } from './time.js';
 
 export function renderChats(ctx) {
-  const host = el('div', { class: 'm-stack' });
+  const host = el('div', { class: 'm-stack m-dm-inbox' });
 
   let version = 0;
+  let ready = false;
+  let restored = false;
+  function box() { return host.closest('.m-screen'); }
   async function load() {
     const mine = ++version;
-    await Promise.allSettled([refreshDms(), refreshFriends(), refreshDmInvites()]);
-    if (mine !== version) return;
-    paint();
+    try {
+      await Promise.all([refreshDms(), Promise.allSettled([refreshFriends(), refreshDmInvites()])]);
+      if (mine !== version) return;
+      ready = true;
+      paint();
+    } catch (e) {
+      if (mine !== version) return;
+      clear(host); host.appendChild(failure(e, load));
+    }
   }
 
-  function openPerson(raw) {
-    // A press on a face opens the person's profile page - the page, not a
-    // sheet, so every reader has one address that is always theirs.
-    navigate(path('/users/' + raw.id));
+  async function save(dm, change) {
+    try {
+      const confirmed = await request('PATCH', '/api/dms/' + encodeURIComponent(dm.id) + '/preferences', { body: change });
+      if (typeof confirmed?.pinned !== 'boolean' || typeof confirmed?.muted !== 'boolean') throw new Error('Trycord couldn’t confirm the change.');
+      await refreshDms();
+    } catch (e) { failed(e); }
   }
-
-  function friendRow(person) {
-    const friend = normalizeUser(person);
-    const row = el('a', { class: 'm-row', href: path('/users/' + friend.id) },
-      avatar(friend, { size: 'md' }),
-      el('div', { class: 'm-row__body' },
-        el('div', { class: 'm-row__name' }, nameOf(friend)),
-        el('div', { class: 'm-row__note' }, '@' + (friend.username || ''))),
-      el('span', { class: 'm-row__chevron' }, icon('chevron-right', { size: 18 })));
-    attachLongPress(row, () => personActions(friend));
-    return row;
+  function actions(dm) {
+    const list = [];
+    if (typeof dm.pinned === 'boolean' && typeof dm.muted === 'boolean') {
+      list.push({ label: dm.pinned ? 'Unpin conversation' : 'Pin conversation', icon: 'pin', onClick: () => save(dm, { pinned: !dm.pinned }) },
+        { label: dm.muted ? 'Unmute conversation' : 'Mute conversation', icon: 'bell-off', onClick: () => save(dm, { muted: !dm.muted }) });
+    }
+    list.push({ label: 'Open conversation', icon: 'message', onClick: () => openDmFromInbox(dm.id, box()?.scrollTop || 0) });
+    return list;
   }
-
-  function personActions(friend) {
-    return [
-      { label: 'Send a message', icon: 'message', onClick: async () => {
-        try { const dm = await Api.createDm(friend.id); await refreshDms(); navigate(path('/dms/' + dm.id)); }
-        catch (e) { failed(e); }
-      } },
-      { label: 'View profile', icon: 'users', onClick: () => navigate(path('/users/' + friend.id)) },
-      { label: 'Remove friend', icon: 'user-minus', danger: true, onClick: async () => {
-        if (!(await confirm({ title: 'Remove ' + nameOf(friend) + '?', confirmLabel: 'Remove', danger: true }))) return;
-        try { await Api.removeFriend(friend.id); await refreshFriends(); paint(); }
-        catch (e) { failed(e); }
-      } },
-    ];
+  function openActions(dm, name) {
+    const popup = sheet({ title: name });
+    for (const entry of actions(dm)) popup.body.appendChild(el('button', {
+      class: 'm-go m-go--quiet m-go--block', type: 'button', onClick: () => { popup.close(); entry.onClick(); },
+    }, icon(entry.icon, { size: 18 }), entry.label));
   }
 
   function dmRow(dm) {
-    const others = (dm.people || dm.members || []).filter((p) => !State.user || String(p.id) !== String(State.user.id));
+    const others = (dm.people || dm.members || (dm.peer ? [dm.peer] : [])).filter((p) => !State.user || String(p.id) !== String(State.user.id));
     const who = dm.isGroup || dm.is_group
       ? (dm.name || (others.length ? others.map(nameOf).join(', ') : 'A group'))
       : nameOf(normalizeUser(others[0] || {}));
     const face = dm.isGroup || dm.is_group
-      ? avatar({ id: dm.id, displayName: who }, { size: 'md', rounded: true })
+      ? avatar({ id: dm.id, displayName: who, avatarUrl: dm.avatarUrl || null }, { size: 'md', rounded: true })
       : avatar(normalizeUser(others[0] || {}), { size: 'md' });
-    const unread = Number(dm.unread || 0);
+    const unread = Number(dm.unreadCount ?? dm.unread ?? 0);
+    const last = dm.lastMessage || dm.last_message;
+    const when = last && (last.createdAt || last.created_at || dm.lastMessageAt || dm.last_message_at || dm.updatedAt);
+    let held = false;
     const row = el('a', {
-      class: 'm-row' + (unread ? ' m-row--unread' : ''), href: path('/dms/' + dm.id),
+      class: 'm-row' + (unread ? ' m-row--unread' : ''), href: path('/dms/' + encodeURIComponent(dm.id)), 'data-dm-peer': dm.id,
+      onClick: (event) => {
+        if (held) { held = false; event.preventDefault(); return; }
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openDmFromInbox(dm.id, box()?.scrollTop || 0);
+      },
     },
       face,
       el('div', { class: 'm-row__body' },
-        el('div', { class: 'm-row__name' }, who),
+        el('div', { class: 'm-row__name' }, who,
+          dm.pinned ? el('span', { class: 'm-dm-flag', role: 'img', 'aria-label': 'Pinned' }, icon('pin', { size: 13 })) : null,
+          dm.muted ? el('span', { class: 'm-dm-flag', role: 'img', 'aria-label': 'Muted' }, icon('bell-off', { size: 13 })) : null),
         el('div', { class: 'm-row__note' }, lastWordsOf(dm))),
       el('div', { class: 'm-row__meta' },
-        dm.lastMessageAt || dm.last_message_at
-          ? el('span', { class: 'm-row__time' }, timeAgo(dm.lastMessageAt || dm.last_message_at))
-          : null,
-        unread ? el('span', { class: 'm-row__pip' }, unread > 9 ? '9+' : String(unread)) : null));
-    return row;
+        when && Number.isFinite(new Date(when).valueOf())
+          ? el('time', { class: 'm-row__time', datetime: new Date(when).toISOString() }, timeAgo(when)) : null,
+        unread ? el('span', { class: 'm-dm-unread-dot', role: 'img', 'aria-label': unread + ' unread' }) : null));
+    row.addEventListener('touchstart', () => { held = false; }, { passive: true });
+    row.addEventListener('contextmenu', event => { event.preventDefault(); if (!held) openActions(dm, who); });
+    attachLongPress(row, () => { held = true; openActions(dm, who); return []; });
+    return el('li', { class: 'm-dm-inbox-item' }, row,
+      el('button', { type: 'button', class: 'm-bar__btn m-dm-menu-button', 'aria-label': 'Actions for ' + who,
+        'aria-haspopup': 'dialog', onClick: () => openActions(dm, who) }, icon('more', { size: 18 })));
   }
 
   function requestsStrip() {
@@ -144,36 +158,65 @@ export function renderChats(ctx) {
   }
 
   function paint() {
+    if (!ready) return;
+    const scroller = box();
+    const previous = scroller?.scrollTop || 0;
     clear(host);
-    const friends = (State.friends || []).slice(0, 12);
-    const dms = (State.dms || []).slice();
+    const dms = (State.dms || []).slice().sort((a, b) => Number(b.pinned === true) - Number(a.pinned === true)
+      || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 
-    if (friends.length) {
-      host.appendChild(section('Friends', el('div', { class: 'm-card' }, friends.map(friendRow))));
-    }
     const requests = requestsStrip();
     if (requests) host.appendChild(requests);
     const invitations = invitationsStrip();
     if (invitations) host.appendChild(invitations);
 
-    if (dms.length) {
-      host.appendChild(section('Conversations', el('div', { class: 'm-card' }, dms.map(dmRow))));
-    } else if (!friends.length) {
-      host.appendChild(emptyState('message', 'No chats yet',
-        'Add a friend and a conversation opens here. Their first word arrives in this list.'));
+    if (dms.length) host.appendChild(el('ul', { class: 'm-dm-inbox-list', 'aria-label': 'Conversations' }, dms.map(dmRow)));
+    else host.appendChild(emptyState('message', 'No chats yet', 'Open a friend to start a conversation.'));
+    if (scroller) {
+      if (!restored) {
+        restored = true;
+        const saved = standaloneDmPosition();
+        scroller.scrollTop = saved.top;
+        if (saved.target) Array.from(host.querySelectorAll('[data-dm-peer]'))
+          .find(node => node.dataset.dmPeer === saved.target)?.focus({ preventScroll: true });
+      } else scroller.scrollTop = previous;
     }
   }
 
   host.appendChild(hold());
-  const stopInvites = onStore('dm-invites', paint);
-  load().catch((e) => { clear(host); host.appendChild(failure(e, load)); });
-
+  let timer;
+  let interval;
+  let stop = [];
+  function refreshVisible() {
+    if (!stop.length || document.visibilityState !== 'visible') return;
+    clearTimeout(timer);
+    timer = setTimeout(() => refreshDms().catch(() => {}), 450);
+  }
+  function mount() {
+    if (!stop.length) {
+      stop = [
+        onStore('dm-invites', paint),
+        onStore('dms', paint),
+        realtime.on(EVENTS.DM_MESSAGE, refreshVisible),
+        realtime.on(EVENTS.DM_CONVERSATION_UPDATED, refreshVisible),
+        realtime.on('open', refreshVisible),
+      ];
+      interval = setInterval(refreshVisible, 20_000);
+      document.addEventListener('visibilitychange', refreshVisible);
+    }
+    return load();
+  }
   return {
     node: host,
-    head: { title: 'Chats', actions: [el('a', { class: 'm-bar__btn', href: path('/friends'), 'aria-label': 'Find friends' }, icon('user-plus', { size: 21 }))] },
+    head: { title: 'Messages', actions: [el('a', { class: 'm-bar__btn', href: path('/friends'), 'aria-label': 'Friends' }, icon('user-plus', { size: 21 }))] },
     door: '/dms',
-    onMount: load,
-    cleanup() { version += 1; stopInvites(); },
+    onMount: mount,
+    cleanup() {
+      version += 1; ready = false;
+      clearTimeout(timer); clearInterval(interval);
+      for (const unsubscribe of stop) unsubscribe();
+      stop = [];
+      document.removeEventListener('visibilitychange', refreshVisible);
+    },
   };
 }
-

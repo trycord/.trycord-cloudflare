@@ -274,16 +274,22 @@ for (const file of ['/backend.json', '/app/backend.json', '/app/mobile/backend.j
   }
 }
 {
+  const code = 'a'.repeat(43);
   const routes = ['/app/login','/app/register','/app/forgot','/app/two-step',
     '/app/reset-password/sample-token','/app/verify-email/sample-token','/app/invite/sample-code',
+    '/app/bot-install/' + code,
     '/app/mobile/reset-password/sample-token'];
   for (const route of routes) {
     const page = await hit(route);
     if (page.status !== 200 || page.cache !== 'no-store' || page.referrer !== 'no-referrer' ||
-        page.robots !== 'noindex' || page.body.includes('sample-token') || page.body.includes('sample-code')) {
+        page.robots !== 'noindex' || page.body.includes('sample-token') || page.body.includes('sample-code') || page.body.includes(code)) {
       fail(route + ' has incorrect authentication document privacy headers.');
     }
   }
+  const installAlias = await hit('/bot-install/' + code);
+  const privateRedirect = installAlias.status === 302 && installAlias.location.endsWith('/app/bot-install/' + code)
+    && installAlias.referrer === 'no-referrer' && installAlias.robots === 'noindex' && installAlias.cache === 'no-store';
+  if (!privateRedirect) fail('Bot install alias does not redirect privately to the hosted app.');
 }
 
 console.log('\n--- the Desktop SPA fallback: every app route ---');

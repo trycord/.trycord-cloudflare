@@ -18,6 +18,7 @@ import * as encrypted from '../../../js/ui/encrypted.js';
 import { navigate, path } from '../../../packages/nav.js';
 import { sheet, closeSheet, confirm, attachLongPress, failed, toast, emptyState, hold, failure } from '../ui.js';
 import { reportSheet } from '../actions.js';
+import { returnToStandaloneDms, standaloneDmDraft } from './dm-inbox-memory.js';
 import { timeAgo } from './time.js';
 
 // --- one message, in the shape the screen reads -----------------------------
@@ -176,7 +177,7 @@ function embedNode(card) {
  */
 export function renderConversation(context, scope) {
   const isDm = scope.kind === 'dm';
-  const host = el('div', { class: 'm-convo' });
+  const host = el('div', { class: 'm-convo' + (isDm ? ' m-dm-full-chat' : '') });
   const list = el('div', { class: 'm-convo__list' });
   host.appendChild(list);
 
@@ -562,6 +563,8 @@ export function renderConversation(context, scope) {
     }
   }
 
+  const draft = isDm ? standaloneDmDraft(scope.id) : null;
+
   // --- the composer ------------------------------------------------------------
 
   const input = el('textarea', {
@@ -569,7 +572,9 @@ export function renderConversation(context, scope) {
     placeholder: (context && context.placeholder) || scope.placeholder || 'Say something',
     'aria-label': 'Message',
   });
+  if (draft) input.value = draft.value;
   input.addEventListener('input', () => {
+    draft?.update(input.value);
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 132) + 'px';
   });
@@ -697,7 +702,7 @@ export function renderConversation(context, scope) {
         : (b) => Api.sendMessage(scope.id, b);
       const sent = await encrypted.send(scope.id, payload, post);
       remove(pendingId);
-      if (sent && sent.id) upsert(normalizeMessage(sent));
+      if (sent && sent.id) { upsert(normalizeMessage(sent)); draft?.sent(words); }
       for (const pick of picks) if (pick.url) URL.revokeObjectURL(pick.url);
       picks = [];
       replyTo = null;
@@ -706,7 +711,7 @@ export function renderConversation(context, scope) {
     } catch (e) {
       remove(pendingId);
       failed(e);
-      input.value = payload.content;
+      if (!input.value) input.value = payload.content;
     }
   }
 
@@ -841,10 +846,11 @@ export function renderConvo(ctx) {
     door: isDm ? '/dms' : '/communities',
     head: {
       back: true,
+      onBack: isDm ? returnToStandaloneDms : undefined,
       title: isDm ? conversationTitle(dm) : (channel || {}).name || 'A channel',
-      sub: isDm ? '@' + ((dm || {}).username || '') : 'in ' + ((serverOf(ctx) || {}).name || 'the place'),
+      sub: isDm ? (dm?.username ? '@' + dm.username : '') : 'in ' + ((serverOf(ctx) || {}).name || 'the place'),
       face: isDm && dm ? avatar(dm, { size: 'sm' }) : null,
-      onFace: isDm && dm ? () => navigate(path('/users/' + dm.id)) : null,
+      onFace: isDm && dm?.id ? () => navigate(path('/users/' + dm.id)) : null,
       actions: isDm ? [] : [el('a', { class: 'm-bar__btn', href: path('/server/' + ctx.serverId + '/workspace'), 'aria-label': 'Files' }, icon('hard-drive', { size: 20 }))],
     },
     onMount: conversation.onMount,
@@ -855,7 +861,8 @@ export function renderConvo(ctx) {
 function dmScope(id) {
   const dm = (State.dms || []).find((d) => String(d.id) === String(id));
   if (!dm) return null;
-  const others = (dm.people || dm.members || dm.users || []).filter((p) => !State.user || String(p.id) !== String(State.user.id));
+  if (dm.isGroup || dm.is_group) return { displayName: dm.name || 'Group conversation' };
+  const others = (dm.people || dm.members || dm.users || (dm.peer ? [dm.peer] : [])).filter((p) => !State.user || String(p.id) !== String(State.user.id));
   return normalizeUser(others[0] || {});
 }
 

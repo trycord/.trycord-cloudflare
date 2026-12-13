@@ -98,7 +98,7 @@ async function appShell(request, env, route) {
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store');
   const appPath = new URL(request.url).pathname;
-  if (/^\/app(?:\/mobile)?\/(?:login|register|forgot|two-step|reset-password|verify-email|invite)(?:\/|$)/i.test(appPath)) {
+  if (/^\/app(?:\/mobile)?\/(?:login|register|forgot|two-step|reset-password|verify-email|invite|bot-install)(?:\/|$)/i.test(appPath)) {
     headers.set('Referrer-Policy', 'no-referrer');
     headers.set('X-Robots-Tag', 'noindex');
   }
@@ -115,6 +115,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (/^\/bot-install\/[A-Za-z0-9_-]{43}\/?$/.test(path)) {
+      const destination = new URL('/app' + path, url);
+      return new Response(null, { status: 302, headers: {
+        Location: destination.href,
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex',
+      } });
+    }
 
     // The application's own paths, reachable from the root of the site.
     //
