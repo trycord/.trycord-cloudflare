@@ -85,10 +85,8 @@ async function withPageMeta(request, response) {
   headers.delete('content-length');
   headers.delete('content-encoding');
   headers.delete('etag');
-  if (path === '/' || path === '/welcome') {
-    headers.set('Cache-Control', 'no-store');
-    headers.delete('speculation-rules');
-  }
+  headers.set('Cache-Control', 'no-store');
+  headers.delete('speculation-rules');
   return new Response(head, { status: response.status, statusText: response.statusText, headers });
 }
 

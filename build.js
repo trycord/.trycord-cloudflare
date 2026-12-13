@@ -349,6 +349,23 @@ function fingerprintHomeAssets(home) {
   fs.writeFileSync(home, embedded.replace('rel="icon" href="' + iconPath + '"', 'rel="icon" href="data:image/svg+xml;base64,' + icon + '"'));
 }
 
+function inlinePublicPageStyles() {
+  for (const relative of fs.readdirSync(DIST, { recursive: true })) {
+    if (relative.split(path.sep)[0] === 'app' || !relative.endsWith('.html')) continue;
+    const file = path.join(DIST, relative);
+    const html = fs.readFileSync(file, 'utf8');
+    const styled = html.replace(/<link\s+rel="stylesheet"\s+href="(\/css\/[\w.-]+\.css)">/g, (_, url) => {
+      const css = fs.readFileSync(path.join(DIST, url.slice(1)), 'utf8');
+      if (/<\/style/i.test(css)) throw new Error('Public stylesheet cannot be embedded: ' + url);
+      return '<style data-public-style="' + path.basename(url) + '">\n' + css + '\n</style>';
+    });
+    if (/<link\b[^>]*\brel=["']stylesheet["']/i.test(styled)) {
+      throw new Error('An unbundled stylesheet remains on public page ' + relative);
+    }
+    if (styled !== html) fs.writeFileSync(file, styled);
+  }
+}
+
 function build() {
   const publicSrc = path.join(SRC, 'public');
   buildClient();
@@ -409,6 +426,7 @@ function build() {
   // dist/ directly would be discarded by the next build, which is how a
   // corrected legal page quietly reverts.
   applyOverrides(path.join(ROOT, 'public-overrides'));
+  inlinePublicPageStyles();
   writeBaseHref(path.join(app, 'index.html'), APP_MOUNT);
 
   const appConfig = writeBackendConfig(path.join(app, 'backend.json'));

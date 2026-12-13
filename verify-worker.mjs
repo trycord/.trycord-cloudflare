@@ -211,6 +211,28 @@ console.log('\n--- the homepage has self-contained styling and preview images --
   }
 }
 
+console.log('\n--- every public document includes its own styles ---');
+{
+  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/'));
+  const checkPublicStyles = (body, label) => {
+    const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
+    if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {
+      fail(label + ' still depends on external styles.');
+      return;
+    }
+    for (const [, file, inline] of styles) {
+      const stored = files.get('/css/' + file);
+      if (!stored || fs.readFileSync(stored, 'utf8').trim() !== inline.trim()) fail(label + ' has stale ' + file);
+    }
+  };
+  for (const page of staticHtml) checkPublicStyles(fs.readFileSync(files.get(page), 'utf8'), page);
+  for (const route of ['/communities','/docs','/developers','/status','/privacy','/support']) {
+    const page = await hit(route);
+    checkPublicStyles(page.body, route);
+    if (page.status !== 200 || page.desktop || page.cache !== 'no-store') fail(route + ' has unexpected routing or caching.');
+  }
+}
+
 console.log('\n--- public assets still served ---');
 {
   let n = 0;
