@@ -534,33 +534,22 @@ button.m-me:hover { border-color: var(--m-brand-line); }
 .m-root[data-page="discover"] .m-doors { gap: var(--tc-space-3); }
 .m-root[data-page="search"] .m-card:first-child { border-top: 2px solid var(--m-brand); }
 
-/* --- glass surfaces (opt-in) ------------------------------------------------ */
-
-[data-glass="on"] body {
-  background-image:
-    radial-gradient(60ch 40ch at 10% -6%, var(--m-brand-soft), transparent 70%),
-    radial-gradient(50ch 36ch at 96% 100%, color-mix(in srgb, var(--m-info) 12%, transparent), transparent 72%);
-  background-attachment: fixed;
+/* Glass colors are pre-tinted; scrolling never requires live blur. */
+:root[data-mobile-surface="frosted"] { --m-glass-coverage: 86%; }
+:root[data-mobile-surface="custom"] { --m-glass-coverage: var(--m-custom-glass-coverage, 86%); }
+:root:is([data-mobile-surface="frosted"], [data-mobile-surface="custom"]):not([data-mobile-glass-quality="low"]) {
+  --m-surface-coverage: var(--m-glass-coverage, 100%);
 }
-[data-glass="on"] .m-card,
-[data-glass="on"] .m-sheet,
-[data-glass="on"] .m-menu,
-[data-glass="on"] .m-toast,
-[data-glass="on"] .m-bar,
-[data-glass="on"] .m-send {
-  background: color-mix(in srgb, var(--m-card) 66%, transparent);
-  border-color: color-mix(in srgb, var(--m-line) 70%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--m-ink) 8%, transparent), 0 8px 24px color-mix(in srgb, var(--m-deep) 16%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
+:root:is([data-mobile-surface="frosted"], [data-mobile-surface="custom"]):not([data-mobile-glass-quality="low"]) body {
+  background-image: radial-gradient(52ch 33ch at 14% 0%, var(--m-brand-soft), transparent 72%);
 }
-[data-glass="on"] .m-sheet-veil,
-[data-glass="on"] .m-bar {
-  -webkit-backdrop-filter: blur(10px) saturate(130%);
-  backdrop-filter: blur(10px) saturate(130%);
+:root:is([data-mobile-surface="frosted"], [data-mobile-surface="custom"]) :is(.m-card,.m-sheet,.m-menu,.m-toast,.m-bar,.m-send,.m-drawer,.m-doors) {
+  background-color: color-mix(in srgb, var(--m-card) var(--m-surface-coverage, 100%), transparent);
+  background-image: none;
 }
-[data-glass="on"] .m-go--quiet, [data-glass="on"] .m-chip {
-  background: color-mix(in srgb, var(--m-card-2) 52%, transparent);
+@media (prefers-reduced-data: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root[data-mobile-surface] { --m-surface-coverage: 100% !important; }
+  :root[data-mobile-surface] body { background-image: none !important; }
 }
 
 /* Gates stand alone: no app bar, no bottom doors, no composer behind them. */
@@ -576,9 +565,8 @@ button.m-me:hover { border-color: var(--m-brand-line); }
   margin: 0 var(--tc-space-3) calc(var(--tc-space-3) + env(safe-area-inset-bottom, 0px));
   padding: 5px; gap: 4px;
   border: 1px solid var(--m-line); border-radius: var(--tc-radius-xl);
-  background: color-mix(in srgb, var(--m-card) 88%, transparent);
+  background: var(--m-card);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--m-deep) 22%, transparent);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 .m-door { min-height: 52px; padding: 4px; flex-direction: column; gap: 2px; justify-content: center;
   border: 0; background: transparent; border-radius: var(--tc-radius-md); }
@@ -612,19 +600,12 @@ button.m-me:hover { border-color: var(--m-brand-line); }
 .m-drawer__desc { color: var(--m-ink-2); font-size: var(--m-sm); }
 .m-drawer__list { overflow-y: auto; display: grid; gap: 2px; align-content: start; }
 .m-bar__list { color: var(--m-brand); }
-[data-glass="on"] .m-drawer {
-  background: color-mix(in srgb, var(--m-card) 66%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-}
-[data-glass="on"] .m-drawer-veil { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-
 /* --- craft pass ------------------------------------------------------------- */
 
 .m-go { box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), 0 3px 10px color-mix(in srgb, var(--m-brand) 20%, transparent); }
 .m-go:active { transform: translateY(1px); box-shadow: none; }
 .m-go--quiet { box-shadow: none; }
-.m-card { background: linear-gradient(180deg, color-mix(in srgb, var(--m-card) 94%, var(--m-ink) 4%), var(--m-card)); }
+.m-card { background-image: linear-gradient(180deg, color-mix(in srgb, var(--m-card) 94%, var(--m-ink) 4%), var(--m-card)); }
 .m-door { transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
 .m-door:active { transform: scale(0.96); }
 .m-msg__reaction { transition: transform var(--fast) var(--ease); }
@@ -752,3 +733,49 @@ svg { flex: none; }
 .m-screen:has(> .m-dm-full-chat) { padding-block-end: 0; }
 .m-dm-inbox-item .m-row__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .m-chrome:has(.m-dm-full-chat) .m-bar :is(.m-bar__list, [aria-label="Trycord home"], [aria-label="Alerts"]) { display: none; }
+
+.m-settings-presentation, .m-settings-search { display: grid; gap: .45rem; min-width: 0; }
+.m-settings-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; background: var(--m-deep); border: 1px solid var(--m-line); border-radius: var(--tc-radius-lg); }
+.m-settings-mode-button {
+  min-height: 44px; min-width: 0; padding: 6px; border: 1px solid transparent;
+  border-radius: var(--tc-radius-md); color: var(--m-ink-2); background: transparent;
+  font: inherit; font-weight: 650; cursor: pointer;
+}
+.m-settings-mode-button[aria-pressed="true"] { color: var(--m-ink); background: var(--m-brand-soft); border-color: var(--m-brand-line); }
+.m-settings-mode-note { color: var(--m-ink-2); font-size: var(--m-sm); margin: 0; }
+.m-settings-mode-note:empty { margin: 0; }
+.m-settings-search > label { color: var(--m-ink); font-size: var(--m-sm); font-weight: 650; }
+.m-settings-search .m-input { font-size: max(16px, var(--m-md)); }
+.m-settings-search .m-go { justify-self: start; }
+.m-settings-mode-button:focus-visible, .m-settings-search .m-input:focus-visible {
+  outline: 2px solid var(--tc-focus, var(--m-brand)); outline-offset: 2px;
+}
+
+.m-surface-options { display: grid; gap: .45rem; min-width: 0; border: 0; padding: 0; margin: .55rem 0; }
+.m-surface-options legend { color: var(--m-ink-2); font-size: var(--m-sm); padding: 0 0 .45rem; }
+.m-surface-option {
+  display: flex; align-items: center; gap: .65rem; min-height: 48px; padding: .5rem .65rem;
+  border: 1px solid var(--m-line); border-radius: var(--tc-radius-md); cursor: pointer;
+}
+.m-surface-option:has(input:checked) { background: var(--m-brand-soft); border-color: var(--m-brand-line); }
+.m-surface-option input { margin: 0; accent-color: var(--m-brand); }
+.m-surface-option small { display: block; color: var(--m-ink-2); }
+.m-surface-transparency { display: grid; gap: .2rem; margin-block: .6rem; }
+.m-surface-transparency[hidden] { display: none; }
+.m-surface-transparency > div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+.m-surface-transparency output { color: var(--m-ink-2); font-variant-numeric: tabular-nums; }
+.m-surface-transparency input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--m-brand); }
+
+/* iOS can zoom focused fields below 16px. Keep that threshold without
+   limiting the reader's own viewport zoom. Non-editing controls are exempt. */
+@media (max-width: 900px), (pointer: coarse) {
+  :root :is(
+    input:not([type]),
+    input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"],
+      [type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]),
+    textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]
+  ) { font-size: max(16px, var(--m-md)); }
+}
+
+.m-settings-directory { min-width: 0; }

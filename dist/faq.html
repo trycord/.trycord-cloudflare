@@ -1436,6 +1436,36 @@ button { cursor: pointer; }
   .ember-product-head { font-size: .53rem; }
 }
 
+/* Product guides keep paired cards balanced and make the page links whole touch targets. */
+.ember-docs[data-next] .pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: clamp(24px, 5vw, 56px);
+}
+.ember-docs[data-next] .pager__link {
+  display: grid;
+  gap: .22rem;
+  min-width: 0;
+  padding: .8rem 1rem;
+  border-radius: 12px;
+  background: var(--ember-panel);
+  overflow-wrap: anywhere;
+}
+.ember-docs[data-next] .pager__link:only-child { grid-column: 1 / -1; }
+.ember-docs[data-next] .pager__link:is(:hover, :focus-visible) { border-color: var(--ember-accent); }
+.ember-docs[data-next] .pager__link .pager__label {
+  display: block;
+  padding: 0;
+  font-size: .75rem;
+}
+@media (min-width: 861px) {
+  .ember-docs .cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 530px) {
+  .ember-docs[data-next] .pager { grid-template-columns: minmax(0, 1fr); }
+}
+
 </style>
   <style data-public-style="workbench.css">
 /* Translucent finishes sit on top of a readable solid base. */
@@ -1988,9 +2018,14 @@ button { cursor: pointer; }
 
   <main id="main" class="page ember-docs"><div class="wrap">
     <header class="ember-doc-head"><p class="ember-eyebrow">Trycord help</p><h1>Common Trycord questions.</h1><p class="ember-lede">Short answers about accounts, hosting, and data. For setup commands, go to the install guide.</p></header>
-    <div class="ember-doc-layout"><nav class="ember-doc-nav" aria-label="On this page"><p>COMMON QUESTIONS</p><a href="#accounts">Accounts</a><a href="#hosting">Hosting</a><a href="#privacy-and-encryption">Privacy and encryption</a><a href="#troubleshooting">Troubleshooting</a><a href="/docs">All documentation</a></nav>
+    <div class="ember-doc-layout"><nav class="ember-doc-nav" aria-label="On this page"><p>COMMON QUESTIONS</p><a href="#accounts">Accounts</a><a href="#using-trycord">Using Trycord</a><a href="#hosting">Hosting</a><a href="#privacy-and-encryption">Privacy and encryption</a><a href="#troubleshooting">Troubleshooting</a><a href="/docs">All documentation</a></nav>
     <div class="ember-doc-body">
       <section id="accounts"><h2>Accounts</h2><h3>Do I need to run a server to try it?</h3><p>No. Join an instance you trust or use an invitation you were given. The operator sets registration and community access rules.</p><h3>Can my account sign in everywhere?</h3><p>An account belongs to the instance where you created it. Use the address that issued your account or invitation.</p></section>
+      <section id="using-trycord"><h2>Using Trycord</h2>
+        <h3>Why does an invite take me to sign-in?</h3><p>Sign in or create an account on the instance that issued the link. Then check the community name and decide whether to join. An expired, revoked or used-up link needs to be replaced by someone who can manage invitations.</p>
+        <h3>Is mobile web a separate account?</h3><p>No. Use the same account on the same instance. Open <a href="/app/mobile/" data-app-link="mobile/">Trycord’s mobile web app</a> for the phone layout, or pick another client from <a href="/download">the client page</a>.</p>
+        <h3>Is installing a bot the same as joining an invite?</h3><p>No. A community invite is for a person joining. On instances with bot install links, a community manager reviews a specific bot’s requested scopes before approving it for that community.</p>
+      </section>
       <section id="hosting"><h2>Hosting</h2><h3>Where should I start?</h3><p>Use <a href="/install">the Docker guide</a> for the standard single-host deployment. Get it working locally before setting up a domain, TLS, or optional services.</p><h3>Will normal updates delete my files?</h3><p>The bundled Compose configuration stores the database and uploads in named volumes. Keep backups before updating. Removing volumes is destructive even if your project files still exist.</p></section>
       <section id="privacy-and-encryption"><h2>Privacy and encryption</h2><h3>Does self-hosting make everything end-to-end encrypted?</h3><p>No. Self-hosting changes who runs the instance. End-to-end encryption depends on the conversation and client support. Check those settings and read the privacy policy before sharing sensitive information.</p><h3>Do I have to turn on federation?</h3><p>No. Review the <a href="/federation-policy">federation policy</a> and your instance’s options before enabling connections to other instances.</p></section>
       <section id="troubleshooting"><h2>Troubleshooting</h2><h3>The site opens, but chat or calls don’t work. What now?</h3><p>Check <a href="/status">instance status</a> and whether your client is using the intended API address. A successful health response doesn’t prove the WebSocket or voice relay is working. Self-hosters should check each path separately.</p><h3>How do I report a problem?</h3><p>Use <a href="/support">support</a> for a general issue and follow the separate <a href="/security">security reporting instructions</a> for vulnerabilities. Remove tokens and private content from anything you share.</p></section>

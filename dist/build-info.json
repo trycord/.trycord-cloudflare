@@ -20,6 +20,7 @@
   "adminFederationCommit": "268e5aa69d9fbcd59b879d7c3d08e82b82a1e439",
   "botInstallCommit": "80b599eee95344042d8926124721652ec50ffcf7",
   "mobileInboxCommit": "6bccca29dce5821efe8e90a2882dc8b6722c7f1d",
+  "settingsUxCommit": "377d860826d6b1e0ec247c16f2574b0e5bee0e9c",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-13T20:27:18.877Z"
+  "builtAt": "2026-12-13T20:44:00.461Z"
 }

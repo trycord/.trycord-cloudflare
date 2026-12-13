@@ -1436,6 +1436,36 @@ button { cursor: pointer; }
   .ember-product-head { font-size: .53rem; }
 }
 
+/* Product guides keep paired cards balanced and make the page links whole touch targets. */
+.ember-docs[data-next] .pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: clamp(24px, 5vw, 56px);
+}
+.ember-docs[data-next] .pager__link {
+  display: grid;
+  gap: .22rem;
+  min-width: 0;
+  padding: .8rem 1rem;
+  border-radius: 12px;
+  background: var(--ember-panel);
+  overflow-wrap: anywhere;
+}
+.ember-docs[data-next] .pager__link:only-child { grid-column: 1 / -1; }
+.ember-docs[data-next] .pager__link:is(:hover, :focus-visible) { border-color: var(--ember-accent); }
+.ember-docs[data-next] .pager__link .pager__label {
+  display: block;
+  padding: 0;
+  font-size: .75rem;
+}
+@media (min-width: 861px) {
+  .ember-docs .cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 530px) {
+  .ember-docs[data-next] .pager { grid-template-columns: minmax(0, 1fr); }
+}
+
 </style>
   <script src="/js/theme.js"></script>
   <style data-public-style="legal-reading.css">

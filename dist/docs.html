@@ -1430,6 +1430,36 @@ button { cursor: pointer; }
   .ember-product-head { font-size: .53rem; }
 }
 
+/* Product guides keep paired cards balanced and make the page links whole touch targets. */
+.ember-docs[data-next] .pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: clamp(24px, 5vw, 56px);
+}
+.ember-docs[data-next] .pager__link {
+  display: grid;
+  gap: .22rem;
+  min-width: 0;
+  padding: .8rem 1rem;
+  border-radius: 12px;
+  background: var(--ember-panel);
+  overflow-wrap: anywhere;
+}
+.ember-docs[data-next] .pager__link:only-child { grid-column: 1 / -1; }
+.ember-docs[data-next] .pager__link:is(:hover, :focus-visible) { border-color: var(--ember-accent); }
+.ember-docs[data-next] .pager__link .pager__label {
+  display: block;
+  padding: 0;
+  font-size: .75rem;
+}
+@media (min-width: 861px) {
+  .ember-docs .cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 530px) {
+  .ember-docs[data-next] .pager { grid-template-columns: minmax(0, 1fr); }
+}
+
 </style>
   <style data-public-style="workbench.css">
 /* Translucent finishes sit on top of a readable solid base. */
@@ -1995,12 +2025,12 @@ button { cursor: pointer; }
             <ol>
               <li><strong>Choose where to sign in.</strong> If someone invited you, open their invitation on the instance that issued it. If you’re exploring, start with the <a href="/instances">instance directory</a> or the <a href="/app/" data-app-link>web app</a>.</li>
               <li><strong>Create an account on that instance.</strong> Its registration, verification, and approval settings decide what happens next. An account on one independent instance does not automatically sign you into another.</li>
-              <li><strong>Find a community.</strong> Use an invite for a private community or browse the <a href="/communities">public community directory</a>. Adjust notification permissions before joining busy channels.</li>
+              <li><strong>Find a community.</strong> Use an invite for a private community or browse the <a href="/communities">public community directory</a>. Once you’re in, use the app’s Notifications settings to choose what reaches you.</li>
             </ol>
           </section>
           <section id="your-community"><h2>Set up your community</h2>
-            <p>Create a community, then decide who can join, what invited members can see, and who can moderate. Keep administrator and moderator roles separate from ordinary roles. Check private channels from a regular member account before sharing an invitation.</p>
-            <p>Use channels for conversation. A workspace can keep documents, boards, polls, events and files alongside chat. Features and permissions can differ by client build and instance.</p>
+            <p>Open your community’s settings to edit its profile, categories, roles and invitations. Create a link from <strong>Invites</strong>. The link opens on the instance that issued it; revoke it if it should stop accepting new members. Check private channels from a regular member account before sharing.</p>
+            <p>Use channels for conversation. A workspace can keep documents, boards, polls, events and files alongside chat. If your instance offers templates, open Discover, choose the Template marketplace and review the layout before creating a new private community. Templates do not move members or messages.</p>
             <p><a href="/community-guidelines">Community guidelines</a> · <a href="/trust-and-safety">Reporting and appeals</a></p>
           </section>
           <section id="privacy-and-data"><h2>Know where your data goes</h2>
@@ -2013,7 +2043,7 @@ button { cursor: pointer; }
             <div class="ember-link-row"><a href="https://github.com/trycord/.trycord/blob/main/docs/selfhosting.md">Full self-hosting reference</a><a href="https://github.com/trycord/.trycord/blob/main/docs/backups.md">Backup reference</a><a href="/status">Check instance status</a></div>
           </section>
           <section id="developers"><h2>Build against documented contracts</h2>
-            <p>Use the versioned developer API for bots and integrations. Start with a scoped credential and a disposable community, then add only the permissions the integration actually needs.</p>
+            <p>Use the versioned developer API for bots and integrations. Start with a scoped credential in a test community. If your instance supports bot install links, the application owner can create one in Developer Console → Applications. The target community’s manager reviews and approves the requested scopes.</p>
             <p><a href="/developers">Developer guide</a> · <a href="https://github.com/trycord/.trycord/tree/main/docs/api">Reference and SDK examples</a></p>
           </section>
           <section id="get-help"><h2>When something doesn’t work</h2>

@@ -372,6 +372,41 @@ console.log('\n--- real assets must be returned as themselves ---');
   ok(n === DESKTOP_ASSETS.length + MOBILE_ASSETS.length, n + ' real assets are returned as themselves');
 }
 
+const appManifest = path.join(DIST, 'app', 'app.webmanifest');
+if (fs.existsSync(appManifest)) {
+  const app = await hit('/app/');
+  const manifest = await hit('/app/app.webmanifest');
+  if (app.status !== 200 || !app.body.includes('rel="manifest" href="./app.webmanifest"') ||
+      !app.body.includes('rel="apple-touch-icon"') || manifest.status !== 200) {
+    fail('The app entry does not expose its install manifest and iPhone icon.');
+  } else {
+    const install = JSON.parse(manifest.body);
+    const base = new URL('/app/app.webmanifest', 'https://trycord.dev');
+    const start = new URL(install.start_url, base);
+    if (start.pathname !== '/app/home' || install.display !== 'standalone' ||
+        (await hit(start.pathname)).status !== 200) fail('Install launch does not resolve to the app home.');
+    else ok(true, 'the install manifest opens the mounted app and uses its app icon');
+  }
+}
+
+const manifestFile = path.join(DIST, 'app', 'chunk-manifest.json');
+if (fs.existsSync(manifestFile)) {
+  const active = new Set(JSON.parse(fs.readFileSync(manifestFile, 'utf8')));
+  const retained = fs.readdirSync(path.join(DIST, 'app', 'assets'))
+    .filter(name => /^[-\w.]+-[-\w]{8}\.(?:js|css)$/.test(name) && !active.has(name));
+  if (!retained.length) fail('No previous app chunks were retained.');
+  for (const [kind, name] of [
+    ['previous script', retained.find(name => name.endsWith('.js'))],
+    ['previous CSS', retained.find(name => name.endsWith('.css'))],
+  ]) {
+    if (!name) continue;
+    const asset = await hit('/app/assets/' + name);
+    if (asset.status !== 200 || asset.desktop || asset.mobile || !asset.cache.includes('immutable')) {
+      fail(kind + ' does not remain available as an immutable asset.');
+    } else ok(true, kind + ' remains available to open tabs');
+  }
+}
+
 console.log('\n--- a missing asset is a 404, never the shell ---');
 {
   const MISSES = ['/app/js/nope.js', '/app/js/app/missing.mjs', '/app/css/nope.css',

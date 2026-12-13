@@ -1,0 +1,25 @@
+{
+  "id": "./home",
+  "name": "Trycord",
+  "short_name": "Trycord",
+  "description": "Chat with your communities on Trycord.",
+  "start_url": "./home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#18191D",
+  "theme_color": "#18191D",
+  "icons": [
+    {
+      "src": "./assets/trycord-assets/app/trycord-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/trycord-assets/app/trycord-apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
