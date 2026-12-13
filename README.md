@@ -42,8 +42,8 @@ The build clones into `.build/`, which is gitignored. The resolved commit is
 printed so a deploy can be traced back to a source revision.
 
 The default pin temporarily tracks the API-compatible product revision,
-then applies the pinned Ember authentication styling and administration
-client changes. This keeps other product features at the compatible revision
+then applies the pinned Ember sign-in, client startup, and administration
+changes. This keeps other product features at the compatible revision
 until the production backends support the newer routes. The Mail view reads
 its provider catalogue from the connected server and only offers guarded
 provider test actions when supported. Service credentials and database

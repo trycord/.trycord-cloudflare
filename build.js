@@ -34,6 +34,10 @@ const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.gi
 const COMPATIBLE_REF = '0ef44c51e405251eb18bc78f3949b05d5289df78';
 const REF = process.env.TRYCORD_REF || COMPATIBLE_REF;
 const AUTH_STYLE_REF = '0b65af42fe7b75e8e913649aba76f850e7204b03';
+const AUTH_MOTION_REF = '261edb67ec39245fb8ccc790dab0c52ec790cd60';
+const STARTUP_REF = '23737a3e49a6f3288aec506407f23d0d843132fa';
+const STARTUP_PATHS = ['frontend/src/platform/config.ts'];
+const AUTH_MOTION_PATHS = ['frontend/src/screens/AuthFrame.tsx', 'frontend/src/screens/auth-frame.css'];
 const AUTH_STYLE_PATHS = ['frontend/src/screens/AuthFrame.tsx', 'frontend/src/screens/auth-frame.css', 'public/css/site.css'];
 const ADMIN_CLIENT_REF = '293a8a8a81b12294a79c3074419ce29c927296d8';
 const ADMIN_CLIENT_PATHS = [
@@ -212,6 +216,8 @@ function stagePatch(label, from, to, paths) {
 function buildClient() {
   if (REF === COMPATIBLE_REF) {
     stagePatch('auth styling', AUTH_STYLE_REF + '^', AUTH_STYLE_REF, AUTH_STYLE_PATHS);
+    stagePatch('auth orbit motion', AUTH_MOTION_REF + '^', AUTH_MOTION_REF, AUTH_MOTION_PATHS);
+    stagePatch('client startup', STARTUP_REF + '^', STARTUP_REF, STARTUP_PATHS);
     stagePatch('administration client', COMPATIBLE_REF, ADMIN_CLIENT_REF, ADMIN_CLIENT_PATHS);
   }
   const cwd = path.join(SRC, 'frontend');
@@ -387,7 +393,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
