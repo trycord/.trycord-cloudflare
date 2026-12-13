@@ -171,6 +171,17 @@ console.log('\n--- every page in the tree, by its clean address ---');
     + ' pages are reachable by their clean address (a page cannot 404 by being forgotten)');
 }
 
+console.log('\n--- app tab icon does not depend on a separate asset ---');
+{
+  const { body } = await hit('/app/login');
+  const icon = /<link rel="icon"[^>]+href="([^"]+)"/i.exec(body)?.[1];
+  if (!icon?.startsWith('data:image/svg+xml,') || !decodeURIComponent(icon).includes('Trycord favicon')) {
+    fail('The desktop app inline tab icon is missing or is not the Trycord mark');
+  } else {
+    ok(true, 'The login document includes the Trycord tab icon');
+  }
+}
+
 console.log('\n--- public assets still served ---');
 {
   let n = 0;

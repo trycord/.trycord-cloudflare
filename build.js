@@ -36,6 +36,8 @@ const REF = process.env.TRYCORD_REF || COMPATIBLE_REF;
 const AUTH_STYLE_REF = '0b65af42fe7b75e8e913649aba76f850e7204b03';
 const AUTH_MOTION_REF = '261edb67ec39245fb8ccc790dab0c52ec790cd60';
 const STARTUP_REF = '23737a3e49a6f3288aec506407f23d0d843132fa';
+const LOGO_REF = 'a6c260931fc988f3e0a0c1afbbbf470cf2d2137a';
+const LOGO_PATHS = ['frontend/client.html', 'frontend/src/app/Shell.tsx', 'frontend/src/screens/AuthFrame.tsx'];
 const STARTUP_PATHS = ['frontend/src/platform/config.ts'];
 const AUTH_MOTION_PATHS = ['frontend/src/screens/AuthFrame.tsx', 'frontend/src/screens/auth-frame.css'];
 const AUTH_STYLE_PATHS = ['frontend/src/screens/AuthFrame.tsx', 'frontend/src/screens/auth-frame.css', 'public/css/site.css'];
@@ -219,6 +221,7 @@ function buildClient() {
     stagePatch('auth orbit motion', AUTH_MOTION_REF + '^', AUTH_MOTION_REF, AUTH_MOTION_PATHS);
     stagePatch('client startup', STARTUP_REF + '^', STARTUP_REF, STARTUP_PATHS);
     stagePatch('administration client', COMPATIBLE_REF, ADMIN_CLIENT_REF, ADMIN_CLIENT_PATHS);
+    stagePatch('embedded client mark', LOGO_REF + '^', LOGO_REF, LOGO_PATHS);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -393,7 +396,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
