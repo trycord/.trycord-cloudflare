@@ -21,6 +21,7 @@ const { createHash } = require('node:crypto');
 const fs = require('fs');
 const path = require('path');
 const { assertEntry, copyPublishedTree, checkPublishedTree } = require('./publish-tree');
+const { protectRollout } = require('./rollout-chunks');
 
 // The product source. This deployment holds only the deployment, so the
 // product source is fetched from the product repository at a pinned ref.
@@ -540,6 +541,10 @@ fs.rmSync(DIST, { recursive: true, force: true });
 const head = fetchSource();
 try {
   build();
+  if (REF === COMPATIBLE_REF) {
+    const retained = protectRollout(ROOT);
+    process.stdout.write('retained ' + retained + ' chunks for open tabs\n');
+  }
   checkPublishedTree(DIST);
 } catch (error) {
   fs.rmSync(DIST, { recursive: true, force: true });
