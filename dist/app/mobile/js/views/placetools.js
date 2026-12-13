@@ -11,7 +11,7 @@ import {
   el, clear, icon, Api, confirm, toast, failed, hold, failure, emptyState,
   items, when, row, cardOf, fact, wordsSheet, formSheet, consoleScreen,
 } from './kit.js';
-import { navigate, path } from '../../../packages/nav.js';
+import { BASE, navigate, path } from '../../../packages/nav.js';
 import {
   State, nameOf, serverById, refreshServerRoles, refreshServerTree,
 } from '../../../packages/store.js';
@@ -137,37 +137,65 @@ async function roleEditor(serverId, role, onDone) {
 
 async function invites(host, ctx) {
   const serverId = ctx.serverId;
-  const mayManage = can(serverId, 'MANAGE_SERVER') || isOwner(serverId);
-  const card = cardOf('Invitations', []);
+  const mayManage = can(serverId, 'MANAGE_INVITES') || isOwner(serverId);
+  const card = cardOf('Invite links', []);
   host.appendChild(card);
 
+  function inviteCard(invite) {
+    const expiry = invite.expiresAt || invite.expires_at;
+    const max = invite.maxUses ?? invite.max_uses;
+    const state = invite.revoked ? 'Revoked' : expiry && Date.parse(expiry) <= Date.now() ? 'Expired'
+      : max != null && (invite.uses ?? 0) >= max ? 'Used up' : null;
+    // Links from the alternate /mobile client open the main app’s invitation
+    // flow, preserving a self-host mount like /app and its authentication continuation.
+    const url = new URL(BASE.replace(/\/mobile$/, '') + '/invite/' + encodeURIComponent(invite.code), window.location.origin).href;
+    const field = el('input', { class: 'm-input', type: 'text', value: url, readonly: true,
+      onFocus: (event) => event.currentTarget.select() });
+    return el('div', { class: 'm-stack' },
+      state ? el('strong', null, state + ' · ' + invite.code)
+        : el('label', { class: 'm-field' }, el('span', { class: 'm-field__label' }, 'Invite URL'), field),
+      el('p', { class: 'm-sheet__note' }, (invite.uses ?? 0) + ' uses'
+        + (max == null ? '' : ' of ' + max) + (expiry ? ' · expires ' + when(expiry) : '')),
+      !state ? el('button', { class: 'm-go m-go--quiet', type: 'button', onClick: async () => {
+        if (expiry && Date.parse(expiry) <= Date.now()) {
+          toast('This link is no longer active');
+          await paint();
+          return;
+        }
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+          await navigator.clipboard.writeText(url);
+          toast('Invite link copied');
+        } catch {
+          field.focus();
+          field.select();
+          toast('Link selected. Copy it with your browser or keyboard.');
+        }
+      } }, 'Copy invite link') : null,
+      mayManage && !invite.revoked ? el('button', {
+        class: 'm-go m-go--quiet', type: 'button',
+        onClick: async () => {
+          if (!(await confirm({ title: 'Revoke this invite link?', text: 'It will stop working for new people.', confirmLabel: 'Revoke', danger: true }))) return;
+          try {
+            await Api.deleteInvite(serverId, invite.id);
+            toast('Invite link revoked');
+            await paint();
+          } catch (error) { failed(error); }
+        },
+      }, 'Revoke') : null,
+    );
+  }
+
   const paint = async () => {
-    card.replaceChildren(el('div', { class: 'm-kicker' }, 'Invitations'), hold());
+    card.replaceChildren(el('div', { class: 'm-kicker' }, 'Invite links'), hold());
     try {
       const rows = items(await Api.invites(serverId));
-      card.replaceChildren(el('div', { class: 'm-kicker' }, 'Invitations'),
-        ...(rows.length ? rows.map((invite) => row({
-          lead: el('span', { class: 'm-row__chevron' }, icon('mail', { size: 16 })),
-          title: invite.code || 'An invitation',
-          sub: (invite.uses != null ? 'used ' + invite.uses : 'never used')
-            + (invite.maxUses != null ? ' of ' + invite.maxUses : '')
-            + (invite.expiresAt ? ' · ends ' + when(invite.expiresAt) : ''),
-          side: mayManage ? el('button', {
-            class: 'm-go m-go--quiet', type: 'button', 'aria-label': 'Delete the invitation',
-            onClick: async () => {
-              if (!(await confirm({ title: 'Delete this invitation?', text: 'Nobody new comes in by it.', confirmLabel: 'Delete', danger: true }))) return;
-              try {
-                await Api.deleteInvite(serverId, invite.id);
-                toast('The invitation is gone');
-                await paint();
-              } catch (error) { failed(error); }
-            },
-          }, 'Delete') : null,
-        })) : [emptyState('mail', 'No invitations', 'Invites let people join.')]));
+      card.replaceChildren(el('div', { class: 'm-kicker' }, 'Invite links'),
+        ...(rows.length ? rows.map(inviteCard) : [emptyState('mail', 'No invite links', 'Invite links let people join.')]));
 
       if (mayManage) {
         card.appendChild(row({
-          title: 'New invitation', lead: el('span', { class: 'm-row__chevron' }, icon('plus', { size: 16 })), chevron: true,
+          title: 'Create invite link', lead: el('span', { class: 'm-row__chevron' }, icon('plus', { size: 16 })), chevron: true,
           onClick: async () => {
             const body = await new Promise((done) => formSheet({
               title: 'A new invitation', confirmLabel: 'Make it',
@@ -179,8 +207,8 @@ async function invites(host, ctx) {
             const maxUses = Number(uses[0] && uses[0].value) || null;
             const expiresInHours = Number(uses[1] && uses[1].value) || null;
             const create = { code: null, maxUses, expiresInHours };
-            const out = await Api.createInvite(serverId, create);
-            toast('Invitation ' + (out.code || 'made'));
+            await Api.createInvite(serverId, create);
+            toast('Invite link created');
             await paint();
           },
         }));
