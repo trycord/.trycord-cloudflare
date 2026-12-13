@@ -46,7 +46,8 @@ then applies the pinned Ember authentication styling and administration
 client changes. This keeps other product features at the compatible revision
 until the production backends support the newer routes. The Mail view reads
 its provider catalogue from the connected server and only offers guarded
-provider test actions when supported. Building an explicitly different
+provider test actions when supported. Service credentials and database
+password rotation also require their backend capabilities. Building an explicitly different
 `TRYCORD_REF` skips the patches and uses that complete revision.
 
 ## Deploying

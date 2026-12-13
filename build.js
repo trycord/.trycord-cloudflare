@@ -35,13 +35,15 @@ const COMPATIBLE_REF = '0ef44c51e405251eb18bc78f3949b05d5289df78';
 const REF = process.env.TRYCORD_REF || COMPATIBLE_REF;
 const AUTH_STYLE_REF = '0b65af42fe7b75e8e913649aba76f850e7204b03';
 const AUTH_STYLE_PATHS = ['frontend/src/screens/AuthFrame.tsx', 'frontend/src/screens/auth-frame.css', 'public/css/site.css'];
-const ADMIN_CLIENT_REF = 'be05c1fac0ca323ff0ab42030e3b07b731a08689';
+const ADMIN_CLIENT_REF = '293a8a8a81b12294a79c3074419ce29c927296d8';
 const ADMIN_CLIENT_PATHS = [
   'frontend/client.html',
+  'frontend/src/app/Shell.tsx',
+  'frontend/src/features/account-surfaces/Announcements.tsx',
   'frontend/src/platform/platformAdminApi.ts',
-  ...['AdminConfiguration.tsx', 'AdminMailSettings.tsx', 'AdminPublicPages.tsx', 'AdminVoiceSettings.tsx',
+  ...['AdminConfiguration.tsx', 'AdminCredentials.tsx', 'AdminMailSettings.tsx', 'AdminPublicPages.tsx', 'AdminVoiceSettings.tsx',
     'IncidentConsole.tsx', 'PlatformAdmin.tsx', 'admin-configuration.css', 'admin-mail-settings.css',
-    'admin-publishing.css', 'admin-voice-settings.css', 'platform-admin.css'].map(name => 'frontend/src/screens/' + name),
+    'admin-credentials.css', 'admin-publishing.css', 'admin-voice-settings.css', 'platform-admin.css'].map(name => 'frontend/src/screens/' + name),
 ];
 
 // The repository this deployment itself lives in.
