@@ -21,9 +21,16 @@ function channelLabel(channelId) {
   return 'A channel';
 }
 
+const NOTIFICATION_CATEGORIES = [
+  ['dm', 'Direct messages'], ['mention', 'Mentions'], ['friend', 'Friends'],
+  ['group', 'Group conversations'], ['community', 'Community'], ['moderation', 'Moderation'],
+  ['announcement', 'Announcements'],
+];
+
 export function notificationsView() {
   const status = el('p', { class: 'form-error', role: 'status' });
   const mutedList = el('div', { class: 'rowlist' });
+  const communityBody = el('div', { class: 'fold' });
 
   const startSelect = el('select', { class: 'input', 'aria-label': 'When quiet hours begin' });
   const endSelect = el('select', { class: 'input', 'aria-label': 'When quiet hours end' });
@@ -39,6 +46,39 @@ export function notificationsView() {
       status.textContent = on ? 'Do not disturb is on.' : 'Do not disturb is off.';
     } catch (e) { errorToast(e); }
   }, 'Do not disturb');
+
+  // Per-community preferences: choose a community, set which kinds reach you
+  // there; anything unset falls back to your overall preferences. 
+  let communityPrefs = {};
+  let communityCategories = NOTIFICATION_CATEGORIES.map(([key]) => key);
+  const communityPick = el('select', { class: 'input', 'aria-label': 'Community' });
+
+  const paintCommunityPrefs = async () => {
+    const serverId = communityPick.value;
+    if (!serverId) {
+      communityBody.replaceChildren(el('p', { class: 'form-note' }, 'No communities yet.'));
+      return;
+    }
+    communityBody.replaceChildren(el('p', { class: 'holdline' }, 'Reading preferences…'));
+    try {
+      const answer = await Api.notificationPrefs(serverId);
+      communityPrefs = (answer && (answer.server || answer.effective)) || {};
+      if (answer && Array.isArray(answer.categories)) communityCategories = answer.categories;
+      const on = (key) => communityPrefs[key] === false ? false : true;
+      const controls = communityCategories.map((key) => {
+        const [k, fallback] = NOTIFICATION_CATEGORIES.find(([c]) => c === key) || [key, key];
+        const label = fallback || key;
+        return fieldRow(label, '', switchControl(on(key), async (value) => {
+          try { await Api.setNotificationPrefs({ [key]: value, serverId }); }
+          catch (e) { errorToast(e); }
+        }, label));
+      });
+      communityBody.replaceChildren(...controls);
+    } catch (e) {
+      communityBody.replaceChildren(fold([fault(e, paintCommunityPrefs)]));
+    }
+  };
+  communityPick.addEventListener('change', paintCommunityPrefs);
 
   const paintMuted = () => {
     refreshMutes().then(() => {
@@ -100,6 +140,10 @@ export function notificationsView() {
         ],
         foot: status,
       }),
+      card({
+        label: 'Community notifications', glyph: 'bell',
+        body: fold([communityPick, communityBody]),
+      }),
       card({ label: 'Muted channels', glyph: 'volume-off', body: mutedList, flush: true }),
     ]),
     onMount: async () => {
@@ -112,6 +156,16 @@ export function notificationsView() {
         }
       } catch (e) { errorToast(e); }
       paintMuted();
+      // Fill the community picker and read that community's preferences.
+      try {
+        const communities = State.servers || [];
+        communityPick.replaceChildren(
+          ...(communities.length ? communities.map((s) => el('option', { value: s.id }, s.name || s.id))
+            : [el('option', { value: '' }, 'No communities')]),
+        );
+        if (communities.length) { communityPick.value = communities[0].id; await paintCommunityPrefs(); }
+        else await paintCommunityPrefs();
+      } catch (e) { errorToast(e); }
     },
     cleanup() {},
   };

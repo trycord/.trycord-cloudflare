@@ -1,7 +1,7 @@
 // Builds the Cloudflare deployment tree for Trycord.
 //
 // This repo holds only the deployment: the Wrangler config, the Worker, the
-// build, and the built tree. The product source (public/ and trycord-client/)
+// build, and the built tree. The product source (public/ and frontend/)
 // lives in the main repo and is fetched here at a pinned ref, so there is one
 // copy of the source and this repo can never drift into carrying a stale fork
 // of it.
@@ -13,7 +13,7 @@
 // both, is cheaper than two that agree today.
 //
 // Usage:
-//   node build.js                       # build the release line (default: release/3.0.0)
+//   node build.js                       # build the pinned product commit
 //   TRYCORD_REF=<sha> node build.js     # pin an exact commit
 //   TRYCORD_REPO=<path-or-url> node build.js
 const { execFileSync } = require('child_process');
@@ -29,13 +29,8 @@ const path = require('path');
 // refuses to fetch itself, and the default is the product repository again.
 const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
 
-// The ref the deployment is built from.
-//
-// The release line, not the development branch: this deployment is the
-// deployment of a release, and a build of the development branch is a
-// deployment of something that has not been released. Pin a commit with
-// TRYCORD_REF for a deployment that has to be the same tree twice.
-const REF = process.env.TRYCORD_REF || 'release/3.0.0';
+// Update the pin deliberately when promoting a new product build.
+const REF = process.env.TRYCORD_REF || '22fa0f59efef9f8963767650c0599fda0d883ceb';
 
 // The repository this deployment itself lives in.
 //
@@ -192,18 +187,29 @@ function copyInto(src, dest) {
   }
 }
 
-// The product repo's client directory was renamed from trycord-client/ to
-// frontend/ when the source was restructured. The build looked for the old name,
-// did not find it, and the deployment kept serving the tree built the last time
-// the old name existed - so a redesign landed in the source and never reached
-// production. Accept either name; the new one wins when both are present.
+// Build exactly the same frontend package Docker and the local instance use.
 function clientDir() {
-  const legacy = path.join(SRC, 'trycord-client');
-  return fs.existsSync(legacy) ? legacy : path.join(SRC, 'frontend');
+  return path.join(SRC, 'frontend', 'dist');
+}
+
+function buildClient() {
+  const cwd = path.join(SRC, 'frontend');
+  // Invoke npm through the platform shell only where npm is a .cmd shim.
+  for (const args of [['ci', '--include=dev', '--no-audit', '--no-fund'], ['run', 'build']]) {
+    execFileSync('npm', args, {
+      cwd, stdio: 'inherit', shell: process.platform === 'win32',
+      env: { ...process.env, TRYCORD_STATIC_MOUNT: APP_MOUNT },
+    });
+  }
+  const index = fs.readFileSync(path.join(clientDir(), 'index.html'), 'utf8');
+  if (!index.includes('<meta name="trycord-auth" content="app"')) {
+    throw new Error('The frontend build did not produce the reworked web client.');
+  }
 }
 
 function build() {
   const publicSrc = path.join(SRC, 'public');
+  buildClient();
   const clientSrc = clientDir();
   if (!fs.existsSync(publicSrc)) throw new Error('public/ missing from source at ' + publicSrc);
   if (!fs.existsSync(path.join(clientSrc, 'index.html'))) {
@@ -225,6 +231,9 @@ function build() {
   fs.mkdirSync(DIST, { recursive: true });
 
   copyInto(publicSrc, DIST);
+  for (const dir of ['tests', 'scripts', 'app']) {
+    fs.rmSync(path.join(DIST, dir), { recursive: true, force: true });
+  }
   const app = path.join(DIST, 'app');
   fs.mkdirSync(app, { recursive: true });
   copyInto(clientSrc, app);
@@ -263,7 +272,6 @@ function build() {
   writeBackendConfig(path.join(app, 'backend.json'));
   const mobileBackend = path.join(app, 'mobile', 'backend.json');
   if (fs.existsSync(mobileBackend)) writeBackendConfig(mobileBackend);
-  writeWorkerBackendOrigin(path.join(ROOT, 'wrangler.jsonc'));
   // The public site reads the instance's API too - the demo and the community
   // directory - and on this deployment the site and the API are different
   // origins. The address the app was given is the address the site is given,
@@ -347,7 +355,7 @@ if (!/^https?:\/\//i.test(BACKUP_URL)) {
   throw new Error('TRYCORD_BACKEND_URL must be an absolute http(s) URL, got: ' + BACKUP_URL);
 }
 
-// Hosted app proxy and hosted browser config must use the same live backend.
+// Both hosted browser surfaces use the same API origin.
 const HOSTED_BACKEND = new URL(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://trycord-api.wispbyte.app');
 if (HOSTED_BACKEND.protocol !== 'https:' || HOSTED_BACKEND.username || HOSTED_BACKEND.password ||
   HOSTED_BACKEND.pathname !== '/' || HOSTED_BACKEND.search || HOSTED_BACKEND.hash) {
@@ -360,38 +368,13 @@ function writeBackendConfig(dest) {
   const existing = path.join(clientDir(), 'backend.json');
   if (fs.existsSync(existing)) {
     try { cfg = JSON.parse(fs.readFileSync(existing, 'utf8')); } catch (e) {
-      throw new Error('trycord-client/backend.json is not valid JSON: ' + e.message);
+      throw new Error('frontend/dist/backend.json is not valid JSON: ' + e.message);
     }
   }
   const fallbacks = [BACKUP_URL].filter(value => value !== hostedOrigin);
   const out = Object.assign({}, cfg, { backendUrl: hostedOrigin, fallbackUrls: fallbacks });
   fs.writeFileSync(dest, JSON.stringify(out, null, 2) + '\n');
   process.stdout.write(`  app/backend.json: ${out.backendUrl || '(unset)'} + ${fallbacks.length} fallback(s)\n`);
-}
-
-// The instance the worker proxies the application to.
-//
-// The worker asks the instance for the application rather than serving a copy
-// of it, so the copy cannot fall behind. The address is written into the
-// worker's configuration from the same place the site's own backend.json is
-// written from, so the two cannot drift apart: a deployment that points at
-// one instance points at it everywhere.
-function writeWorkerBackendOrigin(dest) {
-  const origin = hostedOrigin;
-
-  // The configuration is JSONC - it carries comments - so it is edited as
-  // text rather than parsed and re-written, which would throw the comments
-  // away.
-  let text = fs.readFileSync(dest, 'utf8');
-  const re = /("BACKEND_ORIGIN"\s*:\s*)"[^"]*"/;
-  if (re.test(text)) {
-    text = text.replace(re, '$1"' + origin + '"');
-  } else {
-    text = text.replace(/("observability"\s*:)/,
-      '  "vars": {\n    "BACKEND_ORIGIN": "' + origin + '"\n  },\n  $1');
-  }
-  fs.writeFileSync(dest, text);
-  process.stdout.write('  worker BACKEND_ORIGIN: ' + origin + '\n');
 }
 
 // The public site's own backend.json.

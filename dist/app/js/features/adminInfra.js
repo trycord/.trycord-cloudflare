@@ -35,13 +35,20 @@ export function adminAnnouncements() {
         lead: el('span', { class: 'role-dot' }, icon('bell', { size: 15 })),
         title: a.title || 'An announcement',
         sub: a.body ? String(a.body).slice(0, 90) : '',
-        side: el('button', {
-          class: 'btn btn--danger btn--sm', type: 'button',
-          'aria-label': 'Delete the announcement ' + (a.title || ''),
-          onClick: () => remove(a),
-        }, 'Delete'),
+        side: el('span', { class: 'rowtools' },
+          el('button', {
+            class: 'btn btn--ghost btn--sm', type: 'button',
+            'aria-label': 'Edit the announcement ' + (a.title || ''),
+            onClick: () => compose(a),
+          }, 'Edit'),
+          el('button', {
+            class: 'btn btn--danger btn--sm', type: 'button',
+            'aria-label': 'Delete the announcement ' + (a.title || ''),
+            onClick: () => remove(a),
+          }, 'Delete')),
         // The same thing, raised by a right-click on the row.
         menu: () => [
+          { label: 'Edit the announcement', icon: 'edit', onSelect: () => compose(a) },
           { label: 'Delete the announcement', icon: 'trash', danger: true, onSelect: () => remove(a) },
         ],
       })) : [blank({
@@ -53,29 +60,36 @@ export function adminAnnouncements() {
     }
   };
 
-  const compose = () => {
+  const compose = (existing) => {
     const title = el('input', {
       class: 'input', type: 'text', 'aria-label': 'Announcement title',
-      placeholder: 'What it says at a glance',
+      placeholder: 'What it says at a glance', value: existing ? (existing.title || '') : '',
     });
     const text = el('textarea', {
       class: 'input', rows: '4', 'aria-label': 'Announcement body',
       placeholder: 'What everyone is told',
     });
+    if (existing && existing.body) text.value = existing.body;
     const dialog = openDialog({
-      title: 'New announcement',
+      title: existing ? 'Edit announcement' : 'New announcement',
       body: el('form', {
         class: 'fold', onSubmit: async (event) => {
           event.preventDefault();
           try {
-            await Api.createAnnouncement({ title: title.value.trim(), body: text.value });
-            dialog.close();
-            toast('The announcement is up');
+            if (existing) {
+              await Api.updateAnnouncement(existing.id, { title: title.value.trim(), body: text.value });
+              dialog.close();
+              toast('Announcement updated');
+            } else {
+              await Api.createAnnouncement({ title: title.value.trim(), body: text.value });
+              dialog.close();
+              toast('The announcement is up');
+            }
             paintRows();
           } catch (e) { errorToast(e); }
         },
       }, title, text,
-        el('button', { class: 'btn btn--primary btn--sm', type: 'submit' }, 'Announce')),
+        el('button', { class: 'btn btn--primary btn--sm', type: 'submit' }, existing ? 'Save' : 'Announce')),
     });
     title.focus();
   };
@@ -390,19 +404,43 @@ export function adminContinuum() {
       try {
         const peers = await Api.continuumInstances();
         const rows = Array.isArray(peers) ? peers : [];
-        list.replaceChildren(...(rows.length ? rows.map((peer) => row({
-          lead: el('span', { class: 'role-dot' }, icon('server', { size: 15 })),
-          title: peer.name || 'An unnamed instance',
-          sub: (peer.id || '') + ' · ' + (peer.origin || ''),
-          side: el('div', { class: 'cardrow-side' },
+        list.replaceChildren(...(rows.length ? rows.map((peer) => {
+          const side = el('div', { class: 'cardrow-side' },
             trustChip(peer.trust_status),
             peer.trust_status !== 'trusted'
               ? el('button', { class: 'btn btn--default btn--sm', type: 'button', onClick: () => void setTrust(peer.id, 'trusted') }, 'Trust')
               : el('button', { class: 'btn btn--default btn--sm', type: 'button', onClick: () => void setTrust(peer.id, 'blocked') }, 'Block'),
             peer.trust_status !== 'pending'
               ? el('button', { class: 'btn btn--default btn--sm', type: 'button', onClick: () => void setTrust(peer.id, 'pending') }, 'Unblock')
-              : null),
-        })) : [blank({
+              : null);
+          if (peer.trust_status !== 'trusted') {
+            side.appendChild(el('button', {
+              class: 'btn btn--danger btn--sm', type: 'button',
+              'aria-label': 'Remove this instance from the list',
+              title: 'Remove the peer: it stops being answered, and it stops answering this one.',
+              onClick: async () => {
+                const yes = await confirmDialog({
+                  title: 'Remove this instance?',
+                  body: 'Remove the peer ' + (peer.name || peer.id) + '? Its events stop being accepted here, and it stops answering this one. Removing it does not touch anything the peer federated in.',
+                  confirmLabel: 'Remove instance',
+                  danger: true,
+                });
+                if (!yes) return;
+                try {
+                  await Api.continuumRemoveInstance(peer.id);
+                  toast('Instance removed. The federation list is smaller now.');
+                  if (repaintables.peers) await repaintables.peers();
+                } catch (e) { errorToast(e); }
+              },
+            }, 'Remove instance'));
+          }
+          return row({
+            lead: el('span', { class: 'role-dot' }, icon('server', { size: 15 })),
+            title: peer.name || 'An unnamed instance',
+            sub: (peer.id || '') + ' · ' + (peer.origin || ''),
+            side,
+          });
+        }) : [blank({
           glyph: 'share',
           title: 'No peers yet',
           text: 'This instance is local-only right now. Add the first one below: point the check at a remote Trycord instance and add what it says about itself.',

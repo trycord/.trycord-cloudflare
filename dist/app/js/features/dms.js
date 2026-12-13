@@ -10,7 +10,7 @@ import { icon } from '../../packages/icons.js';
 import Api from '../../packages/api.js';
 import { EVENTS, on, joinDm, leaveDm } from '../../packages/realtime.js';
 import {
-  State, emit, nameOf, dmPeer, dmName, dmPeople, refreshDms, refreshFriends, presenceOf, on as onStore,
+  State, emit, nameOf, dmPeer, dmName, dmPeople, refreshDms, refreshFriends, refreshDmInvites, presenceOf, on as onStore,
 } from '../../packages/store.js';
 import { path, navigate } from '../../packages/nav.js';
 import { avatar } from '../ui/primitives.js';
@@ -19,6 +19,7 @@ import { conversationSurface, asMessage } from '../ui/chat.js';
 import * as encrypted from '../ui/encrypted.js';
 import { personSheetEntries } from '../ui/person.js';
 import { errorToast, toast, openDialog, confirmDialog } from '../ui/overlays.js';
+import { openPins, openGroupSettings } from './dm-panels.js';
 
 // -- the list -----------------------------------------------------------------
 
@@ -106,9 +107,62 @@ export function renderDms() {
   const body = el('div', { class: 'rowlist' });
   const countNote = el('span', { class: 'cardhead-note' }, '');
   const listCard = card({ label: 'Conversations', glyph: 'message', note: countNote, body, flush: true });
+  const invitesBody = el('div', { class: 'rowlist' });
+  const invitationsCard = card({
+    label: 'Group invitations', glyph: 'user-plus', body: invitesBody, flush: true,
+  });
   let ready = false;
 
+  const answerInvitation = async (invite, accept) => {
+    try {
+      const out = accept
+        ? await Api.acceptDmInvite(invite.id)
+        : await Api.declineDmInvite(invite.id);
+      await refreshDms();
+      await refreshDmInvites();
+      toast(accept ? 'You joined the group.' : 'Invitation declined.');
+      if (accept) {
+        const conversation = out && out.conversation;
+        const id = (conversation && conversation.id) || invite.conversationId;
+        if (id) navigate('/dms/' + id);
+      }
+    } catch (error) { errorToast(error); }
+  };
+
+  const paintInvitations = () => {
+    const invitations = (State.dmInvites || []).slice();
+    invitationsCard.hidden = invitations.length === 0;
+    if (!invitations.length) {
+      invitesBody.replaceChildren();
+      return;
+    }
+    invitesBody.replaceChildren(...invitations.map((invite) => {
+      const inviter = invite.inviter || {};
+      const inviterName = inviter.displayName || inviter.username || 'Someone';
+      const title = invite.displayName || invite.name || 'Group conversation';
+      const memberCount = Number(invite.memberCount || 0);
+      return row({
+        lead: el('span', { class: 'avatar avatar--lg avatar--rounded', title }, icon('users', { size: 18 })),
+        title,
+        sub: inviterName + ' invited you'
+          + (memberCount ? ' · ' + memberCount + (memberCount === 1 ? ' person' : ' people') : ''),
+        side: el('span', { class: 'rowmeta-pair' },
+          el('button', {
+            class: 'btn btn--primary btn--sm', type: 'button',
+            'aria-label': 'Accept invitation to ' + title,
+            onClick: () => answerInvitation(invite, true),
+          }, 'Accept'),
+          el('button', {
+            class: 'btn btn--ghost btn--sm', type: 'button',
+            'aria-label': 'Decline invitation to ' + title,
+            onClick: () => answerInvitation(invite, false),
+          }, 'Decline')),
+      });
+    }));
+  };
+
   const paint = () => {
+    paintInvitations();
     const conversations = (State.dms || []).slice()
       .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
     countNote.textContent = ready
@@ -176,6 +230,7 @@ export function renderDms() {
 
   // A conversation read elsewhere clears its badge without a reload.
   const offDms = onStore('dms', paint);
+  const offInvites = onStore('dm-invites', paintInvitations);
 
   return {
     node: fold([
@@ -197,6 +252,7 @@ export function renderDms() {
         banner.classList.add('hero');
         return banner;
       })(),
+      invitationsCard,
       listCard,
     ]),
     onMount: async () => {
@@ -207,8 +263,12 @@ export function renderDms() {
       } catch (e) {
         body.replaceChildren(fold([fault(e, null)]));
       }
+      // Invitations have their own empty state and error report; they do not
+      // make an otherwise readable conversation list fail.
+      try { await refreshDmInvites(); }
+      catch (e) { errorToast(e); }
     },
-    cleanup() { offDms(); },
+    cleanup() { offDms(); offInvites(); },
   };
 }
 
@@ -249,6 +309,16 @@ export function renderDmConversation(ctx) {
     del: (messageId) => Api.deleteDm(conversationId, messageId),
     reactTo: (messageId, emoji) => Api.reactDm(conversationId, messageId, emoji),
     unreactFrom: (messageId, emoji) => Api.unreactDm(conversationId, messageId, emoji),
+    // Anybody in a conversation may keep a message at hand; the server checks
+    // membership again on every pin and unpin.
+    canManage: true,
+    pin: async (messageId, pinned) => {
+      const out = pinned
+        ? await Api.pinDm(conversationId, messageId)
+        : await Api.unpinDm(conversationId, messageId);
+      surface.api.pinned(messageId, pinned);
+      return out;
+    },
     copyHref: () => path('/dms/' + conversationId),
   });
 
@@ -326,6 +396,32 @@ export function renderDmConversation(ctx) {
         class: 'btn btn--ghost btn--sm',
         href: peer ? path('/users/' + peer.id) : path('/friends'),
       }, icon('user', { size: 15 }), 'Profile');
+
+    // Messages kept at hand, in a group or a one-to-one conversation.
+    actions.appendChild(el('button', {
+      class: 'btn btn--ghost btn--sm', type: 'button',
+      onClick: () => openPins(conversationId, {
+        onJump: async (entry) => {
+          const id = String(entry && entry.id || '');
+          const target = [...surface.node.querySelectorAll('article[data-id]')]
+            .find((node) => String(node.getAttribute('data-id') || '') === id);
+          if (!target) return false;
+          if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'center' });
+          if (typeof target.focus === 'function') target.focus();
+          return true;
+        },
+      }),
+    }, icon('pin', { size: 15 }), 'Pinned'));
+
+    if (group) {
+      actions.appendChild(el('button', {
+        class: 'btn btn--ghost btn--sm', type: 'button',
+        onClick: () => openGroupSettings(conversationId, {
+          dm,
+          onChanged: () => open(),
+        }),
+      }, icon('settings', { size: 15 }), 'Group settings'));
+    }
 
     const old = headNode.querySelector('.pagehead-actions');
     if (old) old.remove();
@@ -458,6 +554,18 @@ export function renderDmConversation(ctx) {
       if (String(event.conversationId) !== String(conversationId)) return;
       surface.api.embeds(event.messageId, event.embeds || []);
     }),
+    on(EVENTS.DM_MESSAGE_REACTION, (event) => {
+      if (String(event.conversationId) !== String(conversationId)) return;
+      surface.api.reaction(event.id, event.reactions || []);
+    }),
+    on(EVENTS.DM_PINNED, (event) => {
+      if (String(event.conversationId) !== String(conversationId)) return;
+      surface.api.pinned(event.messageId || (event.message && event.message.id), true);
+    }),
+    on(EVENTS.DM_UNPINNED, (event) => {
+      if (String(event.conversationId) !== String(conversationId)) return;
+      surface.api.pinned(event.messageId || (event.message && event.message.id), false);
+    }),
     on(EVENTS.DM_TYPING, (event) => {
       if (String(event.conversationId) !== String(conversationId)) return;
       surface.api.typing(event.username || 'Someone');
@@ -466,6 +574,7 @@ export function renderDmConversation(ctx) {
 
   return {
     node: host,
+    head: headNode,
     onMount: open,
     cleanup() {
       openGeneration += 1;

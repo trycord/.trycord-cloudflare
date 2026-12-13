@@ -100,144 +100,20 @@ ok('/app/mobile/js/ has the mobile entry', isDir(path.join('app', 'mobile', 'js'
   ok('app/mobile/index.html declares its own mount', /<base\s+href=["']\/app\/mobile\//i.test(m),
     'no <base href="/app/mobile/"> in the mobile shell');
 }
-// Path routing only works on this deployment if a deep path under /app/ serves
-// the shell. Without the rewrite Pages redirects every one of them to /app/ and
-// the app collapses to its root route.
-{
-  // The Worker is this deployment's routing layer: it already falls back to
-  // /app/index.html for an unknown /app/* path. A _redirects file was added
-  // alongside it and wrangler refused to deploy - '/app/*' matches its own
-  // target '/app/index.html', which the validator reads as an infinite loop.
-  // So the rule lives in exactly one place, and that place is the Worker.
-  ok('no _redirects: the Worker owns the /app/* fallback', !has('_redirects'),
-    'a _redirects here is both redundant and rejected by wrangler');
-  {
-    const w = path.join(ROOT, 'cloudflare', 'worker.js');
-    const src = has(path.relative(ROOT, w)) || fs.existsSync(w) ? fs.readFileSync(w, 'utf8') : '';
-    ok('worker.js falls back to the app shell for /app/*',
-      /path\.startsWith\(\s*['"]\/app\//.test(src) && /\/app\/index\.html/.test(src),
-      'no /app/* fallback in cloudflare/worker.js');
-    ok('worker.js serves real /app assets before falling back',
-      /status !== 404/.test(src), 'asset-first lookup missing from the worker');
-    // The Mobile document is a second shell under the mount. The generic
-    // /app/* fallback would answer /app/mobile/settings with the Desktop shell,
-    // so the Worker has to own the Mobile subtree the same way it owns /app/.
-    ok('worker.js routes the Mobile subtree to the Mobile shell',
-      /['"]\/app\/mobile\//.test(src), 'no /app/mobile/ handling in cloudflare/worker.js');
-  }
-  // The mount fix is what makes those routes resolve at all under /app/.
-  ok('app client derives its mount point', has('app/packages/nav.js') &&
-    /mountFromModuleUrl/.test(fs.readFileSync(path.join(DIST, 'app', 'packages', 'nav.js'), 'utf8')),
-    'app/packages/nav.js has no mount derivation');
-  // Overrides have to survive a rebuild, so assert the result rather than the
-  // mechanism: the version block the terms promise must be in the built pages.
-  // has() re-roots at dist/, so it takes a path relative to it.
-  // The writer and the reader of a route must agree on the prefix. Links keep
-  // it so they stay inside the app; the router takes it off so it can match.
-  // Shipping one without the other looks correct in a diff and breaks every
-  // deep link at runtime, so both are asserted. Path helpers moved from the
-  // entry tree into the platform, so the reader is app/packages/nav.js now.
-  ok('app router strips the mount', has('app/packages/nav.js') &&
-    /pathname\.startsWith\(BASE/.test(fs.readFileSync(path.join(DIST, 'app', 'packages', 'nav.js'), 'utf8')),
-    'app/packages/nav.js never removes BASE from the pathname');
-
-  // Without <base>, ./js/app.js on /app/settings resolves under that path and
-  // the app never boots. This is the difference between "the route is wrong"
-  // and "nothing loads at all".
-  {
-    const rel = 'app/index.html';
-    const h = has(rel) ? fs.readFileSync(path.join(DIST, rel), 'utf8') : '';
-    ok('app/index.html declares its mount', /<base\s+href=["']\/app\//i.test(h),
-      'no <base href="/app/"> in the built shell');
-  }
-  for (const f of ['terms', 'privacy']) {
-    const rel = f + '.html';
-    const page = has(rel) ? fs.readFileSync(path.join(DIST, rel), 'utf8') : '';
-    ok(f + '.html states its version and effective date', has(rel) &&
-      /Template last revised:/.test(page) && /Effective on this instance:/.test(page),
-      'the page does not say when it was last revised or when it takes effect');
-  }
-}
-
-console.log('\n--- WAC module graph ---');
-const html = has(path.join('app', 'index.html')) ? fs.readFileSync(path.join(DIST, 'app', 'index.html'), 'utf8') : '';
-let htmlBroken = 0;
-const refs = new Set([...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]));
-for (const r of refs) if (!fs.existsSync(path.join(DIST, 'app', r.replace(/^\.\//, '')))) htmlBroken++;
-ok('index.html references all resolve (' + refs.size + ')', htmlBroken === 0, htmlBroken + ' broken');
-
-let staticImports = 0, dynamicImports = 0;
-const brokenStatic = [], brokenDynamic = [];
-for (const f of moduleFiles) {
-  const src = fs.readFileSync(f, 'utf8');
-  for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)[^'"\n]*?from\s*['"](\.[^'"]+)['"]/g)) {
-    staticImports++;
-    if (!fs.existsSync(path.resolve(path.dirname(f), m[1]))) brokenStatic.push(path.relative(DIST, f) + ' -> ' + m[1]);
-  }
-  for (const m of src.matchAll(/import\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
-    dynamicImports++;
-    if (!fs.existsSync(path.resolve(path.dirname(f), m[1]))) brokenDynamic.push(path.relative(DIST, f) + ' -> ' + m[1]);
-  }
-}
-ok('all ' + staticImports + ' static imports resolve', brokenStatic.length === 0, brokenStatic.join('; '));
-ok('all ' + dynamicImports + ' dynamic imports resolve', brokenDynamic.length === 0, brokenDynamic.join('; '));
-// Nothing may reach the entry module only by luck: walk it from the real entry.
-  // Nothing may be unreachable from the entry module. Modules the HTML loads
-  // directly (crash.js) are not in the import graph by design, so they are
-  // excluded rather than reported as orphans.
-  const entry = path.join(DIST, 'app', 'js', 'main.js');
-  if (fs.existsSync(entry)) {
-    const reached = new Set();
-    // Follow every way a module can be reached: static `from`, dynamic
-    // `import()`, and bare side-effect `import`. The client loads routes
-    // lazily, so a walk that only follows `from` reports a module one dynamic
-    // hop away as an orphan and blocks a correct deploy.
-    const walk = (f) => {
-      if (reached.has(f)) return;
-      let src;
-      try { src = fs.readFileSync(f, 'utf8'); } catch { return; }
-      reached.add(f);
-      for (const re of [
-        /from\s*['"](\.[^'"]+)['"]/g,
-        /import\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g,
-        /import\s*['"](\.[^'"]+)['"]/g,
-      ]) {
-        for (const m of src.matchAll(re)) walk(path.resolve(path.dirname(f), m[1]));
-      }
-    };
-    walk(entry);
-    const htmlLoaded = new Set(
-      [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.js)"/g)]
-        .map((m) => path.resolve(DIST, 'app', m[1].replace(/^\.\//, '')))
-    );
-    const orphans = moduleFiles.filter((f) => !reached.has(f) && !htmlLoaded.has(f));
-    // A module nothing imports is the product's business, not the deployment's.
-    // The product's own module check requires every import to resolve, not every
-    // module to be referenced; a feature left unwired would otherwise block a
-    // deploy for a reason this repository cannot fix. The blank-app failure this
-    // verifier exists to catch is a dangling import, which is asserted above.
-    ok('the WAC import graph resolves (' + reached.size + ' modules reached via imports, ' +
-      [...htmlLoaded].filter((f) => !reached.has(f)).length + ' via index.html)',
-      brokenStatic.length === 0 && brokenDynamic.length === 0, 'a referenced import is missing');
-    if (orphans.length) {
-      console.log('  note  unreferenced module(s), allowed (product-owned): ' + orphans.join(', '));
-    }
-  } else {
-    ok('js/main.js entry exists', false, 'missing');
-  }
-
-console.log('\n--- real files, not placeholders ---');
+ok('no _redirects: the Worker owns the app routing', !has('_redirects'), 'remove the competing route map');
+const shell = fs.readFileSync(path.join(DIST, 'app', 'index.html'), 'utf8');
+ok('the modern app shell owns /app/', shell.includes('<meta name="trycord-auth" content="app"') &&
+  /<base href="\/app\/"/.test(shell) && /id="root"/.test(shell) &&
+  !/src="[^"]*js\/main\.js"/.test(shell), 'built React shell or mount missing, or legacy boot entry present');
+const entry = [...shell.matchAll(/(?:src|href)="\.\/(assets\/client-[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+ok('the Vite JS entry and stylesheet exist', entry.some((f) => f.endsWith('.js')) &&
+  entry.some((f) => f.endsWith('.css')) && entry.every((f) => has('app/' + f)), entry.join(', '));
 ok('index.html is substantial', has('index.html') &&
   fs.statSync(path.join(DIST, 'index.html')).size > 2000, 'too small');
-// The application shell is a single mount point now - the visible tree is built
-// in JavaScript - so a small index.html is the design, not a placeholder. Assert
-// it is the real shell (mount point, stylesheet, entry module) instead of
-// asserting a byte count that only suited the old server-rendered shell.
-{
-  const shell = has('app/index.html') ? fs.readFileSync(path.join(DIST, 'app/index.html'), 'utf8') : '';
-  ok('app/index.html is the application shell',
-    /id=["']app["']/.test(shell) && /css\/app\.css/.test(shell) && /js\/main\.js/.test(shell),
-    'missing the mount point, stylesheet or entry module');
+for (const f of ['terms', 'privacy']) {
+  const page = fs.readFileSync(path.join(DIST, f + '.html'), 'utf8');
+  ok(f + ' states its version and date', /Template last revised:/.test(page) &&
+    /Effective on this instance:/.test(page), 'missing policy dates');
 }
 ok('index.html and home.html are identical',
   has('index.html') && has('home.html') &&
@@ -253,6 +129,7 @@ if (!fs.existsSync(wrangler)) {
   const dir = /"directory"\s*:\s*"([^"]+)"/.exec(text);
   const main = /"main"\s*:\s*"([^"]+)"/.exec(text);
   ok('assets.directory is ./dist', !!dir && dir[1].replace(/^\.\//, '') === 'dist', dir ? dir[1] : 'not set');
+  ok('Worker owns canonical URLs before assets load', /"run_worker_first"\s*:\s*true/.test(text), 'asset-first routing would bypass redirects');
   ok('assets.directory exists on disk', !!dir && isDir(path.join(ROOT, dir[1].replace(/^\.\//, ''))), 'missing');
   if (main) {
     ok('wrangler main target exists: ' + main[1], fs.existsSync(path.join(ROOT, main[1])), 'MISSING - wrangler would fail');
@@ -261,45 +138,20 @@ if (!fs.existsSync(wrangler)) {
   }
 }
 
-// Every host the client is told to talk to must be one that resolves. A
-// fallback that does not is worse than no fallback: the client announces the
-// switch to the user and then cannot reach anything, so a failover caused by a
-// brief primary outage ends in an empty instance and a reader concluding their
-// account is gone.
-//
-// This deployment shipped backend-api.trycord.dev as a third fallback for as
-// long as the default in build.js pointed at it, and it has no DNS record.
+// These files configure the browser. Check their origins deterministically;
+// production DNS and CORS are deployment smoke checks, not build dependencies.
 {
-  const cfg = JSON.parse(fs.readFileSync(path.join(DIST, 'app', 'backend.json'), 'utf8'));
-  const hosts = [cfg.backendUrl].concat(cfg.fallbackUrls || []).filter(Boolean);
-  const bad = [];
-  for (const h of hosts) {
-    const m = /^https?:\/\/([^/]+)/i.exec(h);
-    if (!m) { bad.push(h + ' (not an absolute URL)'); continue; }
-    // Both families are checked because both backends sit behind Cloudflare,
-    // which commonly publishes AAAA and no A. A v4-only check reports a
-    // perfectly working host as dead, and a check that cries wolf gets deleted
-    // instead of fixed - which is how this class of bug survives.
-    // Node's dns module has no synchronous resolver, and this file is written
-    // synchronously from top to bottom. getent is in coreutils on every host
-    // this runs on and answers the same question synchronously.
-    // Both families are covered because getent hosts returns AAAA as well as A,
-    // and Cloudflare commonly publishes AAAA with no A - a v4-only check would
-    // report both real backends as dead, and a check that cries wolf gets
-    // deleted rather than fixed.
-    let found = false;
-    try {
-      const out = require('child_process').execSync('getent hosts ' + JSON.stringify(m[1]), {
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).toString();
-      found = out.trim().length > 0;
-    } catch (e) { found = false; }
-    if (!found) bad.push(h + ' (does not resolve)');
-  }
-  ok('every configured backend host resolves', bad.length === 0,
-    'unreachable: ' + bad.join(', '));
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(DIST, file), 'utf8'));
+  const app = read('app/backend.json');
+  const site = read('backend.json');
+  const mobile = read('app/mobile/backend.json');
+  const target = new URL(app.backendUrl);
+  const expected = process.env.TRYCORD_DEPLOY_ORIGIN || 'https://trycord-api.wispbyte.app';
+  ok('site, app, and mobile have the same configured HTTPS API origin',
+    target.protocol === 'https:' && target.origin === new URL(expected).origin &&
+    app.backendUrl === target.origin && app.backendUrl === site.backendUrl &&
+    app.backendUrl === mobile.backendUrl, 'browser runtime config does not match');
 }
-
 // Every "Open the app" call to action must address the app, not the site root.
 // On this deployment the root is the marketing site, so a link to "/" lands the
 // reader on the homepage instead of in the application. It was inconsistent -
@@ -319,40 +171,6 @@ if (!fs.existsSync(wrangler)) {
   }
   ok('every "Open the app" links to /app/', offenders.length === 0,
     offenders.slice(0, 5).join(', '));
-}
-
-// The Worker is this deployment's routing layer, and its fallback condition was
-// wrong in a way no static check would catch: the asset binding answers an
-// unknown path with a redirect, not a 404, so `status !== 404` returned the
-// redirect and never reached the shell.
-{
-  const w = fs.readFileSync(path.join(ROOT, 'cloudflare', 'worker.js'), 'utf8');
-  ok('worker falls back on !ok, not on status !== 404',
-    /response\.ok/.test(w) && !/response\.status !== 404/.test(w),
-    'the redirect answer will be returned as if it were the asset');
-  ok('worker fetches the shell as /app/, not /app/index.html',
-    /\/app\/index\.html/.test(w) === false || /\/app\/'\)/.test(w),
-    'an explicit index file is redirected to its directory');
-  // Every page in the tree must be reachable by its clean address.
-  //
-  // The worker used to answer a page only if it was named in a hand-written
-  // map. The site grew a page, the map did not, and the page 404ed here
-  // while it worked on the origin - the two hosts disagreeing about the same
-  // tree. The worker now asks for the file when a path is not a file, so a
-  // page cannot 404 by being forgotten; this check says so, and names the
-  // pages that would 404 if that behaviour were taken away.
-  {
-    const pages = fs.readdirSync(DIST)
-      .filter((name) => name.endsWith('.html') && name !== 'index.html' && name !== '404.html')
-      .map((name) => '/' + name.replace(/\.html$/, ''));
-    const withoutExtension = /path\.replace\(\/\\\/\+\$\/, ''\) \+ '\.html'/.test(w)
-      || /\+ '\.html'/.test(w);
-    ok('every page is reachable by its clean address', withoutExtension && pages.length > 0,
-      'the worker does not answer a page that is not in its map, so these 404: '
-      + pages.join(', '));
-  }
-  ok('worker sends auth aliases into the app', /\/login/.test(w) && /\/app\/login/.test(w),
-    'no /login -> /app/login mapping');
 }
 
 // The tree says where it came from, and the product has moved on since.

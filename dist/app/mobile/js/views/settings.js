@@ -1,1003 +1,717 @@
-// Account settings, on a phone.
+// The account studio on the phone.
 //
-// One screen per destination in the account scope, with the scope's own list as
-// a horizontal strip above it. The strip is built from the registry, so a
-// settings page that exists is a page the strip offers and the other way round.
-// This is the Mobile module's own settings tree; it shares the platform packages
-// and nothing else.
+// The desk keeps nine addresses behind one rail; the phone answers each
+// address with its own screen, through the same API. Nothing here is a stub:
+// the sessions really end, the password really changes, the quiet hours
+// really hold, and the data really exports.
 
-import { el, clear } from '../../../packages/dom.js';
-import { icon } from '../../../packages/icons.js';
-import { avatar, empty, loading, failure } from '../components.js';
-import { State, loadSession, applyToken } from '../../../packages/store.js';
 import {
-  checkImage, uploadProfilePicture, removeProfilePicture,
-} from '../../../packages/profileMedia.js';
-import { createCropper } from '../../../packages/imageCropper.js';
-import Api from '../../../packages/api.js';
-import { TrycordConfig } from '../../../packages/config.js';
-import { path, publicPath } from '../../../packages/nav.js';
-import { scopeNav, pageById } from '../../../packages/registry.js';
-import { readPrefs, rememberDensity, rememberTabs, DENSITIES, TABS } from '../prefs.js';
-import { toast, confirm, sheet } from '../ui.js';
-import theme, { currentTheme, setTheme, THEMES } from '../../../packages/theme.js';
-import locale from '../../../packages/locale.js';
-import { relativeTime } from '../../../packages/format.js';
-import { screen, notice, primaryButton, ghostButton } from './util.js';
-import { encryptionBody } from './encryption.js';
+  el, clear, icon, Api, confirm, toast, failed, hold, failure, emptyState,
+  items, when, statusWord, row, cardOf, fact, wordsSheet, formSheet, consoleScreen,
+  describeValue,
+} from './kit.js';
+import { navigate, path } from '../../../packages/nav.js';
+import { nameOf, refreshMutes, State, applyToken, signOut } from '../../../packages/store.js';
+import { request } from '../../../packages/api.js';
+import { readPrefs, resetPrefs, rememberGlass } from '../prefs.js';
 
-// What each density means on a phone.
-const DENSITY_HINT = {
-  compact: 'Small rows; more of them on screen.',
-  cozy: 'The ordinary phone.',
-  comfortable: 'Large rows, and larger touch targets.',
+// -- the index ----------------------------------------------------------------
+
+async function index(host) {
+  const me = State.user || {};
+  host.appendChild(cardOf('Signed in as', [row({
+    title: nameOf(me) || me.username || 'You',
+    sub: me.email ? me.email : '@' + (me.username || ''),
+    chevron: true,
+    onClick: () => navigate(path('/users/' + (me.id || 'me'))),
+  })]));
+  host.appendChild(cardOf('The sections', SECTIONS_LIST.map(([pageId, label, iconName]) => row({
+    lead: el('span', { class: 'm-row__chevron' }, icon(iconName, { size: 16 })),
+    title: label,
+    chevron: true,
+    onClick: () => navigate(path('/' + ROUTES[pageId])),
+  }))));
+}
+
+const SECTIONS_LIST = [
+  ['settings.security', 'Security', 'shield'],
+  ['settings.privacy', 'Privacy', 'lock'],
+  ['settings.notifications', 'Notifications', 'bell'],
+  ['settings.encryption', 'Encryption', 'key'],
+  ['settings.appearance', 'Appearance', 'palette'],
+  ['settings.language', 'Language', 'globe'],
+  ['settings.backend', 'The connection', 'server'],
+  ['settings.updates', 'The build', 'package'],
+];
+
+const ROUTES = {
+  'settings': 'settings',
+  'settings.security': 'settings/security',
+  'settings.privacy': 'settings/privacy',
+  'settings.notifications': 'settings/notifications',
+  'settings.encryption': 'settings/encryption',
+  'settings.appearance': 'settings/appearance',
+  'settings.language': 'settings/language',
+  'settings.backend': 'settings/backend',
+  'settings.updates': 'settings/updates',
 };
 
-function field(label, control, note) {  return el('label', { class: 'm-field' },
-    el('span', { class: 'm-field__label' }, label),
-    control,
-    note ? el('span', { class: 'm-field__note' }, note) : null);
-}
+// -- security -----------------------------------------------------------------
 
-const SCOPES = [
-  { value: 'anyone', label: 'Anyone' },
-  { value: 'friends', label: 'Friends' },
-  { value: 'nobody', label: 'Nobody' },
-];
+async function security(host) {
+  const sessionsCard = cardOf('Sessions', []);
+  const factorsCard = cardOf('Two-step sign-in', []);
+  const passwordCard = cardOf('The password', []);
+  const deleteCard = cardOf('Leaving', []);
+  host.append(sessionsCard, factorsCard, passwordCard, deleteCard);
 
-const NOTIFICATION_KINDS = [
-  ['dm', 'Direct messages', 'When someone messages you one to one.'],
-  ['mention', 'Mentions', 'When someone writes your name.'],
-  ['friend', 'Friends', 'Requests you receive and acceptances.'],
-  ['moderation', 'Moderation', 'When a moderator acts where you are.'],
-  ['announcement', 'Announcements', 'When a community announces something.'],
-];
-
-function switchRow(label, hint, initial, onChange) {
-  let value = !!initial;
-  const control = el('button', {
-    class: 'm-switch' + (value ? ' is-on' : ''), type: 'button', role: 'switch',
-    'aria-checked': String(value), 'aria-label': label,
-  });
-  control.addEventListener('click', () => {
-    value = !value;
-    control.setAttribute('aria-checked', String(value));
-    control.classList.toggle('is-on', value);
-    onChange(value);
-  });
-  return el('div', { class: 'm-row' },
-    el('span', { class: 'm-row__body' },
-      el('span', { class: 'm-row__title' }, label),
-      hint ? el('span', { class: 'm-row__sub' }, hint) : null),
-    el('span', { class: 'm-row__actions' }, control));
-}
-
-function selectRow(label, hint, options, value, onChange) {
-  const select = el('select', { class: 'm-input m-input--select', 'aria-label': label });
-  for (const option of options) select.appendChild(el('option', { value: option.value, selected: option.value === value ? true : null }, option.label));
-  select.addEventListener('change', () => onChange(select.value));
-  return el('div', { class: 'm-row' },
-    el('span', { class: 'm-row__body' },
-      el('span', { class: 'm-row__title' }, label),
-      hint ? el('span', { class: 'm-row__sub' }, hint) : null),
-    el('span', { class: 'm-row__actions' }, select));
-}
-
-function group(title, children) {
-  return el('section', { class: 'm-section' },
-    el('div', { class: 'm-section__head' }, el('div', { class: 'm-section__title' }, title)),
-    children);
-}
-
-// -- profile -----------------------------------------------------------------
-
-function profileBody() {
-  const host = el('div', { class: 'm-stack' });
-  const me = State.user || {};
-  const displayName = el('input', { class: 'm-input', maxlength: '60', value: me.displayName || '', 'aria-label': 'Display name' });
-  const bio = el('textarea', { class: 'm-input m-input--area', rows: '3', maxlength: '400', 'aria-label': 'About' }, me.bio || '');
-  const statusText = el('input', { class: 'm-input', maxlength: '128', value: me.statusText || '', 'aria-label': 'Status' });
-  const save = el('button', { class: 'm-btn m-btn--block m-btn--primary', type: 'button' }, 'Save profile');
-  save.addEventListener('click', async () => {
-    save.disabled = true;
+  const paintSessions = async () => {
+    sessionsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Sessions'), hold());
     try {
-      await Api.updateMe({ displayName: displayName.value.trim(), bio: bio.value, statusText: statusText.value });
-      await loadSession();
-      toast('Profile saved.', { type: 'success' });
-    } catch (error) { toast(error.message, { type: 'danger' }); }
-    finally { save.disabled = false; }
-  });
-
-  // The part of the picture to use.
-  //
-  // The reader chooses: the picture is shown, a frame is dragged over the
-  // part of it they want, and that part is what is uploaded. A frame over
-  // the middle of a photograph is rarely the face in it.
-  const choosePart = (file, kind) => new Promise((resolve) => {
-    const shape = kind === 'avatar' ? 'square' : 'wide';
-    createCropper(file, { shape, size: kind === 'avatar' ? 512 : 1024 }).then((cropper) => {
-      if (!cropper) {
-        toast('This browser can’t crop pictures. The full image will be used.');
-        resolve(file);
-        return;
-      }
-      let settled = false;
-      let layer;
-      const finish = (picked) => {
-        if (settled) return;
-        settled = true;
-        cropper.destroy();
-        resolve(picked);
-        layer.close();
-      };
-      layer = sheet({
-        title: kind === 'avatar' ? 'Choose your picture' : 'Choose your cover',
-        body: el('div', { class: 'm-stack' },
-          el('p', { class: 'm-section__note' }, 'Drag the frame over the part of the picture to use.'),
-          cropper.node),
-        footer: el('div', { class: 'm-actions' },
-          el('button', { class: 'm-btn m-btn--sm m-btn--ghost', type: 'button', onClick: () => finish(null) }, 'Cancel'),
-          el('button', {
-            class: 'm-btn m-btn--sm m-btn--primary', type: 'button',
+      const payload = await Api.sessions();
+      const rows = Array.isArray(payload) ? payload
+        : ((payload && (payload.items || payload.sessions)) || []);
+      sessionsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Sessions'),
+        ...(rows.length ? rows.map((session) => row({
+          title: session.label || session.userAgent || 'A device',
+          sub: (session.current ? 'This device · ' : '') + (session.createdAt ? 'since ' + when(session.createdAt) : ''),
+          side: el('button', {
+            class: 'm-go m-go--quiet', type: 'button', 'aria-label': 'End this session',
             onClick: async () => {
-              try { finish(await cropper.result() || file); }
-              catch { toast('Couldn’t crop that picture. Try another image.'); }
+              try {
+                await Api.revokeSession(session.jti);
+                toast('The session is ended');
+                await paintSessions();
+              } catch (error) { failed(error); }
             },
-          }, 'Use this picture')),
-        onClose: () => {
-          if (settled) return;
-          settled = true;
-          cropper.destroy();
-          resolve(null);
-        },
-      });
-    }).catch(() => {
-      toast('Couldn’t open the cropper. The full image will be used.');
-      resolve(file);
-    });
-  });
-
-  function imageRow(title, hint, url, kind, label) {
-    const preview = url ? avatar({ ...(State.user || {}), avatarUrl: url }, { size: 'lg', decorative: true })
-      : el('span', { class: 'm-mark' }, icon('image', { size: 20 }));
-    const input = el('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', 'aria-label': label, tabindex: '-1' });
-    const upload = el('button', { class: 'm-btn m-btn--sm m-btn--ghost', type: 'button' }, label);
-    upload.addEventListener('click', () => input.click());
-    input.addEventListener('change', async () => {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      // The file is checked here, so a picture that is not one is refused
-      // before it is sent and the reader is told why.
-      const checked = checkImage(file);
-      if (!checked.ok) {
-        toast(checked.reason, { type: 'danger' });
-        input.value = '';
-        return;
-      }
-      upload.disabled = true;
-      try {
-        // The part of the picture to use is chosen first.
-        const chosen = await choosePart(file, kind);
-        if (!chosen) {
-          upload.disabled = false;
-          input.value = '';
-          return;
-        }
-        await uploadProfilePicture(kind, chosen);
-        await loadSession();
-        toast(kind === 'banner' ? 'The cover image was uploaded.' : 'The picture was uploaded.', { type: 'success' });
-        paint();
-      } catch (error) {
-        toast(error.message, { type: 'danger' });
-      } finally {
-        upload.disabled = false;
-        input.value = '';
-      }
-    });
-    const remove = el('button', { class: 'm-btn m-btn--sm m-btn--ghost', type: 'button' }, 'Remove');
-    remove.addEventListener('click', async () => {
-      try {
-        await removeProfilePicture(kind);
-        await loadSession();
-        paint();
-        toast(kind === 'banner' ? 'The cover image was removed.' : 'The picture was removed.', { type: 'success' });
-      } catch (error) { toast(error.message, { type: 'danger' }); }
-    });
-    return el('div', { class: 'm-media-row' },
-      el('div', { class: 'm-media-preview' }, preview),
-      el('div', { class: 'm-media-controls' },
-        el('div', { class: 'm-media-controls__title' }, title),
-        el('div', { class: 'm-media-controls__hint' }, hint),
-        input, el('div', { class: 'm-actions' }, upload, url ? remove : null)));
-  }
-
-  const resend = el('button', {
-    class: 'm-btn m-btn--sm m-btn--ghost', type: 'button',
-    onClick: async (event) => {
-      event.currentTarget.disabled = true;
-      try {
-        // The server demands the address it should send to; asking it to
-        // resend without one used to answer "Enter a valid email address."
-        // on a button that looked like one less step than it was. The
-        // account knows its own address, so it is read from here at the
-        // click, not from one frame up.
-        const mine = (State.user || {}).email;
-        if (!mine) {
-          toast('There is no address on this account to send to. Add one first.', { type: 'danger' });
-          return;
-        }
-        await Api.verifyEmailResend({ email: mine });
-        toast('The link is on its way. If it does not arrive, look in the spam folder.', { type: 'success' });
-      }
-      catch (error) { toast(error.message, { type: 'danger' }); }
-      finally { event.currentTarget.disabled = false; }
-    },
-  }, 'Resend link');
-
-  const deletion = el('button', { class: 'm-btn m-btn--ghost m-btn--danger', type: 'button' }, 'Request deletion');
-  deletion.addEventListener('click', async () => {
-    const sure = await confirm({
-      title: 'Delete your account?',
-      text: 'This schedules your account and its content for erasure. You can cancel while the window is open.',
-      confirmLabel: 'Request deletion', danger: true,
-    });
-    if (!sure) return;
-    try { await Api.requestDeletion({ confirm: true }); toast('Deletion requested.', { type: 'success' }); }
-    catch (error) { toast(error.message, { type: 'danger' }); }
-  });
-
-  function paint() {
-    const current = State.user || {};
-    host.replaceChildren(
-      group('Profile', el('div', { class: 'm-stack' },
-        field('Display name', displayName, 'The name people see.'),
-        field('About', bio, 'A short description on your profile.'),
-        field('Status', statusText, 'Shown beside your name.'),
-        save)),
-      group('Images', el('div', { class: 'm-stack' },
-        imageRow('Profile photo', 'Shown beside your name everywhere.', current.avatarUrl, 'avatar', 'Upload photo'),
-        imageRow('Banner', 'A wide image on your profile.', current.bannerUrl, 'banner', 'Upload banner'))),
-      group('Email', el('div', { class: 'm-list' },
-        el('div', { class: 'm-row' },
-          el('span', { class: 'm-row__body' },
-            el('span', { class: 'm-row__title' }, current.email || 'No email on file'),
-            el('span', { class: 'm-row__sub' }, current.emailVerified ? 'Verified' : 'Not verified')),
-          current.emailVerified || !current.email ? null : el('span', { class: 'm-row__actions' }, resend)))),
-      group('Delete your account',
-        el('div', { class: 'm-row' },
-          el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__sub' }, 'Every channel, message and membership goes.')),
-          el('span', { class: 'm-row__actions' }, deletion))),
-    );
-  }
-
-  paint();
-  return host;
-}
-
-// -- security ----------------------------------------------------------------
-
-function securityBody() {
-  const host = el('div', { class: 'm-stack' });
-
-  const current = el('input', { class: 'm-input', type: 'password', autocomplete: 'current-password', 'aria-label': 'Current password' });
-  const next = el('input', { class: 'm-input', type: 'password', autocomplete: 'new-password', 'aria-label': 'New password' });
-  const again = el('input', { class: 'm-input', type: 'password', autocomplete: 'new-password', 'aria-label': 'Repeat new password' });
-  const change = el('button', { class: 'm-btn m-btn--block m-btn--primary', type: 'button' }, 'Change password');
-  change.addEventListener('click', async () => {
-    if (next.value.length < 8) { toast('Use at least 8 characters.', { type: 'info' }); return; }
-    if (next.value !== again.value) { toast('The two new passwords do not match.', { type: 'info' }); return; }
-    change.disabled = true;
-    try {
-      const out = await Api.changePassword({ currentPassword: current.value, newPassword: next.value });
-      // The server ends every session when the password changes and hands
-      // back one for this device. Without taking it, the next request would
-      // be refused and the reader signed out by their own password change.
-      if (out && out.token) applyToken(out.token, out.user);
-      current.value = next.value = again.value = '';
-      toast('Password changed.', { type: 'success' });
-    } catch (error) { toast(error.message, { type: 'danger' }); }
-    finally { change.disabled = false; }
-  });
-
-  const devices = el('div', { class: 'm-list' });
-  const signOutOthers = el('button', { class: 'm-btn m-btn--sm m-btn--ghost', type: 'button' }, 'Sign out other devices');
-  signOutOthers.addEventListener('click', async () => {
-    const sure = await confirm({ title: 'Sign out other devices?', text: 'Every device except this one will need to sign in again.', confirmLabel: 'Sign out', danger: true });
-    if (!sure) return;
-    try { await Api.revokeOthers(); toast('Other devices signed out.', { type: 'success' }); loadSessions(); }
-    catch (error) { toast(error.message, { type: 'danger' }); }
-  });
-
-  async function loadSessions() {
-    devices.replaceChildren(loading('Loading devices'));
-    try {
-      const out = await Api.sessions();
-      const sessions = (out && out.sessions) || [];
-      devices.replaceChildren();
-      if (!sessions.length) {
-        devices.appendChild(el('div', { class: 'm-row' }, el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__sub' }, 'This device only.'))));
-        return;
-      }
-      for (const session of sessions) {
-        devices.appendChild(el('div', { class: 'm-row' },
-          el('span', { class: 'm-row__lead' }, icon('monitor', { size: 17 })),
-          el('span', { class: 'm-row__body' },
-            el('span', { class: 'm-row__title' }, session.label || 'Unknown device'),
-            el('span', { class: 'm-row__sub' }, session.lastSeenAt ? 'Last active ' + relativeTime(session.lastSeenAt) : '')),
-          el('span', { class: 'm-row__actions' }, session.current
-            ? el('span', { class: 'm-row__sub' }, 'This device')
-            : el('button', {
-              class: 'm-btn m-btn--sm m-btn--ghost', type: 'button',
-              onClick: async (event) => {
-                event.currentTarget.disabled = true;
-                try { await Api.revokeSession(session.jti); loadSessions(); }
-                catch (error) { toast(error.message, { type: 'danger' }); event.currentTarget.disabled = false; }
-              },
-            }, 'Sign out'))));
-      }
+          }, 'End'),
+        })) : [emptyState('shield', 'No other sessions', 'The devices reading this account appear here.')]),
+        el('button', { class: 'm-go m-go--quiet m-go--block', type: 'button', onClick: revokeOthers }, 'Sign out other sessions'),
+        el('button', { class: 'm-go m-go--danger m-go--block', type: 'button', onClick: revokeAll }, 'Sign out everywhere'));
     } catch (error) {
-      devices.replaceChildren(failure(error, loadSessions));
+      sessionsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Sessions'), failure(error, paintSessions));
     }
-  }
+  };
 
-  const twoFactor = el('div', { class: 'm-list' });
-  async function loadTwoFactor() {
-    twoFactor.replaceChildren(loading('Checking two-step sign-in'));
+  const revokeOthers = async () => {
+    if (!(await confirm({ title: 'Sign out other sessions?', text: 'Every other session is ended. This device stays.', confirmLabel: 'Sign out others' }))) return;
+    try {
+      const answer = await Api.revokeOthers();
+      if (answer && answer.token) applyToken(answer.token, answer.user);
+      toast('Other sessions are out');
+      await paintSessions();
+    } catch (error) { failed(error); }
+  };
+  const revokeAll = async () => {
+    if (!(await confirm({ title: 'Sign out everywhere?', text: 'Every session, including this device, is ended.', confirmLabel: 'Sign out everywhere', danger: true }))) return;
+    try { await Api.revokeAllSessions(); signOut(); } catch (error) { failed(error); }
+  };
+
+  const paintFactors = async () => {
+    factorsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Two-step sign-in'), hold());
     try {
       const status = await Api.twoFactorStatus();
-      twoFactor.replaceChildren();
-      if (status && status.enabled) {
-        twoFactor.appendChild(el('div', { class: 'm-row' },
-          el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__title' }, 'Two-step sign-in is on')),
-          el('span', { class: 'm-row__actions' }, el('button', {
-            class: 'm-btn m-btn--sm m-btn--ghost', type: 'button',
-            onClick: () => recoveryCodes(loadTwoFactor),
-          }, 'Recovery codes'))));
-        twoFactor.appendChild(el('div', { class: 'm-row' },
-          el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__title' }, 'Turn off')),
-          el('span', { class: 'm-row__actions' }, el('button', {
-            class: 'm-btn m-btn--sm m-btn--ghost', type: 'button',
-            onClick: () => disableTwoFactor(loadTwoFactor),
-          }, 'Turn off'))));
+      const enabled = !!(status && (status.enabled || status.twoFactorEnabled));
+      factorsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Two-step sign-in'),
+        fact('State', enabled ? 'On — a code is asked at sign-in' : 'Off'));
+      if (!enabled) {
+        factorsCard.appendChild(row({
+          title: 'Turn it on', lead: el('span', { class: 'm-row__chevron' }, icon('shield', { size: 16 })), chevron: true,
+          onClick: () => enableFactors(factorsCard, paintFactors),
+        }));
       } else {
-        twoFactor.appendChild(el('div', { class: 'm-row' },
-          el('span', { class: 'm-row__body' },
-            el('span', { class: 'm-row__title' }, 'Two-step sign-in is off'),
-            el('span', { class: 'm-row__sub' }, 'A code from an authenticator app adds a second key.')),
-          el('span', { class: 'm-row__actions' }, el('button', {
-            class: 'm-btn m-btn--sm m-btn--primary', type: 'button',
-            onClick: () => enableTwoFactor(loadTwoFactor),
-          }, 'Set up'))));
-      }
-    } catch (error) {
-      twoFactor.replaceChildren(failure(error, loadTwoFactor));
-    }
-  }
-
-  host.append(
-    group('Change password', el('div', { class: 'm-stack' },
-      field('Current password', current),
-      field('New password', next),
-      field('Repeat the new password', again),
-      change)),
-    group('Signed-in devices', el('div', { class: 'm-stack' }, devices,
-      el('div', { class: 'm-actions' }, signOutOthers))),
-    group('Two-step sign-in', twoFactor));
-
-  loadSessions();
-  loadTwoFactor();
-  return host;
-}
-
-async function enableTwoFactor(reload) {
-  const password = el('input', { class: 'm-input', type: 'password', autocomplete: 'current-password', 'aria-label': 'Password' });
-  const code = el('input', { class: 'm-input', inputmode: 'numeric', 'aria-label': 'Code' });
-  const secret = el('code', { class: 'm-secret' }, '');
-  let stage = 'password';
-  let saved = '';
-  const body = el('div', { class: 'm-stack' },
-    el('p', { class: 'm-lede' }, 'Confirm your password, then scan the secret in your authenticator app.'),
-    field('Password', password),
-    el('div', { class: 'm-field' }, el('span', { class: 'm-field__label' }, 'Secret'), secret),
-    field('Code from your app', code));
-  const commit = el('button', { class: 'm-btn m-btn--block m-btn--primary', type: 'button' }, 'Continue');
-  const layer = sheet({ title: 'Set up two-step sign-in', body, footer: commit });
-
-  async function step() {
-    commit.disabled = true;
-    try {
-      if (stage === 'password') {
-        const out = await Api.twoFactorSetup({ password: password.value });
-        saved = password.value;
-        secret.textContent = (out && out.secret) || '';
-        stage = 'code';
-        code.focus();
-      } else {
-        const out = await Api.twoFactorEnable({ password: saved, code: code.value.trim() });
-        layer.close();
-        toast('Two-step sign-in is on.', { type: 'success' });
-        if (out && out.recoveryCodes && out.recoveryCodes.length) showCodes(out.recoveryCodes);
-        reload();
-      }
-    } catch (error) { toast(error.message, { type: 'danger' }); }
-    finally { commit.disabled = false; }
-  }
-  commit.addEventListener('click', step);
-}
-
-function showCodes(codes) {
-  sheet({
-    title: 'Recovery codes',
-    body: el('div', { class: 'm-stack' },
-      el('p', { class: 'm-lede' }, 'Save these now. Each signs you in once if you lose your authenticator.'),
-      el('div', { class: 'm-codes' }, codes.map((value) => el('code', { class: 'm-secret' }, value)))),
-    footer: el('button', { class: 'm-btn m-btn--block m-btn--primary', type: 'button', onClick: () => toast('Kept.', { type: 'success' }) }, 'Done'),
-  });
-}
-
-function recoveryCodes(reload) {
-  const password = el('input', { class: 'm-input', type: 'password', autocomplete: 'current-password', 'aria-label': 'Password' });
-  const layer = sheet({
-    title: 'New recovery codes',
-    body: el('div', { class: 'm-stack' }, el('p', { class: 'm-lede' }, 'Your password confirms this change.'), field('Password', password)),
-    footer: el('button', {
-      class: 'm-btn m-btn--block m-btn--primary', type: 'button',
-      onClick: async (event) => {
-        event.currentTarget.disabled = true;
-        try {
-          const out = await Api.twoFactorRecoveryCodes({ password: password.value });
-          layer.close();
-          showCodes((out && out.recoveryCodes) || []);
-          reload();
-        } catch (error) { toast(error.message, { type: 'danger' }); event.currentTarget.disabled = false; }
-      },
-    }, 'Generate'),
-  });
-}
-
-function disableTwoFactor(reload) {
-  const password = el('input', { class: 'm-input', type: 'password', autocomplete: 'current-password', 'aria-label': 'Password' });
-  const code = el('input', { class: 'm-input', type: 'text', inputmode: 'numeric', maxlength: '6', 'aria-label': 'Code from your app' });
-  const layer = sheet({
-    title: 'Turn off two-step sign-in',
-    body: el('div', { class: 'm-stack' },
-      el('p', { class: 'm-lede' }, 'Your password and a code from your app are both needed.'),
-      field('Password', password),
-      field('Code from your app', code)),
-    footer: el('button', {
-      class: 'm-btn m-btn--block m-btn--primary', type: 'button',
-      onClick: async (event) => {
-        event.currentTarget.disabled = true;
-        try {
-          await Api.twoFactorDisable({ password: password.value, code: code.value.trim() });
-          layer.close();
-          toast('Two-step sign-in is off.', { type: 'success' });
-          reload();
-        } catch (error) { toast(error.message, { type: 'danger' }); event.currentTarget.disabled = false; }
-      },
-    }, 'Turn off'),
-  });
-}
-
-// -- privacy -----------------------------------------------------------------
-
-function privacyBody() {
-  const host = el('div', { class: 'm-stack' });
-  const reach = el('div', { class: 'm-list' });
-  const blocked = el('div', { class: 'm-list' });
-
-  function paint(settings) {
-    reach.replaceChildren(
-      selectRow('Who can send friend requests', 'Requests from outside this group are refused.', SCOPES, settings.friendRequests, (value) => save({ friendRequests: value })),
-      selectRow('Who can message you', 'Whether a stranger can open a conversation.', SCOPES, settings.dms, (value) => save({ dms: value })),
-      selectRow('Who can see when you are online', null, SCOPES, settings.presence, (value) => save({ presence: value })),
-      switchRow('Searchable by username', 'Lets people find you when they type your username.', settings.discoverable, (value) => save({ discoverable: value })));
-  }
-
-  function paintBlocks(rows) {
-    blocked.replaceChildren();
-    if (!rows.length) {
-      blocked.appendChild(empty({ icon: 'shield', title: 'Nobody is blocked', text: 'People you block cannot message you, add you or see your activity.' }));
-      return;
-    }
-    for (const entry of rows) {
-      const user = entry.user || entry;
-      blocked.appendChild(el('div', { class: 'm-row' },
-        el('span', { class: 'm-row__body' },
-          el('span', { class: 'm-row__title' }, user.displayName || user.username),
-          el('span', { class: 'm-row__sub' }, '@' + (user.username || ''))),
-        el('span', { class: 'm-row__actions' }, el('button', {
-          class: 'm-btn m-btn--sm m-btn--ghost', type: 'button',
-          onClick: async (event) => {
-            event.currentTarget.disabled = true;
-            try { await Api.unblockUser(user.id); paintBlocks(rows.filter((row) => (row.user || row).id !== user.id)); }
-            catch (error) { toast(error.message, { type: 'danger' }); event.currentTarget.disabled = false; }
+        factorsCard.appendChild(row({
+          title: 'Read the recovery codes', lead: el('span', { class: 'm-row__chevron' }, icon('key', { size: 16 })), chevron: true,
+          onClick: async () => {
+            const answer = await new Promise((done) => wordsSheet({
+              title: 'The password, to read the codes', fieldLabel: 'Password', confirmLabel: 'Show the codes',
+              placeholder: 'Your password', required: false,
+            }, done));
+            try {
+              const out = await Api.twoFactorRecoveryCodes({ password: answer });
+              const codes = items(out.codes ? { items: out.codes } : out);
+              host.appendChild(cardOf('Recovery codes', codes.length
+                ? codes.map((code) => row({ title: typeof code === 'string' ? code : (code.code || 'A code'), sub: 'Each code signs in once.' }))
+                : [emptyState('key', 'No codes', 'The instance did not return any codes.')]));
+            } catch (error) { failed(error); }
           },
-        }, 'Unblock'))));
-    }
-  }
-
-  async function save(patch) {
-    try { paint(await Api.setPrivacy(patch)); toast('Saved.', { type: 'success' }); }
-    catch (error) { toast(error.message, { type: 'danger' }); }
-  }
-
-  async function load() {
-    try {
-      const [settings, rows] = await Promise.all([Api.privacy(), Api.blocks()]);
-      paint(settings);
-      paintBlocks(Array.isArray(rows) ? rows : (rows && rows.items) || []);
+        }));
+        factorsCard.appendChild(row({
+          title: 'Turn it off', danger: true, lead: el('span', { class: 'm-row__chevron' }, icon('x', { size: 16 })), chevron: true,
+          onClick: async () => {
+            const answer = await new Promise((done) => wordsSheet({
+              title: 'Turn two-step off?', fieldLabel: 'Password and code', confirmLabel: 'Turn it off', danger: true,
+              placeholder: 'password + 6-digit code', required: false,
+            }, done));
+            const parts = String(answer || '').trim().split(/\s+/);
+            try {
+              await Api.twoFactorDisable({ password: parts[0] || '', code: parts[1] || '' });
+              toast('Two-step sign-in is off');
+              await paintFactors();
+            } catch (error) { failed(error); }
+          },
+        }));
+      }
     } catch (error) {
-      reach.replaceChildren(failure(error, load));
+      factorsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Two-step sign-in'), failure(error, paintFactors));
     }
-  }
+  };
 
-  host.append(group('Who can reach you', reach), group('Blocked accounts', blocked));
-  load();
-  return host;
-}
-
-// -- notifications -----------------------------------------------------------
-
-function minutesToTime(minutes) {
-  const value = Number(minutes);
-  if (!Number.isFinite(value)) return '22:00';
-  const h = Math.floor(value / 60) % 24;
-  const m = Math.round(value % 60);
-  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-}
-
-function timeToMinutes(value) {
-  const [h, m] = String(value || '').split(':');
-  return (Number(h) || 0) * 60 + (Number(m) || 0);
-}
-
-function notificationsBody() {
-  const host = el('div', { class: 'm-stack' });
-  const kinds = el('div', { class: 'm-list' });
-  const quiet = el('div', { class: 'm-list' });
-
-  function paintKinds(prefs) {
-    kinds.replaceChildren();
-    for (const [key, label, hint] of NOTIFICATION_KINDS) {
-      kinds.appendChild(switchRow(label, hint, prefs[key] !== false, (value) => saveKinds({ [key]: value })));
-    }
-  }
-
-  async function saveKinds(patch) {
-    try {
-      const out = await Api.setNotificationPrefs(patch);
-      paintKinds(out.effective || {});
-    } catch (error) { toast(error.message, { type: 'danger' }); }
-  }
-
-  function paintQuiet(w) {
-    quiet.replaceChildren();
-    quiet.appendChild(switchRow('Do not disturb', 'Silences everything while it is on.', w.dndEnabled, (value) => saveQuiet({ dndEnabled: value })));
-    quiet.appendChild(switchRow('Quiet hours', 'Silences between two times of day.', w.quietHoursOn, (value) => saveQuiet({ quietHoursOn: value })));
-    const start = el('input', { class: 'm-input m-input--compact', type: 'time', 'aria-label': 'Quiet hours start', value: minutesToTime(w.quietStart) });
-    const end = el('input', { class: 'm-input m-input--compact', type: 'time', 'aria-label': 'Quiet hours end', value: minutesToTime(w.quietEnd) });
-    start.addEventListener('change', () => saveQuiet({ quietStart: timeToMinutes(start.value) }));
-    end.addEventListener('change', () => saveQuiet({ quietEnd: timeToMinutes(end.value) }));
-    quiet.appendChild(el('div', { class: 'm-row' },
-      el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__title' }, 'From and until'), el('span', { class: 'm-row__sub' }, 'In your own local time.')),
-      el('span', { class: 'm-row__actions' }, start, el('span', { class: 'm-row__sub' }, 'to'), end)));
-    quiet.appendChild(switchRow('Reduced motion', 'Fewer animations across the interface.', w.reducedMotion, (value) => saveQuiet({ reducedMotion: value })));
-  }
-
-  async function saveQuiet(patch) {
-    try { paintQuiet(await Api.setWellbeing(patch)); }
-    catch (error) { toast(error.message, { type: 'danger' }); }
-  }
-
-  async function load() {
-    try {
-      const [prefs, w] = await Promise.all([Api.notificationPrefs(), Api.wellbeing()]);
-      paintKinds((prefs && (prefs.global || prefs)) || {});
-      paintQuiet(w || {});
-    } catch (error) {
-      kinds.replaceChildren(failure(error, load));
-    }
-  }
-
-  host.append(group('What you are told about', kinds), group('When you are left alone', quiet));
-  load();
-  return host;
-}
-
-// -- appearance --------------------------------------------------------------
-
-// -- the phone's own arrangement ------------------------------------------------
-//
-// The phone has its own composition and its own choices: how dense the lists
-// are, and which destinations the bottom bar carries. They are the phone's
-// business and are stored as the phone's business.
-
-function layoutBody() {
-  const host = el('div', { class: 'm-stack' });
-
-  const density = el('div', { class: 'm-list' });
-  function paintDensity() {
-    clear(density);
-    const current = readPrefs().density;
-    for (const name of DENSITIES) {
-      const active = current === name;
-      density.appendChild(el('button', {
-        class: 'm-row' + (active ? ' is-active' : ''), type: 'button',
-        'aria-pressed': String(active),
-        onClick: () => { rememberDensity(name); paintDensity(); },
+  const enableFactors = (card, repaint) => {
+    card.appendChild(row({
+      title: 'Begin the setup', lead: el('span', { class: 'm-row__chevron' }, icon('plus', { size: 16 })), chevron: true,
+      onClick: async () => {
+        const password = await new Promise((done) => wordsSheet({
+          title: 'The password, to begin', fieldLabel: 'Password', confirmLabel: 'Begin',
+          placeholder: 'Your password', required: false,
+        }, done));
+        if (!password) return;
+        try {
+          const setup = await Api.twoFactorSetup({ password });
+          const secret = (setup && (setup.secret || setup.otpauth_url || setup.uri)) || '';
+          const code = await new Promise((done) => wordsSheet({
+            title: 'The code your app shows',
+            note: secret ? 'Add this secret to your authenticator app: ' + String(secret).slice(0, 60) : null,
+            fieldLabel: 'The 6-digit code', confirmLabel: 'Turn it on', placeholder: '123456', required: false,
+          }, done));
+          if (!code) return;
+          await Api.twoFactorEnable({ password, code: code.trim() });
+          toast('Two-step sign-in is on');
+          repaint();
+        } catch (error) { failed(error); }
       },
-        el('span', { class: 'm-row__body' },
-          el('span', { class: 'm-row__title' }, name.charAt(0).toUpperCase() + name.slice(1)),
-          el('span', { class: 'm-row__sub' }, DENSITY_HINT[name] || '')),
-        el('span', { class: 'm-row__actions' }, active ? icon('check', { size: 18 }) : null)));
+    }));
+  };
+
+  const changePassword = () => {
+    const layer = formSheet({ title: 'A new password', confirmLabel: 'Change the password' }, [
+      ['The current password', el('input', { class: 'm-input', type: 'password', autocomplete: 'current-password', 'aria-label': 'The current password' })],
+      ['The new password', el('input', { class: 'm-input', type: 'password', autocomplete: 'new-password', 'aria-label': 'The new password' })],
+    ], async (body) => {
+      const picks = body.querySelectorAll('input');
+      await Api.changePassword({ currentPassword: picks[0].value, newPassword: picks[1].value });
+      toast('The password is changed');
+    });
+    return layer;
+  };
+
+  passwordCard.appendChild(row({
+    title: 'Change the password', lead: el('span', { class: 'm-row__chevron' }, icon('key', { size: 16 })), chevron: true,
+    onClick: changePassword,
+  }));
+
+  deleteCard.appendChild(row({
+    title: 'Ask for the account to be erased', danger: true,
+    lead: el('span', { class: 'm-row__chevron' }, icon('trash', { size: 16 })), chevron: true,
+    onClick: async () => {
+      if (!(await confirm({
+        title: 'Ask to be erased?',
+        text: 'The operators of this instance are asked to remove the account and its data. It can be cancelled until it is carried out.',
+        confirmLabel: 'Ask', danger: true,
+      }))) return;
+      try {
+        await Api.requestDeletion({ confirm: true });
+        toast('The request is filed');
+      } catch (error) { failed(error); }
+    },
+  }));
+
+  await Promise.all([paintSessions(), paintFactors()]);
+}
+
+// -- privacy ------------------------------------------------------------------
+
+async function privacy(host) {
+  const reachCard = cardOf('Who may reach you', []);
+  const blocksCard = cardOf('Blocked', []);
+  const reportsCard = cardOf('Your reports', []);
+  const appealsCard = cardOf('Appeals against action', []);
+  const dataCard = cardOf('Your data', []);
+  host.append(reachCard, blocksCard, reportsCard, appealsCard, dataCard);
+
+  const SCOPES = [['friendRequests', 'Friend requests'], ['dms', 'Messages'], ['presence', 'Presence']];
+  const VALUES = [['everyone', 'Everyone'], ['friends', 'Friends'], ['nobody', 'Nobody']];
+  try {
+    const privacy = await Api.privacy();
+    for (const [key, label] of SCOPES) {
+      reachCard.appendChild(row({
+        title: label,
+        sub: 'Currently: ' + String(privacy[key] || 'everyone'),
+        side: el('button', {
+          class: 'm-go m-go--quiet', type: 'button',
+          onClick: () => formSheet({ title: label, confirmLabel: 'Save' }, [
+            ['Who may', el('select', { class: 'm-input', 'aria-label': label },
+              VALUES.map(([value, word]) => el('option', { value, selected: privacy[key] === value ? '' : null }, word)))],
+          ], async () => {
+            const pick = document.querySelector('.m-sheet select');
+            const body = {};
+            body[key] = pick.value;
+            await Api.setPrivacy(body);
+            toast('Saved');
+            host.replaceChildren();
+            await privacy(host);
+          }),
+        }, 'Change'),
+      }));
+    }
+  } catch (error) {
+    reachCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Who may reach you'), failure(error, () => { host.replaceChildren(); return privacy(host); }));
+  }
+
+  const paintBlocks = async () => {
+    try {
+      const rows = items(await Api.blocks());
+      blocksCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Blocked'),
+        ...(rows.length ? rows.map((blocked) => row({
+          title: nameOf(blocked) || blocked.username || 'An account',
+          sub: '@' + (blocked.username || ''),
+          side: el('button', {
+            class: 'm-go m-go--quiet', type: 'button', 'aria-label': 'Unblock',
+            onClick: async () => {
+              try {
+                await Api.unblockUser(blocked.id);
+                toast('No longer blocked');
+                await paintBlocks();
+              } catch (error) { failed(error); }
+            },
+          }, 'Unblock'),
+        })) : [emptyState('lock', 'Nobody blocked', 'A person you block stops reaching you here.')]));
+    } catch (error) {
+      blocksCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Blocked'), failure(error, paintBlocks));
+    }
+  };
+
+  const actionWord = (value) => String(value || 'A moderation action').toLowerCase().replace(/_/g, ' ');
+
+  const submitAppeal = (item) => {
+    // Reason + evidence are optional; blank reasons are recorded by the server
+    // as "No reason given". Evidence is an existing image / attachment id.
+    const reason = el('textarea', {
+      class: 'm-area', rows: '3', maxlength: '4000',
+      'aria-label': 'Why you think this is wrong (optional)',
+      placeholder: 'Optional: what you want a reviewer to see',
+    });
+    const evidence = el('input', {
+      class: 'm-input', type: 'text', maxlength: '64',
+      'aria-label': 'Image or attachment id (optional)',
+      placeholder: 'Optional image or attachment id',
+    });
+    return formSheet({
+      title: 'Appeal: ' + actionWord(item.actionType),
+      confirmLabel: 'Submit appeal',
+      note: 'A reviewer checks the original evidence + your words. What happens stays active until a decision is made.',
+    }, [
+      ['Your reason (optional)', reason],
+      ['Image / evidence id (optional)', evidence],
+    ], async () => {
+      const reference = String(evidence.value || '').trim();
+      await Api.appeals({
+        actionId: item.actionId,
+        reason: String(reason.value || '').trim(),
+        ...(reference ? { kind: 'ATTACHMENT', referenceId: reference } : {}),
+      });
+      toast('Appeal sent');
+      await paintAppeals();
+    });
+  };
+
+  async function paintAppeals() {
+    try {
+      const [eligibleRaw, mineRaw] = await Promise.all([
+        Api.eligibleAppeals(),
+        Api.myAppeals(),
+      ]);
+      const eligible = items(eligibleRaw);
+      const mine = items(mineRaw);
+      const canAppeal = eligible.filter((item) => {
+        const status = item.appeal && item.appeal.status;
+        return !(status === 'OPEN' || status === 'UNDER_REVIEW' || status === 'APPROVED');
+      });
+      const appealsBody = [];
+      if (!eligible.length) {
+        appealsBody.push(emptyState('flag', 'Nothing you can appeal', 'Appeals open on an active action against you.'));
+      } else if (!canAppeal.length) {
+        appealsBody.push(el('div', { class: 'm-row__note' }, 'Your active actions already have an appeal, or a reviewer has finished.'));
+      } else {
+        for (const item of canAppeal) {
+          appealsBody.push(row({
+            title: actionWord(item.actionType) + (item.reason ? ' · ' + item.reason : ''),
+            sub: (item.serverName ? item.serverName + ' · ' : '')
+              + (item.createdAt ? when(item.createdAt) : '')
+              + (item.appeal ? ' · appeal ' + String(item.appeal.status).toLowerCase() : ''),
+            side: el('button', {
+              class: 'm-go m-go--quiet', type: 'button', 'aria-label': 'Appeal ' + actionWord(item.actionType),
+              onClick: () => submitAppeal(item),
+            }, 'Appeal'),
+          }));
+        }
+      }
+      const mineNodes = mine.length ? mine.map((a) => row({
+        title: 'Appeal: ' + actionWord(a.actionType || a.targetType),
+        sub: statusWord(a.status)
+          + (a.createdAt ? ' · ' + when(a.createdAt) : '')
+          + (a.reason ? ' · ' + a.reason : ''),
+        side: el('span', { class: 'm-row__note' },
+          a.status === 'APPROVED' ? 'Upheld' : a.status === 'DENIED' ? 'Denied' : statusWord(a.status)),
+      })) : [el('div', { class: 'm-row__note' }, 'No appeals sent yet.')];
+      appealsCard.replaceChildren(
+        el('div', { class: 'm-kicker' }, 'Appeals against action'),
+        el('div', { class: 'm-row__note' }, 'Can appeal now'),
+        ...appealsBody,
+        el('div', { class: 'm-row__note' }, 'Your appeals'),
+        ...mineNodes);
+    } catch (error) {
+      appealsCard.replaceChildren(
+        el('div', { class: 'm-kicker' }, 'Appeals against action'), failure(error, paintAppeals));
     }
   }
-  paintDensity();
 
-  const tabs = el('div', { class: 'm-list' });
-  function paintTabs() {
-    clear(tabs);
-    const current = readPrefs().tabs;
-    for (const id of TABS) {
-      const page = pageById(id);
-      if (!page) continue;
-      const active = current.indexOf(id) !== -1;
-      tabs.appendChild(el('button', {
-        class: 'm-row' + (active ? ' is-active' : ''), type: 'button',
-        'aria-pressed': String(active),
-        onClick: () => {
-          const next = active ? current.filter((entry) => entry !== id) : current.concat([id]);
-          rememberTabs(next);
-          paintTabs();
+  const paintReports = async () => {
+    try {
+      const rows = items(await Api.myReports());
+      reportsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Your reports'),
+        ...(rows.length ? rows.map((entry) => row({
+          title: entry.reason || 'A report',
+          sub: statusWord(entry.targetType || entry.target_type) + (entry.createdAt ? ' · ' + when(entry.createdAt) : ''),
+          side: el('span', { class: 'm-row__note' }, statusWord(entry.status)),
+        })) : [emptyState('flag', 'Nothing filed', 'Reports you send show up here.')]));
+    } catch (error) {
+      reportsCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Your reports'), failure(error, paintReports));
+    }
+  };
+
+  dataCard.appendChild(row({
+    title: 'Export your data', lead: el('span', { class: 'm-row__chevron' }, icon('download', { size: 16 })), chevron: true,
+    onClick: async () => {
+      try {
+        const answer = await Api.exportMyData();
+        const text = typeof answer === 'string' ? answer : JSON.stringify(answer, null, 2);
+        const blob = new Blob([text], { type: 'application/json' });
+        const link = el('a', {
+          href: URL.createObjectURL(blob), download: 'trycord-data.json',
+          'aria-label': 'Download the data export',
+        });
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        toast('The export is downloaded');
+      } catch (error) { failed(error); }
+    },
+  }));
+
+  await Promise.all([paintBlocks(), paintReports(), paintAppeals()]);
+}
+
+// -- notifications ------------------------------------------------------------
+
+async function notifications(host) {
+  const wellbeingCard = cardOf('Do not disturb', []);
+  const quietCard = cardOf('Quiet hours', []);
+  const mutedCard = cardOf('Muted channels', []);
+  host.append(wellbeingCard, quietCard, mutedCard);
+
+  try {
+    const wellbeing = await Api.wellbeing() || {};
+    const dnd = !!wellbeing.dndEnabled;
+    wellbeingCard.appendChild(row({
+      title: dnd ? 'On — nothing pings you' : 'Off — notifications come as they happen',
+      side: el('button', {
+        class: 'm-go' + (dnd ? ' m-go--quiet' : ''), type: 'button',
+        onClick: async () => {
+          try {
+            await Api.setWellbeing({ dndEnabled: !dnd });
+            toast(dnd ? 'Do not disturb is off' : 'Do not disturb is on');
+            host.replaceChildren();
+            await notifications(host);
+          } catch (error) { failed(error); }
         },
-      },
-        el('span', { class: 'm-row__lead' }, icon(page.nav && page.nav.icon ? page.nav.icon : 'circle-dot', { size: 18 })),
-        el('span', { class: 'm-row__body' },
-          el('span', { class: 'm-row__title' }, (page.nav && (page.nav.tabLabel || page.nav.short || page.nav.label)) || page.label)),
-        el('span', { class: 'm-row__actions' }, active ? icon('check', { size: 18 }) : null)));
-    }
-  }
-  paintTabs();
+      }, dnd ? 'Turn off' : 'Turn on'),
+    }));
 
-  host.append(group('Density', density));
-  host.append(group('Bottom bar', tabs));
-  return host;
+    const hours = [[0, 'Midnight'], [8, 'Morning'], [21, 'Evening']];
+    quietCard.appendChild(fact('State', wellbeing.quietHoursOn ? 'Holding' : 'Not set'));
+    quietCard.appendChild(row({
+      title: wellbeing.quietHoursOn
+        ? 'From ' + describeValue(wellbeing.quietStart) + ' to ' + describeValue(wellbeing.quietEnd) + ' minutes past midnight'
+        : 'Set a span in which nothing arrives',
+      side: el('button', {
+        class: 'm-go m-go--quiet', type: 'button',
+        onClick: () => formSheet({ title: 'Quiet hours', confirmLabel: 'Save' }, [
+          ['From', el('select', { class: 'm-input', 'aria-label': 'Quiet hours begin' },
+            hours.map(([value, label]) => el('option', { value: String(value) }, label + ' (' + value + ')')))],
+          ['Until', el('select', { class: 'm-input', 'aria-label': 'Quiet hours end' },
+            hours.map(([value, label]) => el('option', { value: String(value) }, label + ' (' + value + ')')))],
+        ], async () => {
+          const picks = document.querySelectorAll('.m-sheet select');
+          await Api.setWellbeing({
+            quietHoursOn: true,
+            quietStart: Number(picks[0].value || 0),
+            quietEnd: Number(picks[1].value || 0),
+          });
+          toast('The quiet hours are set');
+          host.replaceChildren();
+          await notifications(host);
+        }),
+      }, 'Set'),
+    }));
+    quietCard.appendChild(row({
+      title: 'Lift the quiet hours', chevron: true,
+      onClick: async () => {
+        try {
+          await Api.setWellbeing({ quietHoursOn: false });
+          toast('Nothing is held back');
+          host.replaceChildren();
+          await notifications(host);
+        } catch (error) { failed(error); }
+      },
+    }));
+  } catch (error) {
+    wellbeingCard.replaceChildren(failure(error, () => { host.replaceChildren(); return notifications(host); }));
+  }
+
+  try {
+    await refreshMutes();
+    const muted = Array.from(State.mutedChannels || []);
+    mutedCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Muted channels'),
+      ...(muted.length ? muted.map((channelId) => row({
+        title: 'A muted channel',
+        sub: channelId,
+        side: el('button', {
+          class: 'm-go m-go--quiet', type: 'button', 'aria-label': 'Unmute the channel',
+          onClick: async () => {
+            try {
+              await Api.unmuteChannel(channelId);
+              toast('Unmuted');
+              host.replaceChildren();
+              await notifications(host);
+            } catch (error) { failed(error); }
+          },
+        }, 'Unmute'),
+      })) : [emptyState('volume-off', 'Nothing muted', 'Muted channels stay quiet.')]));
+  } catch (error) {
+    mutedCard.replaceChildren(failure(error, () => { host.replaceChildren(); return notifications(host); }));
+  }
 }
 
-function appearanceBody() {
-  const host = el('div', { class: 'm-list' });
-  const choices = THEMES.filter((theme) => theme.id !== 'custom');
-  function paint() {
-    clear(host);
-    for (const theme of choices) {
-      const active = currentTheme() === theme.id;
-      host.appendChild(el('button', {
-        class: 'm-row' + (active ? ' is-active' : ''), type: 'button',
-        onClick: () => { setTheme(theme.id); paint(); },
-      },
-        el('span', { class: 'm-row__lead' }, icon(theme.scheme === 'light' ? 'sun' : theme.id === 'system' ? 'monitor' : 'moon', { size: 18 })),
-        el('span', { class: 'm-row__body' },
-          el('span', { class: 'm-row__title' }, theme.label),
-          el('span', { class: 'm-row__sub' }, theme.summary)),
-        el('span', { class: 'm-row__actions' }, active ? icon('check', { size: 18 }) : null)));
+// -- encryption ---------------------------------------------------------------
+
+async function encryption(host) {
+  const devicesCard = cardOf('Devices', []);
+  host.appendChild(cardOf('Where the keys are', [
+    el('p', { class: 'm-sheet__note' },
+      'Private keys never leave the browser that made them. The server holds the public keys and a copy sealed under your recovery key, so a lost device can be replaced but not read.'),
+  ]));
+  host.appendChild(devicesCard);
+
+  const paint = async () => {
+    devicesCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Devices'), hold());
+    try {
+      const answer = await request('GET', '/api/e2ee/devices');
+      const rows = items(answer.devices || answer);
+      devicesCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Devices'),
+        ...(rows.length ? rows.map((device) => row({
+          lead: el('span', { class: 'm-row__chevron' }, icon('lock', { size: 16 })),
+          title: device.label || 'A device',
+          sub: (device.createdAt ? 'registered ' + when(device.createdAt) : '') + (device.last_seen_at ? ' · seen ' + when(device.last_seen_at) : ''),
+          side: el('button', {
+            class: 'm-go m-go--quiet', type: 'button', 'aria-label': 'Revoke the device',
+            onClick: async () => {
+              if (!(await confirm({
+                title: 'Revoke this device?',
+                text: 'It loses its keys and can no longer read sealed messages.',
+                confirmLabel: 'Revoke', danger: true,
+              }))) return;
+              try {
+                await request('DELETE', '/api/e2ee/devices/' + encodeURIComponent(device.id));
+                toast('The device is revoked');
+                await paint();
+              } catch (error) { failed(error); }
+            },
+          }, 'Revoke'),
+        })) : [emptyState('lock', 'No devices', 'A device registers the first time it sends a sealed message.')]));
+    } catch (error) {
+      devicesCard.replaceChildren(el('div', { class: 'm-kicker' }, 'Devices'), failure(error, paint));
     }
+  };
+  await paint();
+}
+
+// -- appearance ---------------------------------------------------------------
+
+function currentTheme() {
+  try { return localStorage.getItem('trycord.theme') || 'trycord'; } catch { return 'trycord'; }
+}
+
+async function appearance(host) {
+  const themeCard = cardOf('The theme', []);
+  const motionCard = cardOf('Motion', []);
+  const glassCard = cardOf('Glass', []);
+  host.append(themeCard, glassCard, motionCard);
+
+  try {
+    const themes = items(await Api.themes());
+    const current = currentTheme();
+    themeCard.replaceChildren(el('div', { class: 'm-kicker' }, 'The theme'),
+      ...(themes.length ? themes.map((theme) => row({
+        title: theme.name || theme.id,
+        sub: theme.id === current ? 'In use' : (theme.description || ''),
+        side: theme.id === current ? el('span', { class: 'm-row__note' }, 'On') : el('button', {
+          class: 'm-go m-go--quiet', type: 'button',
+          onClick: () => {
+            try {
+              localStorage.setItem('trycord.theme', theme.id);
+              document.documentElement.setAttribute('data-theme', theme.id);
+              toast('The theme is on');
+              host.replaceChildren();
+              return appearance(host);
+            } catch { toast('This device will not keep the choice.', { type: 'danger' }); }
+          },
+        }, 'Use'),
+      })) : [emptyState('palette', 'No themes offered', 'The instance offers none, so the default stays.')]));
+  } catch (error) {
+    themeCard.replaceChildren(el('div', { class: 'm-kicker' }, 'The theme'), failure(error, () => { host.replaceChildren(); return appearance(host); }));
   }
-  paint();
-  return el('div', { class: 'm-stack' }, group('Theme', host), layoutBody(), themePackagesBody());
+
+  const glassBox = el('input', { class: 'm-input', type: 'checkbox', 'aria-label': 'Glass surfaces' });
+  glassBox.checked = !!readPrefs().glass;
+  glassBox.addEventListener('change', () => {
+    rememberGlass(glassBox.checked);
+    toast(glassBox.checked ? 'Glass on' : 'Glass off');
+  });
+  glassCard.appendChild(row({
+    title: 'Glass surfaces',
+    sub: 'Panels show the colour behind them.',
+    lead: glassBox,
+  }));
+
+  let motion = '';
+  try { motion = localStorage.getItem('trycord.motion') || ''; } catch { /* session-only */ }
+  const reduced = motion === 'reduced';
+  motionCard.appendChild(row({
+    title: reduced ? 'Reduced — transitions are cut' : 'Full — the interface moves',
+    side: el('button', {
+      class: 'm-go' + (reduced ? '' : ' m-go--quiet'), type: 'button',
+      onClick: () => {
+        try {
+          localStorage.setItem('trycord.motion', reduced ? '' : 'reduced');
+          document.documentElement.setAttribute('data-motion', reduced ? '' : 'reduced');
+          toast(reduced ? 'Motion is back' : 'Motion is reduced');
+          host.replaceChildren();
+          return appearance(host);
+        } catch { toast('This device will not keep the choice.', { type: 'danger' }); }
+      },
+    }, reduced ? 'Restore' : 'Reduce'),
+  }));
+
+  const prefs = readPrefs();
+  host.appendChild(cardOf('The phone\'s own choices', [
+    fact('Density', describeValue(prefs.density)),
+    row({
+      title: 'Reset the phone\'s stored choices', chevron: true,
+      onClick: async () => {
+        if (!(await confirm({ title: 'Reset the stored choices?', text: 'Tabs and density go back to what a new device would see.', confirmLabel: 'Reset' }))) return;
+        resetPrefs();
+        toast('Reset');
+      },
+    }),
+  ]));
 }
 
 // -- language -----------------------------------------------------------------
-//
-// The reader's own language, and the formatting that follows from it. The
-// strings themselves are English in the source: a pack may translate the
-// strings the build declares, and the ones it translates are used.
 
-function languageBody() {
-  const host = el('div', { class: 'm-stack' });
-  const list = el('div', { class: 'm-list' });
-  const sample = el('p', { class: 'm-lede' });
-
-  async function paint() {
-    clear(list);
-    list.appendChild(loading('Reading the languages'));
-    try {
-      const [locales, preference] = await Promise.all([
-        Api.localisationLocales(),
-        Api.localisationPreference(),
-      ]);
-      const available = Array.isArray(locales) ? locales : [];
-      const chosen = preference && preference.locale ? preference.locale : null;
-      clear(list);
-
-      const options = [{ locale: null, label: 'The instance default', sub: 'Follow whatever this instance answers in' }]
-        .concat(available.map((entry) => ({
-          locale: entry.locale,
-          label: entry.locale,
-          sub: (entry.scope === 'community' ? 'A community pack' : 'An instance pack')
-            + ' · version ' + (entry.version || '?'),
-        })));
-
-      for (const entry of options) {
-        const active = String(entry.locale) === String(chosen);
-        list.appendChild(el('button', {
-          class: 'm-row' + (active ? ' is-active' : ''), type: 'button',
-          'aria-pressed': String(active),
+async function language(host) {
+  const card = cardOf('The words', []);
+  host.appendChild(card);
+  try {
+    const [locales, preference] = await Promise.all([
+      Api.localisationLocales(),
+      Api.localisationPreference(),
+    ]);
+    const rows = items(locales.locales || locales);
+    const current = preference && (preference.locale || preference.language);
+    card.replaceChildren(el('div', { class: 'm-kicker' }, 'The words'),
+      ...(rows.length ? rows.map((locale) => row({
+        title: (locale.label || locale.name || locale.locale || locale.code || 'A language')
+          + (locale.nativeName && locale.nativeName !== (locale.label || locale.name) ? ' · ' + locale.nativeName : ''),
+        sub: locale.code === current ? 'In use' : (locale.code || ''),
+        side: locale.code === current ? el('span', { class: 'm-row__note' }, 'On') : el('button', {
+          class: 'm-go m-go--quiet', type: 'button',
           onClick: async () => {
             try {
-              await locale.setPreference(entry.locale);
-              toast(entry.locale ? 'The language is changed.' : 'The instance default is followed again.', { type: 'success' });
-              await paint();
-            } catch (error) { toast(error.message, { type: 'danger' }); }
+              await Api.setLocalisationPreference({ locale: locale.code });
+              toast('The words are set');
+              host.replaceChildren();
+              await language(host);
+            } catch (error) { failed(error); }
           },
-        },
-        el('span', { class: 'm-row__lead' }, icon('globe', { size: 18 })),
-        el('span', { class: 'm-row__body' },
-          el('span', { class: 'm-row__title' }, entry.label),
-          el('span', { class: 'm-row__sub' }, entry.sub)),
-        el('span', { class: 'm-row__actions' }, active ? icon('check', { size: 18 }) : null)));
-      }
-
-      sample.textContent = 'A date is written here as '
-        + locale.formatDate(new Date(), { year: 'numeric', month: 'long', day: 'numeric' })
-        + ', and a number as ' + locale.formatNumber(1234.5) + '.';
-    } catch (error) {
-      clear(list);
-      list.appendChild(failure(error, paint));
-    }
+        }, 'Use'),
+      })) : [emptyState('globe', 'One language', 'This instance serves its own words only.')]));
+  } catch (error) {
+    card.replaceChildren(failure(error, () => { host.replaceChildren(); return language(host); }));
   }
-
-  host.append(
-    group('Choose a language', list),
-    group('How it is written', sample));
-
-  paint();
-  return host;
 }
 
-// -- theme packages -------------------------------------------------------------
-//
-// The theme packages this instance runs. A package is values with a schema
-// version, not code: one that declares a version this build does not know is
-// refused, and one that carries anything but colours is refused too. A theme
-// that breaks the shell is refused here, before it is sent.
+// -- backend / updates --------------------------------------------------------
 
-function themePackagesBody() {
-  const host = el('div', { class: 'm-stack' });
-  const list = el('div', { class: 'm-list' });
-
-  function preview(pkg) {
-    const current = theme.loadPalette() || theme.DEFAULT_CUSTOM_TOKENS;
-    const previewed = theme.previewThemePackage(pkg, current);
-    if (!previewed.ok) {
-      return el('div', { class: 'm-stack' },
-        notice({ tone: 'danger', title: 'This package was refused', text: previewed.problems.join('; ') }));
+async function backend(host) {
+  host.appendChild(hold());
+  try {
+    const [instance, status] = await Promise.all([
+      Api.instance(),
+      Api.instanceSettingsStatus().catch(() => null),
+    ]);
+    clear(host);
+    host.appendChild(cardOf('The instance', [
+      fact('Name', instance.name),
+      fact('Version', instance.version),
+      fact('Address', instance.instanceId || ''),
+      fact('Description', instance.description || '—'),
+      instance.supportUrl ? fact('Support', instance.supportUrl) : null,
+    ]));
+    if (status) {
+      host.appendChild(cardOf('What is forced by the deployment', [
+        fact('Environment authority', status.envAuthority ? 'Some values are set by the deployment' : 'Everything is saved here'),
+      ]));
     }
-    if (!previewed.changes.length) {
-      return el('p', { class: 'm-lede' },
-        'This package sets the colours that are already in force. Applying it changes nothing here.');
-    }
-    return el('div', { class: 'm-stack' },
-      el('p', { class: 'm-lede' },
-        previewed.theme.name + ' ' + previewed.theme.version + ' would change '
-        + previewed.changes.length + ' colour' + (previewed.changes.length === 1 ? '' : 's') + ':'),
-      el('div', { class: 'm-list' }, previewed.changes.map((change) => el('div', { class: 'm-row' },
-        el('span', { class: 'm-row__body' },
-          el('span', { class: 'm-row__title' }, change.label),
-          el('span', { class: 'm-row__sub' }, change.from + ' → ' + change.to))))));
+    host.appendChild(row({
+      title: 'Open the public site', lead: el('span', { class: 'm-row__chevron' }, icon('external', { size: 16 })), chevron: true,
+      onClick: () => { window.open(location.origin, '_blank', 'noopener,noreferrer'); },
+    }));
+  } catch (error) {
+    clear(host);
+    host.appendChild(failure(error, () => { host.replaceChildren(); return backend(host); }));
   }
-
-  function openImport() {
-    const text = el('textarea', {
-      class: 'm-input m-input--area', rows: '6', spellcheck: 'false',
-      'aria-label': 'The theme package',
-      placeholder: '{ "schemaVersion": 1, "name": "Ember", "version": "1.0.0", "tokens": { "accent": "#FF4D24" } }',
-    });
-    const file = el('input', { type: 'file', accept: 'application/json,.json', class: 'visually-hidden', 'aria-label': 'Choose a theme package file' });
-    const previewed = el('div', { class: 'm-stack' });
-
-    const layer = sheet({
-      title: 'Import a theme package',
-      body: el('div', { class: 'm-stack' },
-        el('p', { class: 'm-lede' },
-          'A package is values, not code. A package that carries anything else is refused.'),
-        text,
-        file,
-        el('button', {
-          class: 'm-btn m-btn--sm m-btn--ghost', type: 'button',
-          onClick: () => file.click(),
-        }, 'Choose a file'),
-        previewed),
-      footer: el('div', { class: 'm-actions' },
-        primaryButton('Apply it', async () => {
-          let pkg = null;
-          try {
-            pkg = JSON.parse(text.value);
-          } catch (error) {
-            toast('That is not a package this build can read.', { type: 'danger' });
-            return;
-          }
-          const checked = theme.validateThemePackage(pkg);
-          if (checked.problems.length) {
-            toast('This package was refused: ' + checked.problems.join('; '), { type: 'danger' });
-            return;
-          }
-          const previous = theme.loadPalette();
-          const applied = theme.applyThemePackage(checked.theme.tokens);
-          if (!applied.ok) {
-            theme.applyCustomPalette(previous || theme.DEFAULT_CUSTOM_TOKENS);
-            theme.applyTheme();
-            toast('Refused: ' + (applied.problems || []).join('; '), { type: 'danger' });
-            return;
-          }
-          try {
-            await Api.importTheme({ theme: pkg });
-            layer.close();
-            toast('The theme is in force.', { type: 'success' });
-            await paint();
-          } catch (error) {
-            theme.applyCustomPalette(previous || theme.DEFAULT_CUSTOM_TOKENS);
-            theme.applyTheme();
-            toast(error.message, { type: 'danger' });
-          }
-        }, { block: true })),
-    });
-
-    file.addEventListener('change', () => {
-      const chosen = file.files && file.files[0];
-      if (!chosen) return;
-      const reader = new FileReader();
-      reader.addEventListener('load', () => {
-        text.value = String(reader.result || '');
-        try {
-          clear(previewed);
-          previewed.appendChild(preview(JSON.parse(text.value)));
-        } catch { /* the file is not a package this build can read */ }
-      });
-      reader.readAsText(chosen);
-    });
-  }
-
-  async function rollback() {
-    try {
-      const back = await Api.rollbackTheme();
-      const tokens = back && back.tokens;
-      if (tokens && Object.keys(tokens).length) {
-        const applied = theme.applyThemePackage(tokens);
-        if (!applied.ok) {
-          theme.applyCustomPalette(theme.DEFAULT_CUSTOM_TOKENS);
-          theme.applyTheme();
-        }
-      } else {
-        theme.clearCustomInline();
-        theme.applyTheme();
-      }
-      toast('The previous theme is in force again.', { type: 'success' });
-      await paint();
-    } catch (error) { toast(error.message, { type: 'danger' }); }
-  }
-
-  async function paint() {
-    clear(list);
-    list.appendChild(loading('Reading the themes'));
-    try {
-      const answer = await Api.themes();
-      const schema = (answer && answer.schema) || {};
-      const active = answer && answer.active;
-      const themes = Array.isArray(answer && answer.themes) ? answer.themes : [];
-      clear(list);
-
-      list.appendChild(el('div', { class: 'm-row' },
-        el('span', { class: 'm-row__body' },
-          el('span', { class: 'm-row__title' }, active ? active.name : 'The built-in ember'),
-          el('span', { class: 'm-row__sub' },
-            'version ' + (active ? active.version : '—') + ' · schema '
-            + ((schema.knownSchemaVersions || []).join(', ') || '—')))));
-
-      for (const entry of themes) {
-        list.appendChild(el('div', { class: 'm-row' },
-          el('span', { class: 'm-row__body' },
-            el('span', { class: 'm-row__title truncate' }, entry.name),
-            el('span', { class: 'm-row__sub truncate' },
-              'version ' + (entry.version || '?') + ' · schema ' + (entry.schemaVersion || '?')))));
-      }
-
-      host.replaceChildren(
-        group('This instance', el('div', { class: 'm-stack' },
-          list,
-          el('div', { class: 'm-actions' },
-            primaryButton('Import a package', openImport),
-            ghostButton('Roll back', rollback)))),
-        group('Installed packages', el('p', { class: 'm-lede' },
-          themes.length ? themes.length + ' package' + (themes.length === 1 ? '' : 's') + ' installed.'
-            : 'No theme packages installed yet.')));
-    } catch (error) {
-      clear(list);
-      list.appendChild(failure(error, paint));
-    }
-  }
-
-  host.append(group('Theme packages', list));
-  paint();
-  return host;
 }
 
-// -- connection --------------------------------------------------------------
-
-function backendBody() {
-  const url = el('input', { class: 'm-input', type: 'url', value: TrycordConfig.backendUrl(), 'aria-label': 'Server address' });
-  const error = el('p', { class: 'm-lede' });
-  const save = el('button', { class: 'm-btn m-btn--block m-btn--primary', type: 'button' }, 'Use this server');
-  save.addEventListener('click', () => {
-    error.textContent = '';
-    const value = url.value.trim().replace(/\/+$/, '');
-    if (!/^https?:\/\//.test(value)) { error.textContent = 'An address starts with http:// or https://.'; return; }
-    TrycordConfig.setApiUrl(value);
-    window.location.reload();
-  });
-  return el('div', { class: 'm-stack' },
-    group('Server', el('div', { class: 'm-stack' },
-      field('Address', url, 'The base address of the Trycord server you use.'),
-      error, save)));
+async function updates(host) {
+  host.appendChild(hold());
+  try {
+    const instance = await Api.instance();
+    clear(host);
+    host.appendChild(cardOf('The build', [
+      fact('Version', instance.version),
+      fact('Instance', instance.name),
+    ]));
+    host.appendChild(el('p', { class: 'm-sheet__note' },
+      'Trycord is self-hosted: updates are carried by whoever runs this instance, not by an app store. This page says what is running, so a question to the operators can name it.'));
+  } catch (error) {
+    clear(host);
+    host.appendChild(failure(error, () => { host.replaceChildren(); return updates(host); }));
+  }
 }
 
-// -- this instance -----------------------------------------------------------
-
-function updatesBody() {
-  const info = State.instance || {};
-  return el('div', { class: 'm-stack' },
-    group('This instance', el('div', { class: 'm-list' },
-      el('div', { class: 'm-row' }, el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__title' }, 'Name')), el('span', { class: 'm-row__actions' }, info.name || 'Trycord')),
-      el('div', { class: 'm-row' }, el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__title' }, 'Version')), el('span', { class: 'm-row__actions' }, info.version || 'unknown')),
-      el('a', { class: 'm-row', href: publicPath('/support') },
-        el('span', { class: 'm-row__body' }, el('span', { class: 'm-row__title' }, 'Support'), el('span', { class: 'm-row__sub' }, 'Reach the people who run this server.')),
-        el('span', { class: 'm-row__chevron' }, icon('chevron-right', { size: 18 }))))));
-}
+const SECTIONS = {
+  'settings': index,
+  'settings.security': security,
+  'settings.privacy': privacy,
+  'settings.notifications': notifications,
+  'settings.encryption': encryption,
+  'settings.appearance': appearance,
+  'settings.language': language,
+  'settings.backend': backend,
+  'settings.updates': updates,
+};
 
 export function renderSettings(ctx) {
-  const page = ctx.page || {};
-  const strip = el('div', { class: 'm-seg m-seg--scroll', role: 'tablist', 'aria-label': 'Settings' });
-  for (const group of scopeNav('account')) {
-    for (const item of group.items) {
-      strip.appendChild(el('a', {
-        class: 'm-seg__item' + (item.id === page.id ? ' is-active' : ''),
-        role: 'tab', href: item.route ? path(item.route) : path('/settings'),
-        'aria-selected': item.id === page.id ? 'true' : 'false',
-      }, item.label));
-    }
-  }
-
-  const host = el('div', { class: 'm-stack' });
-  const node = screen(
-    el('div', { class: 'm-hero m-hero--quiet' },
-      el('h1', { class: 'm-hero__title' }, page.label || 'Settings'),
-      el('div', { class: 'm-hero__sub' }, page.blurb || 'Your account on this instance.')),
-    strip, host);
-
-  const bodies = {
-    settings: profileBody,
-    'settings.security': securityBody,
-    'settings.privacy': privacyBody,
-    'settings.notifications': notificationsBody,
-    'settings.encryption': encryptionBody,
-    'settings.appearance': appearanceBody,
-    'settings.language': languageBody,
-    'settings.backend': backendBody,
-    'settings.updates': updatesBody,
-  };
-
-  return {
-    node,
-    head: { lead: 'back', title: 'Settings' },
-    onMount() {
-      const build = bodies[page.id] || profileBody;
-      try {
-        host.replaceChildren(build());
-      } catch (error) {
-        host.replaceChildren(failure(error, () => host.replaceChildren(build())));
-      }
-    },
-  };
+  return consoleScreen(ctx.page.id, SECTIONS, ctx);
 }
-
-export default { renderSettings };

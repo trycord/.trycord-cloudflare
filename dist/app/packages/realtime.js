@@ -8,7 +8,7 @@
 
 import Api from './api.js';
 import { TrycordConfig } from './config.js';
-import { State, on as onState } from './store.js';
+import { State, on as onState, setPresence as storePresence } from './store.js';
 
 export const EVENTS = {
   MESSAGE: 'message',
@@ -16,6 +16,7 @@ export const EVENTS = {
   MESSAGE_DELETED: 'message_deleted',
   MESSAGE_EMBEDS: 'message_embeds',
   MESSAGE_REACTION: 'message_reaction',
+  TYPING: 'typing',
   MESSAGE_PINNED: 'message_pinned',
   MESSAGE_UNPINNED: 'message_unpinned',
 
@@ -23,8 +24,13 @@ export const EVENTS = {
   DM_MESSAGE_UPDATED: 'dm:message_updated',
   DM_MESSAGE_DELETED: 'dm:message_deleted',
   DM_MESSAGE_EMBEDS: 'dm:message_embeds',
+  DM_MESSAGE_REACTION: 'dm:message_reaction',
   DM_READ: 'dm:read',
   DM_TYPING: 'dm:typing',
+  DM_CONVERSATION_UPDATED: 'dm:conversation_updated',
+  DM_PINNED: 'dm:pinned',
+  DM_UNPINNED: 'dm:unpinned',
+  DM_INVITE: 'dm:invite',
 
   PRESENCE: 'presence',
   NOTIFICATION: 'notification',
@@ -39,6 +45,24 @@ export const SESSION_EVENTS = {
   FRIEND: 'friend',
   TWOFACTOR: 'twofactor',
   SESSION_REVOKED: 'session-revoked',
+};
+
+// The encryption events the server sends to one account. They are not
+// channel-scoped: a key belongs to a conversation, and a device belongs to
+// the account, so they arrive without a server or channel join.
+export const E2EE_EVENTS = {
+  DEVICE: 'e2ee:device',
+  KEY_CHANGE: 'e2ee:key-change',
+  SAFETY_NUMBER: 'e2ee:safety-number',
+};
+
+// What arrived from an instance this account follows, or what happened to a
+// message it wrote into one. The payload says which instance and community it
+// belongs to, so a relayed message is never shown as if it were written here.
+export const CONTINUUM_EVENTS = {
+  RELAY_MESSAGE: 'continuum:relay-message',
+  RELAY_REACTION: 'continuum:relay-reaction',
+  RELAY_OUTGOING: 'continuum:relay-outgoing',
 };
 
 const listeners = new Map();
@@ -65,7 +89,11 @@ let socket = null;
 let reconnectTimer = null;
 let reconnectDelay = 1000;
 let stopped = true;
-let joinedServer = null;
+// Every community this client has on screen lives in its own server room, so
+// a change to any of them - a new channel, a role, a member - arrives as it
+// happens. One room per socket made the rail go stale behind the page that
+// was open.
+let joinedServers = new Set();
 let joinedChannel = null;
 let joinedDm = null;
 let typingTimer = 0;
@@ -119,7 +147,7 @@ async function open() {
   socket.addEventListener('open', () => {
     reconnectDelay = 1000;
     setStatus('online');
-    if (joinedServer) sendRaw({ type: 'join-server', serverId: joinedServer });
+    for (const id of joinedServers) sendRaw({ type: 'join-server', serverId: id });
     if (joinedChannel) sendRaw({ type: 'join', channelId: joinedChannel });
     if (joinedDm) sendRaw({ type: 'dm:join', conversationId: joinedDm });
     emit('open', {});
@@ -131,7 +159,11 @@ async function open() {
     if (!message || !message.type) return;
     emit(message.type, message);
     if (message.type === EVENTS.PRESENCE && message.userId) {
-      State.presence.set(String(message.userId), message.presence || 'offline');
+      // Store first: every page that draws a dot listens to the store, and the
+      // old path wrote the map directly so those pages never repainted. The
+      // chrome event stays for the shell and for any listener that wants the
+      // raw frame.
+      storePresence(String(message.userId), message.presence || 'offline');
       emit('presence-changed', message);
     }
   });
@@ -160,7 +192,7 @@ export function connect() {
 export function disconnect() {
   stopped = true;
   clearTimeout(reconnectTimer);
-  joinedServer = null;
+  joinedServers = new Set();
   joinedChannel = null;
   joinedDm = null;
   if (socket) {
@@ -171,13 +203,26 @@ export function disconnect() {
 }
 
 export function joinServer(serverId) {
-  joinedServer = serverId || null;
-  if (joinedServer) sendRaw({ type: 'join-server', serverId: joinedServer });
+  const id = serverId === undefined || serverId === null ? null : String(serverId);
+  if (!id) return;
+  // Joining a room twice is one frame the first time: every refresh of the
+  // community list lands here, and the socket needs the room once.
+  if (joinedServers.has(id)) return;
+  joinedServers.add(id);
+  sendRaw({ type: 'join-server', serverId: id });
 }
 
-export function leaveServer() {
-  joinedServer = null;
-  sendRaw({ type: 'leave-server' });
+export function leaveServer(serverId) {
+  // No argument: leave every room (signing out of one community's screen is
+  // the caller's business; leaving the app is sign-out's).
+  if (serverId === undefined || serverId === null) {
+    for (const id of joinedServers) sendRaw({ type: 'leave-server', serverId: id });
+    joinedServers = new Set();
+    return;
+  }
+  const id = String(serverId);
+  if (!joinedServers.delete(id)) return;
+  sendRaw({ type: 'leave-server', serverId: id });
 }
 
 export function joinChannel(channelId) {
@@ -211,14 +256,23 @@ export function typing(conversationId) {
   sendRaw({ type: 'dm:typing', conversationId });
 }
 
+// The same throttle for a channel: the gateway relays it to the channel room
+// and never stores it.
+export function channelTyping(channelId) {
+  const now = Date.now();
+  if (now - typingTimer < 3000) return;
+  typingTimer = now;
+  sendRaw({ type: 'typing', channelId });
+}
+
 export function inspect() {
-  return { status, socket: !!socket, server: joinedServer, channel: joinedChannel, dm: joinedDm };
+  return { status, socket: !!socket, servers: [...joinedServers], channel: joinedChannel, dm: joinedDm };
 }
 
 const TrycordRealtime = {
-  EVENTS, SESSION_EVENTS, on, connect, disconnect,
+  EVENTS, SESSION_EVENTS, E2EE_EVENTS, CONTINUUM_EVENTS, on, connect, disconnect,
   joinServer, leaveServer, joinChannel, leaveChannel, joinDm, leaveDm,
-  typing, statusOf, isOpen, inspect, emit,
+  typing, channelTyping, statusOf, isOpen, inspect, emit,
 };
 
 export default TrycordRealtime;

@@ -9,7 +9,7 @@ import { nameOf } from '../../packages/store.js';
 import { navigate } from '../../packages/nav.js';
 import { avatar, switchControl, setSwitch, fieldRow } from '../ui/primitives.js';
 import { head, card, row, blank, fault, fold } from '../ui/page.js';
-import { errorToast, toast } from '../ui/overlays.js';
+import { errorToast, toast, confirmDialog } from '../ui/overlays.js';
 
 export function privacyView() {
   const blocksList = el('div', { class: 'rowlist' });
@@ -97,6 +97,91 @@ export function privacyView() {
     }
   };
 
+  const appealsBody = el('div', { class: 'fold' });
+  const actionWord = (value) => String(value || 'A moderation action').toLowerCase().replace(/_/g, ' ');
+
+  const submitAppeal = async (actionId, title) => {
+    // Reason + evidence are optional; send what you have, or nothing. 
+    const note = el('textarea', {
+      class: 'textarea', rows: '3', maxlength: '4000',
+      'aria-label': 'Why you think this is wrong (optional)',
+      placeholder: 'Optional: what you want a reviewer to see',
+    });
+    const imageRef = el('input', {
+      class: 'input', type: 'text', maxlength: '64',
+      'aria-label': 'Image or attachment id (optional)',
+      placeholder: 'Optional image or attachment id',
+    });
+    const yes = await confirmDialog({
+      title,
+      body: fold([
+        el('p', { class: 'form-note' }, 'A reviewer checks the original evidence + your words. What happens stays active until a decision is made.'),
+        el('label', { class: 'field' }, el('span', { class: 'field-label' }, 'Your reason (optional)'), note),
+        el('label', { class: 'field' }, el('span', { class: 'field-label' }, 'Image / evidence id (optional)'), imageRef),
+      ]),
+      confirmLabel: 'Submit appeal',
+    });
+    if (!yes) return;
+    const reason = String(note.value || '').trim();
+    const reference = String(imageRef.value || '').trim();
+    try {
+      await Api.appeals({
+        actionId, reason,
+        ...(reference ? { kind: 'ATTACHMENT', referenceId: reference } : {}),
+      });
+      toast('Appeal sent');
+      await paintAppeals();
+    } catch (e) { errorToast(e); }
+  };
+
+  const paintAppeals = async () => {
+    const list = el('div', { class: 'rowlist' });
+    appealsBody.replaceChildren(el('p', { class: 'holdline' }, 'Reading appeals…'));
+    try {
+      const [eligibleRaw, mineRaw] = await Promise.all([
+        Api.eligibleAppeals(),
+        Api.myAppeals(),
+      ]);
+      const eligible = Array.isArray(eligibleRaw) ? eligibleRaw : (eligibleRaw && eligibleRaw.items) || [];
+      const mine = Array.isArray(mineRaw) ? mineRaw : (mineRaw && mineRaw.items) || [];
+
+      const eligibleNodes = eligible.length ? eligible.map((item) => {
+        const already = item.appeal && (item.appeal.status === 'OPEN' || item.appeal.status === 'UNDER_REVIEW' || item.appeal.status === 'APPROVED');
+        return row({
+          lead: el('span', { class: 'role-dot' }, icon('flag', { size: 15 })),
+          title: actionWord(item.actionType) + (item.reason ? ' · ' + item.reason : ''),
+          sub: (item.serverName ? item.serverName + ' · ' : '')
+            + (item.createdAt ? new Date(item.createdAt).toLocaleString() : '')
+            + (item.appeal ? ' · appeal ' + String(item.appeal.status).toLowerCase() : ''),
+          side: already ? el('span', { class: 'chip chip--quiet' }, item.appeal.status === 'APPROVED' ? 'Upheld' : 'Sent')
+            : el('button', {
+              class: 'btn btn--default btn--sm', type: 'button',
+              onClick: () => submitAppeal(item.actionId, 'Appeal: ' + actionWord(item.actionType)),
+            }, 'Appeal'),
+        });
+      }) : [blank({ glyph: 'flag', title: 'Nothing you can appeal', text: 'Appeals open on an active action against you.' })];
+
+      const mineNodes = mine.length ? mine.map((a) => row({
+        lead: el('span', { class: 'role-dot' }, icon('clock', { size: 15 })),
+        title: 'Appeal: ' + actionWord(a.actionType || a.targetType),
+        sub: String(a.status || '').toLowerCase().replace(/_/g, ' ')
+          + (a.createdAt ? ' · ' + new Date(a.createdAt).toLocaleString() : '')
+          + (a.reason ? ' · ' + a.reason : ''),
+        side: el('span', { class: 'chip chip--quiet' }, a.status === 'APPROVED' ? 'Upheld' : a.status === 'DENIED' ? 'Denied' : String(a.status || '').toLowerCase()),
+      })) : [el('p', { class: 'form-note' }, 'No appeals sent yet.')];
+
+      list.replaceChildren(
+        el('p', { class: 'form-note' }, 'Can appeal now'),
+        ...eligibleNodes,
+        el('p', { class: 'form-note' }, 'Your appeals'),
+        ...mineNodes,
+      );
+      appealsBody.replaceChildren(list);
+    } catch (e) {
+      appealsBody.replaceChildren(fold([fault(e, paintAppeals)]));
+    }
+  };
+
   const paintReports = async () => {
     try {
       const reps = await Api.myReports();
@@ -132,6 +217,7 @@ export function privacyView() {
       }),
       card({ label: 'Blocked', glyph: 'ban', body: blocksList, flush: true }),
       card({ label: 'Your reports', glyph: 'flag', body: reportsList, flush: true }),
+      card({ label: 'Appeals', glyph: 'flag', body: appealsBody, flush: true }),
       card({
         label: 'Your data', glyph: 'download',
         body: fold([
@@ -173,6 +259,7 @@ export function privacyView() {
       }
       await paintBlocks();
       await paintReports();
+      await paintAppeals();
     },
     cleanup() {},
   };

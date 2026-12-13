@@ -14,7 +14,7 @@
 #
 # Usage:
 #   ./deploy.sh                     build from the pinned ref and publish
-#   TRYCORD_REF=release/3.0.0 ./deploy.sh
+#   TRYCORD_REF=<commit> ./deploy.sh
 #   ./deploy.sh --no-deploy         build and verify only
 #
 set -euo pipefail
@@ -29,10 +29,7 @@ for arg in "$@"; do
   esac
 done
 
-REF="${TRYCORD_REF:-release/3.0.0}"
-export TRYCORD_REF="$REF"
-
-echo "==> building from $REF"
+echo "==> building from ${TRYCORD_REF:-the pinned product commit}"
 node build.js
 
 # The tree the build produced is proved before anything is published.

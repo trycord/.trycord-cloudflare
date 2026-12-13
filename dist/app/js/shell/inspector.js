@@ -13,7 +13,7 @@ import { el, clear } from '../../packages/dom.js';
 import { icon } from '../../packages/icons.js';
 import {
   readPrefs, rememberInspectorTab, rememberInspectorOpen, rememberInspectorWidth,
-  regionEnabled, INSPECTOR_MIN, INSPECTOR_MAX,
+  regionEnabled, applyLayoutWidths, INSPECTOR_MIN, INSPECTOR_MAX,
 } from '../prefs.js';
 import { attachColumnResize } from './frame.js';
 
@@ -56,6 +56,7 @@ export function createInspector(refs) {
     const shown = open && allowed;
     refs.root.dataset.context = shown ? 'open' : 'closed';
     refs.inspector.hidden = !shown;
+    applyLayoutWidths(refs.root);
     // Whatever control on the stage opens this panel reports its state too, so
     // the disclosure is never a lie after the panel was closed from inside.
     for (const toggle of document.querySelectorAll('.context-toggle')) {

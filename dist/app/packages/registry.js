@@ -23,18 +23,18 @@ export const PAGES = [
   // them the phone tab bar as well.
   p('home', '/home', {
     sidebar: 'home',
-    nav: { label: 'Home', short: 'Home', icon: 'home', global: true, mobile: true, tabOrder: 1 },
+    nav: { label: 'Home', short: 'Home', icon: 'home', global: true },
   }),
   p('dms', '/dms', {
     sidebar: 'dms',
-    nav: { label: 'Direct messages', short: 'Messages', icon: 'message', global: true, mobile: true, tabLabel: 'DMs', tabOrder: 2 },
+    nav: { label: 'Chats', short: 'Chats', icon: 'message', global: true, mobile: true, tabLabel: 'Chats', tabOrder: 1 },
   }),
   // /dms/:id is the same place as /dms with a conversation open. Highlighting is
   // by prefix, so it needs no parent field.
   p('dms.conversation', '/dms/:id', { sidebar: 'dms', nav: null }),
   p('notifications', '/notifications', {
     sidebar: 'notifications',
-    nav: { label: 'Notifications', short: 'Alerts', icon: 'bell', global: true, mobile: true, tabOrder: 4 },
+    nav: { label: 'Notifications', short: 'Alerts', icon: 'bell', global: true },
   }),
   p('discover', '/discover', {
     access: 'public',
@@ -43,14 +43,35 @@ export const PAGES = [
   }),
   p('friends', '/friends', {
     sidebar: 'friends',
-    nav: { label: 'Friends', short: 'Friends', icon: 'users', global: true, mobile: true, tabOrder: 3 },
+    nav: { label: 'Friends', short: 'Friends', icon: 'users', global: true },
   }),
   // The directory: every community and channel. It lists them itself, so it takes
   // no sidebar.
   p('menu', '/menu', {
     layout: 'plain',
     sidebar: 'home',
-    nav: { label: 'Menu', short: 'Menu', icon: 'menu', mobile: true, tabOrder: 5 },
+    nav: { label: 'Menu', short: 'Menu', icon: 'menu' },
+  }),
+
+  // The communities the reader belongs to, as a destination of the phone's
+  // bottom bar. The wide phone draws the same list as a rail beside the
+  // conversation; the narrow one needs it as a screen of its own, because
+  // communities are the centre of the product and a finder that hides them
+  // hid the centre too.
+  p('communities', '/communities', {
+    layout: 'plain',
+    sidebar: 'home',
+    nav: { label: 'Communities', short: 'Communities', icon: 'globe', mobile: true, tabOrder: 2 },
+  }),
+
+  // The reader's own hub: profile, friends, alerts and settings behind one
+  // door. The phone's bar carries three places - the conversations, the
+  // communities, and the reader - and everything that belongs to the reader
+  // lives behind the third.
+  p('you', '/you', {
+    layout: 'plain',
+    sidebar: 'home',
+    nav: { label: 'You', short: 'You', icon: 'settings', mobile: true, tabOrder: 3 },
   }),
 
   // ---- what the reader keeps, and what happened to the instance.
@@ -91,6 +112,25 @@ export const PAGES = [
     layout: 'plain', sidebar: 'profile', hidden: true,
   }),
   p('developer.documentation', '/developer/documentation', {
+    layout: 'plain', sidebar: 'profile', hidden: true,
+  }),
+  p('applications', '/applications', {
+    layout: 'plain', sidebar: 'profile',
+    label: 'Developer Portal', icon: 'code',
+    blurb: 'Manage applications, keys and bots in Trycord',
+    access: 'session',
+    hidden: true,
+  }),
+  p('applications.keys', '/applications/keys', {
+    layout: 'plain', sidebar: 'profile', hidden: true,
+  }),
+  p('applications.applications', '/applications/applications', {
+    layout: 'plain', sidebar: 'profile', hidden: true,
+  }),
+  p('applications.dashboard', '/applications/dashboard', {
+    layout: 'plain', sidebar: 'profile', hidden: true,
+  }),
+  p('applications.documentation', '/applications/documentation', {
     layout: 'plain', sidebar: 'profile', hidden: true,
   }),
   p('federation', '/federation', {
@@ -168,6 +208,12 @@ export const PAGES = [
     layout: 'channel', sidebar: 'community', hidden: true,
   }),
   p('community.workspace.poll', '/server/:id/workspace/poll/:poll', {
+    layout: 'channel', sidebar: 'community', hidden: true,
+  }),
+  p('community.workspace.files', '/server/:id/workspace/files', {
+    layout: 'channel', sidebar: 'community', hidden: true,
+  }),
+  p('community.workspace.file', '/server/:id/workspace/file/:file', {
     layout: 'channel', sidebar: 'community', hidden: true,
   }),
 
@@ -318,12 +364,14 @@ export const PAGES = [
   ...[
     ['overview', 'Overview', 'home', 'Community profile and public details'],
     ['appearance', 'Appearance', 'image', 'Banner, accent and layout'],
+    ['emojis', 'Emojis', 'smile', 'The pictures the community gives a name to'],
     ['channels', 'Channels', 'hash', 'Create and reorder channels'],
     ['categories', 'Categories', 'layers', 'Group channels together'],
     ['members', 'Members', 'users', 'Everyone here, and what they can do'],
     ['roles', 'Roles', 'shield', 'What each role may manage'],
     ['invites', 'Invites', 'mail', 'Codes and their uses'],
     ['moderation', 'Moderation', 'flag', 'Reports and enforcement'],
+    ['memory', 'Memory', 'book', 'Facts the community keeps'],
     ['rules', 'Rules', 'shield', 'Slow mode and the words that may not be used'],
     ['voice', 'Voice and video', 'mic', 'The voice channels of this community'],
     ['ownership', 'Ownership', 'crown', 'Transfer or take over'],
@@ -355,7 +403,7 @@ export const PAGES = [
 ];
 
 function groupForCommunitySetting(id) {
-  if (id === 'overview' || id === 'appearance') return 'This community';
+  if (id === 'overview' || id === 'appearance' || id === 'memory') return 'This community';
   if (id === 'channels' || id === 'categories') return 'Structure';
   if (id === 'members' || id === 'roles' || id === 'invites') return 'Access';
   if (id === 'moderation' || id === 'rules' || id === 'ownership') return 'Safety';

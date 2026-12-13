@@ -25,7 +25,7 @@ import { fileURLToPath } from 'url';
 //
 // It used to be a fixed path on one machine, so the check could only run
 // there - and the build failed everywhere else with a missing directory.
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = process.env.CF_STAGE || path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
 const PORT = 9988;
 const MIME = {
@@ -84,56 +84,9 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(PORT, r));
 
 // env.ASSETS.fetch, backed by the simulation above.
-// The instance the worker proxies the application to, for the check.
-//
-// The application is served by the instance, not by this deployment, so the
-// check runs a second server that plays the instance: it answers /app/ with
-// the application's own document and its own assets, so the worker has
-// something to proxy to.
-const INSTANCE_PORT = 9989;
-const instanceServer = http.createServer((req, res) => {
-  const p = decodeURIComponent(req.url.split('?')[0]);
-  // The instance serves the application at its own mount. The check needs it
-  // to behave like the real thing - the same files, the same directory
-  // semantics - so the tree it serves is the one this deployment built, and
-  // one file is marked so the check can tell where the answer came from.
-  const instancePath = p.startsWith('/app') ? p : '/app' + p;
-  const hit = fileAt(instancePath);
-  if (hit) {
-    if (instancePath.endsWith('/index.html')) {
-      res.writeHead(307, { Location: instancePath.replace(/index\.html$/, '') });
-      return res.end();
-    }
-    const ext = path.extname(hit).toLowerCase();
-    let body = fs.readFileSync(hit);
-    if (instancePath === '/app/js/features/auth.js') {
-      // A marker, so the check can prove the answer came from the instance
-      // rather than from the deployment's own copy.
-      body = Buffer.from("// the instance's copy of the client\n" + body.toString('utf8'));
-    }
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-    return res.end(body);
-  }
-  // The instance serves the application as a single-page application: a path
-  // that is not a file is a client route, and the instance answers it with
-  // the shell and lets the client's router take it from there.
-  if (!/\.[a-z0-9]+$/i.test(instancePath)) {
-    // The Mobile module has its own document, and a path under it gets that
-    // one - not the desktop shell.
-    const mobile = instancePath.startsWith('/app/mobile/');
-    const document = mobile ? '/app/mobile/index.html' : '/app/index.html';
-    if (files.has(document)) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(fs.readFileSync(fileAt(document)));
-    }
-  }
-  res.writeHead(404, { 'Content-Type': 'text/plain' });
-  res.end('Not Found');
-});
-await new Promise((r) => instanceServer.listen(INSTANCE_PORT, '127.0.0.1', r));
-
+// A backend location must not change which frontend is served.
 const env = {
-  BACKEND_ORIGIN: `http://127.0.0.1:${INSTANCE_PORT}`,
+  BACKEND_ORIGIN: 'https://unused.invalid',
   ASSETS: {
     async fetch(input) {
       const u = new URL(typeof input === 'string' ? input : input.url);
@@ -143,7 +96,7 @@ const env = {
       // bounced every route to /app/, which is exactly what it did.
       const res = await fetch(`http://127.0.0.1:${PORT}${u.pathname}`, { redirect: 'manual' });
       return new Response(res.ok && res.status < 300 ? await res.arrayBuffer() : null, {
-        status: res.status, headers: { Location: res.headers.get('location') || '' },
+        status: res.status, headers: res.headers,
       });
     },
   },
@@ -162,10 +115,11 @@ async function hit(pathname) {
     // The Desktop entry carries `id="app"` on its mount node and no platform
     // attribute; the Mobile entry declares `data-platform="mobile"`. They are
     // two documents, so the checks below tell them apart the way a reader does.
-    desktop: body.includes('id="app"') && !body.includes('data-platform="mobile"'),
+    desktop: body.includes('<meta name="trycord-auth" content="app"') && body.includes('id="root"'),
     mobile: body.includes('data-platform="mobile"'),
     base: (body.match(/<base href="[^"]*">/) || [''])[0],
     type: res.headers.get('content-type') || '',
+    cache: res.headers.get('cache-control') || '',
   };
 }
 
@@ -202,7 +156,7 @@ console.log('\n--- every page in the tree, by its clean address ---');
   // so is `/home`: the application's home route, with the public homepage at
   // `/`. Each is redirected into /app/ rather than answered with a second
   // copy, and each is checked above.
-  const APPLICATION_ADDRESSES = ['/login', '/register', '/forgot', '/home'];
+  const APPLICATION_ADDRESSES = ['/login', '/register', '/forgot', '/reset-password', '/verify-email', '/home'];
   const pages = [...files.keys()]
     .filter((p) => /^\/[^/]+\.html$/.test(p) && p !== '/index.html' && p !== '/404.html')
     .map((p) => p.replace(/\.html$/, ''))
@@ -227,30 +181,24 @@ console.log('\n--- public assets still served ---');
   ok(n === 3, 'public css/js/icons resolve');
 }
 
-console.log('\n--- the application comes from the instance ---');
-{
-  // The client must be the instance's, not the deployment's copy. A copy goes
-  // stale: for as long as the site was published from a tree that had not
-  // been rebuilt, a reader on trycord.dev was given the client of an older
-  // release while the same reader on api.trycord.dev was given the current
-  // one. Two addresses, two products.
-  const r = await hit('/app/js/features/auth.js');
-  if (r.status !== 200) fail('/app/js/features/auth.js status=' + r.status);
-  else if (!r.body.includes("the instance's copy of the client")) {
-    fail('the application was served from the deployment, not from the instance');
-  } else ok(true, 'the application is the instance\'s');
-
-  const shell = await hit('/app/');
-  if (shell.status !== 200 || !shell.body.includes('id="app"')) {
-    fail('the application shell did not come from the instance: status=' + shell.status);
-  } else ok(true, 'the application shell is the instance\'s');
-
-  const mobile = await hit('/app/mobile/');
-  if (mobile.status !== 200 || !mobile.mobile) {
-    fail('the Mobile document did not come from the instance: status=' + mobile.status);
-  } else ok(true, 'the Mobile document is the instance\'s');
+console.log('\n--- only the bundled product build can answer /app ---');
+const shell = await hit('/app/');
+if (shell.status !== 200 || !shell.desktop || shell.cache !== 'no-store') fail('canonical shell must be the current built client and not cached');
+else ok(true, 'the current build serves /app/ without an upstream HTML request');
+for (const m of shell.body.matchAll(/(?:src|href)="\.\/(assets\/client-[^"]+\.(?:js|css))"/g)) {
+  const asset = await hit('/app/' + m[1]);
+  if (asset.status !== 200 || asset.desktop || !/javascript|text\/css/.test(asset.type)) fail('broken compiled asset ' + m[1]);
 }
-
+for (const alias of ['/app?from=bookmark', '/app.html?from=bookmark', '/app/index.html?from=bookmark', '/app/client.html?from=bookmark']) {
+  const result = await hit(alias);
+  if (result.status !== 302 || result.location !== 'https://trycord.dev/app/?from=bookmark') {
+    fail('competing entry point ' + alias + ': ' + result.location);
+  }
+}
+for (const file of ['/backend.json', '/app/backend.json', '/app/mobile/backend.json']) {
+  const result = await hit(file);
+  if (result.status !== 200 || JSON.parse(result.body).backendUrl !== new URL(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://trycord-api.wispbyte.app').origin) fail('wrong API at ' + file);
+}
 console.log('\n--- the Desktop SPA fallback: every app route ---');
 const APP = ['/app/', '/app/home', '/app/dms', '/app/dms/abc', '/app/friends', '/app/notifications',
   '/app/menu', '/app/discover', '/app/support', '/app/settings', '/app/settings/privacy',

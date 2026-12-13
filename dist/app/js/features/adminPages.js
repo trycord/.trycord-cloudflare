@@ -24,6 +24,7 @@ import { State } from '../../packages/store.js';
 import { head, card, row, blank, fault, fold, facts, hold, memo } from '../ui/page.js';
 import { errorToast, toast, confirmDialog, openDialog, openMenu } from '../ui/overlays.js';
 import { iconButton } from '../ui/primitives.js';
+import { pageOperatorPrompts } from './pageOperatorPrompts.js';
 import {
   sourceToBlocks, blocksToSource, blockErrors, blockToSource, linkProblem,
   imageProblem, languageProblem, LIMITS,
@@ -977,7 +978,13 @@ export function adminPageEditor() {
   };
 
   const publish = async () => {
-    if (!current) return;
+    if (!current || !canEdit) return;
+    const blocks = currentBlocks();
+    if (!blocks) { paintProblems(); return; }
+    if (current.legal && pageOperatorPrompts(blocks).length) {
+      toast('Replace OPERATOR instructions and remove the template review note before publishing.', { type: 'error' });
+      return;
+    }
     if (dirty) {
       const saved = await saveDraft();
       if (!saved) return;
@@ -1003,7 +1010,7 @@ export function adminPageEditor() {
       }
       current = await Api.publishPage(current.route, confirm);
       openedAt = current.draftAt || null;
-      paintMeta();
+      renderEditor();
       paintList();
       toast('Published /' + current.route);
     } catch (error) {
@@ -1022,7 +1029,7 @@ export function adminPageEditor() {
     if (!yes) return;
     try {
       current = await Api.unpublishPage(current.route);
-      paintMeta();
+      renderEditor();
       paintList();
       toast('Unpublished /' + current.route);
     } catch (error) {
@@ -1184,17 +1191,16 @@ export function adminPageEditor() {
             disabled: canEdit ? null : true,
             onClick: () => saveDraft(),
           }, icon('check', { size: 14 }), 'Save draft'),
-          current.status === 'PUBLISHED'
-            ? el('button', {
-              class: 'btn btn--ghost btn--sm', type: 'button',
-              disabled: canEdit ? null : true,
-              onClick: unpublish,
-            }, 'Unpublish')
-            : el('button', {
-              class: 'btn btn--ghost btn--sm', type: 'button',
-              disabled: canEdit ? null : true,
-              onClick: publish,
-            }, 'Publish')),
+          el('button', {
+            class: 'btn btn--ghost btn--sm', type: 'button',
+            disabled: canEdit ? null : true,
+            onClick: publish,
+          }, current.status === 'PUBLISHED' ? 'Publish update' : 'Publish'),
+          ...(current.status === 'PUBLISHED' ? [el('button', {
+            class: 'btn btn--ghost btn--sm', type: 'button',
+            disabled: canEdit ? null : true,
+            onClick: unpublish,
+          }, 'Unpublish')] : [])),
       }),
       canEdit ? null : memo({
         tone: 'warning',

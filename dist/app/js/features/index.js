@@ -36,8 +36,19 @@ export const RENDERERS = {
   home: () => renderHome(),
   notifications: () => renderInbox(),
   menu: () => renderMenu(),
+  // The phone carries /communities as a hub of its own; the desk shows the
+  // same places in its rail, so the address is answered by the finder, which
+  // lists them all and everything beside them.
+  communities: () => renderMenu(),
   extensions: lazy('./extensions.js', 'renderExtensions'),
   developer: lazy('./developer.js', 'renderDeveloper'),
+  'applications': lazy('./developer.js', 'renderApplicationsPortal'),
+  'applications.keys': lazy('./developer.js', 'renderDeveloper'),
+  'applications.applications': lazy('./developer.js', 'renderDeveloper'),
+  'applications.dashboard': lazy('./developer.js', 'renderDeveloper'),
+  'applications.documentation': lazy('./developer.js', 'renderDeveloper'),
+  // The console's own sections answer to addresses of their own; the bare
+  // developer page and these three are the same console, addressed differently.
   'developer.keys': lazy('./developer.js', 'renderDeveloper'),
   'developer.applications': lazy('./developer.js', 'renderDeveloper'),
   'developer.documentation': lazy('./developer.js', 'renderDeveloper'),
@@ -79,6 +90,8 @@ export const RENDERERS = {
   'community.workspace.event': (ctx) => renderWorkspace(ctx),
   'community.workspace.polls': (ctx) => renderWorkspace(ctx),
   'community.workspace.poll': (ctx) => renderWorkspace(ctx),
+  'community.workspace.files': (ctx) => renderWorkspace(ctx),
+  'community.workspace.file': (ctx) => renderWorkspace(ctx),
   'community.new': () => renderServerCreate(),
 
   // A community that lives on another instance.
@@ -91,12 +104,14 @@ export const RENDERERS = {
   'community.onboarding': (ctx) => renderOnboarding(ctx),
   'community.settings.overview': (ctx) => renderCommunity(ctx),
   'community.settings.appearance': (ctx) => renderCommunity(ctx),
+  'community.settings.emojis': (ctx) => renderCommunity(ctx),
   'community.settings.channels': (ctx) => renderCommunity(ctx),
   'community.settings.categories': (ctx) => renderCommunity(ctx),
   'community.settings.members': (ctx) => renderCommunity(ctx),
   'community.settings.roles': (ctx) => renderCommunity(ctx),
   'community.settings.invites': (ctx) => renderCommunity(ctx),
   'community.settings.moderation': (ctx) => renderCommunity(ctx),
+  'community.settings.memory': (ctx) => renderCommunity(ctx),
   'community.settings.rules': (ctx) => renderCommunity(ctx),
   'community.settings.voice': (ctx) => renderCommunity(ctx),
   'community.settings.ownership': (ctx) => renderCommunity(ctx),
@@ -114,9 +129,13 @@ export const RENDERERS = {
   'settings.backend': (ctx) => renderSettings(ctx),
   'settings.updates': (ctx) => renderSettings(ctx),
 
+  // The phone's You hub is the desk's settings studio: the same reader, one
+  // door on the phone and the studio rail on the desk.
+  you: (ctx) => renderSettings(ctx),
+
   admin: lazy('./admin.js', 'renderAdmin'),
   'admin.users': lazy('./admin.js', 'renderAdmin'),
-  'admin.approvals': lazy('./admin.js', 'renderAdmin'), // TEMP-CHECK
+  'admin.approvals': lazy('./admin.js', 'renderAdmin'),
   'admin.communities': lazy('./admin.js', 'renderAdmin'),
   'admin.reports': lazy('./admin.js', 'renderAdmin'),
   'admin.appeals': lazy('./admin.js', 'renderAdmin'),

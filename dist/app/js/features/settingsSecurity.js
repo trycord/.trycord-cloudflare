@@ -9,7 +9,7 @@
 import { el } from '../../packages/dom.js';
 import { icon } from '../../packages/icons.js';
 import Api from '../../packages/api.js';
-import { applyToken } from '../../packages/store.js';
+import { applyToken, signOut } from '../../packages/store.js';
 import { head, card, row, blank, fault, fold } from '../ui/page.js';
 import { errorToast, toast, openDialog, confirmDialog } from '../ui/overlays.js';
 
@@ -26,7 +26,7 @@ export function securityView() {
   const paintSessions = async () => {
     try {
       const rows = await Api.sessions();
-      const items = Array.isArray(rows) ? rows : (rows && rows.items) || [];
+      const items = Array.isArray(rows) ? rows : (rows && (rows.items || rows.sessions)) || [];
       const revoke = async (session) => {
         try {
           await Api.revokeSession(session.jti);
@@ -36,8 +36,9 @@ export function securityView() {
       };
       sessionsList.replaceChildren(...(items.length ? items.map((s) => row({
         lead: el('span', { class: 'role-dot' }, icon('monitor', { size: 15 })),
-        title: s.userAgent || s.ua || 'A signed-in device',
-        sub: s.createdAt ? new Date(s.createdAt).toLocaleString() : '',
+        title: s.label || s.userAgent || s.ua || 'A signed-in device',
+        sub: (s.current ? 'This session · ' : '')
+          + (s.createdAt ? new Date(s.createdAt).toLocaleString() : ''),
         side: s.jti ? el('button', {
           class: 'btn btn--danger btn--sm', type: 'button',
           'aria-label': 'Revoke this session',
@@ -54,6 +55,37 @@ export function securityView() {
     } catch (e) {
       sessionsList.replaceChildren(fold([fault(e, null)]));
     }
+  };
+
+  // Killing every session invalidates this one too; revoke-others hands back a
+  // fresh token so this session alone survives. Nothing is claimed done
+  // unless the server answered.
+  const revokeOthers = async () => {
+    const yes = await confirmDialog({
+      title: 'Sign out other sessions?',
+      body: 'Every other session signed in as you is ended. This session stays.',
+      confirmLabel: 'Sign out others',
+    });
+    if (!yes) return;
+    try {
+      const answer = await Api.revokeOthers();
+      if (answer && answer.token) applyToken(answer.token, answer.user);
+      toast('Other sessions are out');
+      await paintSessions();
+    } catch (e) { errorToast(e); }
+  };
+  const revokeAll = async () => {
+    const yes = await confirmDialog({
+      title: 'Sign out everywhere?',
+      body: 'Every session signed in as you, including this one, is ended.',
+      confirmLabel: 'Sign out everywhere',
+      danger: true,
+    });
+    if (!yes) return;
+    try {
+      await Api.revokeAllSessions();
+      signOut();
+    } catch (e) { errorToast(e); }
   };
 
   // -- recovery codes -----------------------------------------------------------
@@ -272,7 +304,17 @@ export function securityView() {
         label: 'Two-step sign-in', glyph: 'shield',
         body: fold([twofaStatus, codesBody, twofaTools]),
       }),
-      card({ label: 'Signed-in devices', glyph: 'monitor', body: sessionsList, flush: true }),
+      card({
+        label: 'Signed-in devices', glyph: 'monitor',
+        body: fold([
+          sessionsList,
+          el('div', { class: 'rowtools' },
+            el('button', { class: 'btn btn--ghost btn--sm', type: 'button', onClick: revokeOthers },
+              'Sign out other sessions'),
+            el('button', { class: 'btn btn--danger btn--sm', type: 'button', onClick: revokeAll },
+              'Sign out everywhere')),
+        ]),
+      }),
       card({
         label: 'Close account', glyph: 'user-minus',
         body: fold([

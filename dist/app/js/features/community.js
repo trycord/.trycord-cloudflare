@@ -12,7 +12,7 @@ import { icon } from '../../packages/icons.js';
 import Api from '../../packages/api.js';
 import { EVENTS, on, joinChannel, leaveChannel } from '../../packages/realtime.js';
 import {
-  State, refreshServerTree, refreshServerRoles, can, isOwner, serverById, channelById,
+  State, on as onStore, refreshServerTree, refreshServerRoles, refreshFriends, can, isOwner, serverById, channelById,
 } from '../../packages/store.js';
 import { path, navigate } from '../../packages/nav.js';
 import { head, card, row, blank, fault, fold, hold } from '../ui/page.js';
@@ -259,7 +259,7 @@ export function renderChannelView(ctx) {
         const pins = await Api.listPins(serverId, channelId);
         const rows = (Array.isArray(pins) ? pins : (pins && pins.items) || []).map(asMessage);
         if (mine !== generation) return;
-        pinsHost.replaceChildren(...(rows.length ? rows.map((m) => pinRow(m)) : [blank({
+        pinsHost.replaceChildren(...(rows.length ? rows.map((m) => pinRow(m, { serverId })) : [blank({
           glyph: 'pin',
           title: 'Nothing pinned',
           text: 'Pin a message to keep it at hand.',
@@ -353,9 +353,12 @@ export function renderChannelView(ctx) {
 }
 
 // The pins of a channel reuse the read-only message row the engine draws.
+// The channel's community rides along, so a pin that hangs a community's own
+// emoji paints the picture rather than the words.
 
-export function pinRow(m) {
-  const node = messageRow(m, { continued: false });
+export function pinRow(m, opts) {
+  const o = opts || {};
+  const node = messageRow(m, { continued: false, cfg: { serverId: o.serverId } });
   node.classList.add('msg--standalone');
   return el('article', { class: 'card card--flat card--dashed pin-row' },
     el('div', { class: 'pin-row-main' }, node));
@@ -418,6 +421,13 @@ export function renderRoles(ctx) {
     })));
   };
 
+  // A role that changed elsewhere - another admin's editor, a reorder -
+  // repaints here instead of waiting for a navigation.
+  const offRoles = onStore('roles', (event) => {
+    if (event && event.serverId !== undefined && String(event.serverId) !== String(serverId)) return;
+    paint();
+  });
+
   paint();
 
   return {
@@ -442,7 +452,7 @@ export function renderRoles(ctx) {
         body.replaceChildren(fold([fault(e, null)]));
       }
     },
-    cleanup() {},
+    cleanup() { offRoles(); },
   };
 }
 
@@ -477,6 +487,11 @@ export function renderInvites(ctx) {
             onClick: () => copyText(link, 'Invite link'),
           }, 'Copy'),
           el('button', {
+            class: 'btn btn--default btn--sm', type: 'button',
+            'aria-label': 'Notify somebody of invite ' + code,
+            onClick: () => notify(invite),
+          }, 'Notify'),
+          el('button', {
             class: 'btn btn--danger btn--sm', type: 'button',
             'aria-label': 'Revoke the invite ' + code,
             onClick: async () => {
@@ -491,6 +506,76 @@ export function renderInvites(ctx) {
     }));
   };
 
+  const notify = async (invite) => {
+    const inviteId = invite.id;
+    let candidates = (State.friends || []).slice();
+    if (!candidates.length) {
+      try { candidates = await refreshFriends(); }
+      catch (error) { errorToast(error); return null; }
+    }
+    if (!candidates.length) {
+      toast('Add a friend before sending this invitation.', { type: 'error' });
+      return null;
+    }
+    const list = el('div', { class: 'rowlist' });
+    const layer = openDialog({
+      title: 'Send this invitation',
+      sub: 'They receive a notification; no new invitation is created.',
+      body: list,
+    });
+    for (const friend of candidates) {
+      list.appendChild(el('button', {
+        class: 'cardrow cardrow--link', type: 'button',
+        'aria-label': 'Notify ' + (friend.displayName || friend.username || 'this person') + ' of the invitation',
+        onClick: async () => {
+          try {
+            const out = await Api.notifyInvite(serverId, inviteId, friend.id);
+            layer.close();
+            if (out && out.suppressed) toast('That person has suppressed this notification.');
+            else if (out && out.held) toast('The notification is held by their preferences.');
+            else if (out && out.notified) toast('Invitation sent to ' + (friend.displayName || friend.username || 'them'));
+            else toast('No notification was sent.', { type: 'error' });
+          } catch (e) { errorToast(e); }
+        },
+      },
+      el('span', { class: 'cardrow-main' },
+        el('span', { class: 'cardrow-title' }, friend.displayName || friend.username || 'Someone'),
+        el('span', { class: 'cardrow-sub' }, '@' + (friend.username || '')))));
+    }
+    return layer;
+  };
+
+  const newInvite = () => {
+    const code = el('input', {
+      class: 'input', type: 'text', 'aria-label': 'Invite code',
+      placeholder: 'Left empty, one is rolled for you', maxlength: '24',
+      autocomplete: 'off', spellcheck: 'false',
+    });
+    const uses = el('input', { class: 'input', type: 'number', min: '1', max: '100', 'aria-label': 'Maximum uses' });
+    const hours = el('input', { class: 'input', type: 'number', min: '1', max: '720', 'aria-label': 'Hours before expiry' });
+    const dialog = openDialog({
+      title: 'New invite',
+      body: el('form', { class: 'fold', onSubmit: async (event) => {
+        event.preventDefault();
+        try {
+          const out = await Api.createInvite(serverId, {
+            code: code.value || null,
+            maxUses: uses.value ? Number(uses.value) : null,
+            expiresInHours: hours.value ? Number(hours.value) : null,
+          });
+          dialog.close();
+          if (out && out.code) copyText(out.code);
+          paint(await Api.invites(serverId));
+        } catch (e) { errorToast(e); }
+      } },
+        code,
+        el('label', { class: 'field' }, el('span', { class: 'field-label' }, 'Uses at most'), uses),
+        el('label', { class: 'field' }, el('span', { class: 'field-label' }, 'Gone after (hours)'), hours),
+        el('button', { class: 'btn btn--primary btn--sm', type: 'submit' }, 'Create invite')),
+    });
+    code.focus();
+  };
+
   return {
     node: fold([
       head({
@@ -499,12 +584,7 @@ export function renderInvites(ctx) {
         lede: 'Codes that let someone in.',
         actions: canManage ? el('button', {
           class: 'btn btn--default btn--sm', type: 'button',
-          onClick: async () => {
-            try {
-              await Api.createInvite(serverId, {});
-              paint(await Api.invites(serverId));
-            } catch (e) { errorToast(e); }
-          },
+          onClick: newInvite,
         }, icon('plus', { size: 14 }), 'New invite') : null,
       }),
       card({ label: 'Open invites', glyph: 'mail', body, flush: true }),

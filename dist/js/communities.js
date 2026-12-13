@@ -4,10 +4,9 @@
 // same endpoint the application's own discovery screen calls. Every field shown
 // is a field the API returns: name, description, member and channel counts, and
 // for the preview, the channel list. Nothing is invented - a community with no
-// description says so, and an instance with no public communities gets an
-// explanation rather than a gallery of made-up ones. Sample content is for the
-// demo, where being a demonstration is the point; a directory is where a reader
-// goes to find something real.
+// description says so, and an instance with no Discover listings gets an
+// explanation rather than a gallery of made-up ones. Do not fall back to a
+// membership or general public-server listing if Discover cannot answer.
 (function () {
   'use strict';
 
@@ -30,6 +29,17 @@
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
   function initial(name) { return (String(name || '?').trim().charAt(0) || '?').toUpperCase(); }
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  // Discovery responses from the stock server only include presentation
+  // fields: eligibility is enforced by that endpoint, not inferred from a
+  // missing flag. If another compatible server does provide flags, never
+  // display an explicit negative or an ambiguous value.
+  function eligible(row) {
+    if (!row || typeof row.id !== 'string' || !row.id || typeof row.name !== 'string' || !row.name.trim()) return false;
+    return ['is_public', 'is_discoverable', 'isPublic', 'isDiscoverable'].every(function (key) {
+      return !Object.prototype.hasOwnProperty.call(row, key) || row[key] === true || row[key] === 1;
+    });
+  }
 
   // A link into the application. Where the application is served from is the
   // instance's business - the origin root on one deployment, a mount on the
@@ -68,6 +78,8 @@
   var pagerEl = host.querySelector('[data-dir-pager]');
   var previewEl = host.querySelector('[data-dir-preview]');
 
+  var listGeneration = 0;
+  var previewGeneration = 0;
   var state = {
     q: '', sort: 'members', page: 1,
     items: [], total: 0, pages: 1,
@@ -105,8 +117,8 @@
     }
     if (!state.items.length) {
       resultsEl.appendChild(el('div', { class: 'panel' }, [
-        el('p', { text: state.q ? 'No public communities match "' + state.q + '".' : 'No public communities have been listed on this instance yet.' }),
-        el('p', { class: 'small muted', text: 'A community appears here when its owner publishes it and marks it discoverable.' }),
+        el('p', { text: state.q ? 'No Discover-listed communities match "' + state.q + '".' : 'No communities are listed in Discover on this instance yet.' }),
+        el('p', { class: 'small muted', text: 'A community must be public and have Discover visibility enabled.' }),
       ]));
       return;
     }
@@ -145,7 +157,7 @@
   function renderPreview() {
     clear(previewEl);
     if (!state.selectedId) {
-      previewEl.appendChild(el('p', { class: 'dir-placeholder', text: 'Select a community to preview it. Only information the owner has made public is shown.' }));
+      previewEl.appendChild(el('p', { class: 'dir-placeholder', text: 'Select a community to preview it. Only communities listed in Discover can be previewed.' }));
       return;
     }
     if (state.previewLoading) {
@@ -154,8 +166,8 @@
     }
     if (state.previewError || !state.selected) {
       previewEl.appendChild(el('div', {}, [
-        el('p', { text: 'This community could not be previewed. It may no longer be public.' }),
-        el('button', { class: 'btn btn-sm', type: 'button', onclick: function () { select(state.selectedId); } }, ['Retry']),
+        el('p', { text: 'This community could not be previewed. It may no longer be listed in Discover.' }),
+        el('button', { class: 'btn btn-sm', type: 'button', onclick: function () { if (state.items.some(function (item) { return item.id === state.selectedId; })) select(state.selectedId); else load(); } }, ['Retry']),
       ]));
       return;
     }
@@ -204,15 +216,21 @@
   }
 
   async function load() {
+    var generation = ++listGeneration;
+    previewGeneration++;
     state.loading = true; state.error = null; state.disabled = false;
-    renderResults(); renderPager();
+    state.items = [];
+    state.selected = null; state.selectedId = null; state.previewError = null; state.previewLoading = false;
+    renderResults(); renderPager(); renderPreview();
     try {
       var res = await Api.servers({ q: state.q, sort: state.sort, page: state.page, limit: 12 });
-      state.items = (res && res.items) || [];
-      state.total = (res && res.total) || state.items.length;
-      state.pages = (res && res.pages) || 1;
+      if (generation !== listGeneration) return;
+      if (!res || !Array.isArray(res.items)) throw new Error('Invalid Discover response.');
+      state.items = res.items.filter(eligible);
+      state.total = Number(res.total) || state.items.length;
+      state.pages = Math.max(1, Number(res.pages) || 1);
     } catch (e) {
-      state.items = [];
+      if (generation !== listGeneration) return;
       state.error = e;
       state.disabled = e.code === 'FEATURE_DISABLED';
     }
@@ -221,25 +239,52 @@
   }
 
   async function select(id) {
+    if (!state.items.some(function (item) { return item.id === id; })) return;
+    var generation = ++previewGeneration;
     state.selectedId = id; state.selected = null; state.previewError = null; state.previewLoading = true;
     renderResults(); renderPreview();
     try {
-      state.selected = await Api.server(id);
+      var answer = await Api.server(id);
+      if (generation !== previewGeneration) return;
+      if (!eligible(answer) || answer.id !== id) throw new Error('Community is not listed.');
+      state.selected = answer;
     } catch (e) {
+      if (generation !== previewGeneration) return;
       state.previewError = e;
+      if (e.code === 'SERVER_NOT_FOUND' || !e.code) {
+        state.items = state.items.filter(function (item) { return item.id !== id; });
+        renderResults();
+      }
     }
     state.previewLoading = false;
     renderPreview();
   }
 
   async function join(id, button) {
+    if (!state.selected || state.selected.id !== id || button.getAttribute('aria-disabled') === 'true') return;
+    var generation = previewGeneration;
     button.setAttribute('aria-disabled', 'true');
     button.textContent = 'Joining...';
     try {
+      // The public join route only requires public visibility. Recheck Discover
+      // eligibility just before joining from this directory.
+      var current = await Api.server(id);
+      if (generation !== previewGeneration) return;
+      if (!eligible(current) || current.id !== id) throw new Error('Community is not listed.');
+    } catch (e) {
+      if (generation !== previewGeneration) return;
+      state.selected = null;
+      state.previewError = e;
+      state.items = state.items.filter(function (item) { return item.id !== id; });
+      renderResults(); renderPreview();
+      return;
+    }
+    try {
       await Api.join(id);
       state.joined = state.joined.concat(id);
-      renderPreview();
+      if (generation === previewGeneration) renderPreview();
     } catch (e) {
+      if (generation !== previewGeneration) return;
       button.removeAttribute('aria-disabled');
       button.textContent = e.code === 'SERVER_PRIVATE' ? 'This community is private' : 'Could not join. Try again';
     }

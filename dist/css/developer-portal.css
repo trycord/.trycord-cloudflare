@@ -1,0 +1,36 @@
+.dev-portal { padding-block-start: 0; }
+.dev-lead {
+  display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(240px, 1fr);
+  align-items: center; gap: clamp(24px, 6vw, 88px); padding-block: clamp(38px, 8vw, 104px) 38px;
+}
+.dev-lead h1 { font-size: clamp(2.6rem, 6.25vw, 5.65rem); line-height: .99; letter-spacing: -.055em; text-wrap: balance; margin: .25em 0; }
+.dev-lead .ember-lede { max-width: 46ch; }
+.dev-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 21px; }
+.dev-map, .dev-doors > a {
+  border: 1px solid var(--workbench-divider);
+  background: linear-gradient(145deg, var(--glass-bottom), transparent 70%), var(--workbench-panel);
+  border-radius: 20px;
+}
+.dev-map { padding: clamp(16px, 3vw, 24px); box-shadow: inset 0 1px var(--glass-edge); }
+.dev-mini-label, .dev-doors small { color: var(--color-text-secondary); font-size: .78rem; font-weight: 720; letter-spacing: .03em; }
+.dev-map dl { margin: 0; }
+.dev-map dl > div { display: grid; grid-template-columns: 72px 1fr; gap: 10px; border-top: 1px solid var(--workbench-divider); padding: 12px 0; }
+.dev-map dl > div:last-child { padding-bottom: 0; }
+.dev-map dt { font-weight: 750; }
+.dev-map dd { margin: 0; color: var(--color-text-secondary); }
+.dev-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-block-end: 32px; }
+.dev-doors > a {
+  min-width: 0; display: grid; align-content: start; gap: 8px; padding: 17px;
+  color: inherit; text-decoration: none; line-height: 1.35;
+}
+.dev-doors strong { display: flex; justify-content: space-between; gap: 8px; font-size: 1.17rem; }
+.dev-doors strong span { color: var(--color-accent-text, currentColor); }
+.dev-doors > a > span, .dev-links li > span { color: var(--color-text-secondary); font-size: .89rem; }
+.dev-doors > a:hover, .dev-doors > a:focus-visible { background: linear-gradient(145deg, var(--glass-warm), transparent 75%), var(--workbench-panel); border-color: var(--color-accent-text, currentColor); }
+.dev-portal .ember-doc-body section { scroll-margin-block-start: 86px; }
+.dev-links li { margin-block: 7px; }
+@media (max-width: 760px) {
+  .dev-lead { grid-template-columns: 1fr; padding-block-end: 18px; }
+  .dev-doors { grid-template-columns: 1fr; }
+  .dev-actions a { flex: 1 1 200px; justify-content: center; }
+}

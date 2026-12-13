@@ -32,8 +32,16 @@ export const STAGE_MAX = 1920;
 // inspector holds the panel beside the stage.
 export const REGIONS = ['rail', 'column', 'inspector'];
 
+// The overview's widgets, and the order they are offered in. The reader may
+// keep any subset of them; an overview with nothing on it falls back to the
+// whole set, because a blank console is worse than a default one.
+export const OVERVIEW_WIDGETS = ['queue', 'reports', 'appeals', 'audit'];
+
 const DEFAULTS = {
   density: 'cozy',
+  // Glass surfaces are an opt-in look, not the default: translucent panels
+  // cost more to draw and some readers need solid contrast.
+  glass: false,
   contextWidth: 276,
   inspectorWidth: 336,
   // The reading measure of the stage. Wider than a comfortable column, because
@@ -46,6 +54,8 @@ const DEFAULTS = {
   inspectorTabs: {},
   // Screen kinds whose inspector was left open when the reader navigated away.
   inspectorOpen: [],
+  // Which overview widgets the reader keeps, in the order of the list above.
+  overviewWidgets: OVERVIEW_WIDGETS.slice(),
 };
 
 let cache = null;
@@ -87,6 +97,7 @@ function normalise(raw) {
   const source = raw && typeof raw === 'object' ? raw : {};
   return {
     density: DENSITIES.indexOf(source.density) !== -1 ? source.density : DEFAULTS.density,
+    glass: source.glass === true,
     contextWidth: clamp(source.contextWidth, CONTEXT_MIN, CONTEXT_MAX, DEFAULTS.contextWidth),
     inspectorWidth: clamp(source.inspectorWidth, INSPECTOR_MIN, INSPECTOR_MAX, DEFAULTS.inspectorWidth),
     stageWidth: clamp(source.stageWidth, STAGE_MIN, STAGE_MAX, DEFAULTS.stageWidth),
@@ -95,6 +106,12 @@ function normalise(raw) {
       ? Object.assign({}, source.inspectorTabs)
       : {},
     inspectorOpen: Array.isArray(source.inspectorOpen) ? source.inspectorOpen.slice(0, 12) : [],
+    overviewWidgets: (() => {
+      const wanted = Array.isArray(source.overviewWidgets)
+        ? source.overviewWidgets.filter((id) => OVERVIEW_WIDGETS.indexOf(id) !== -1)
+        : OVERVIEW_WIDGETS.slice();
+      return wanted.length ? wanted : OVERVIEW_WIDGETS.slice();
+    })(),
   };
 }
 
@@ -172,6 +189,18 @@ export function applyRegions(root) {
   return shown;
 }
 
+export function rememberGlass(on) {
+  return patchPrefs({ glass: !!on });
+}
+
+// The document carries the choice before the shell paints, so the stylesheet
+// can answer with one attribute and nothing has to be re-rendered.
+export function applyGlass() {
+  try {
+    document.documentElement.dataset.glass = readPrefs().glass ? 'on' : 'off';
+  } catch { /* no document */ }
+}
+
 export function applyDensity() {
   const { density } = readPrefs();
   try {
@@ -185,7 +214,12 @@ export function applyDensity() {
 export function applyLayoutWidths(root) {
   if (!root) return;
   const prefs = readPrefs();
-  root.style.setProperty('--context-w', prefs.contextWidth + 'px');
+  // A context column that is not drawn must not hold open its track: without
+  // this the stage sits in the narrow column and the rest of the desk is
+  // blank. One place writes the width; no CSS override fights it.
+  const contextHidden = root.dataset.context === 'closed'
+    || root.dataset.nav === 'collapsed' || root.dataset.nav === 'hidden';
+  root.style.setProperty('--context-w', contextHidden ? '0px' : prefs.contextWidth + 'px');
   root.style.setProperty('--inspector-w', prefs.inspectorWidth + 'px');
   root.style.setProperty('--stage-w', prefs.stageWidth + 'px');
 }
@@ -193,7 +227,8 @@ export function applyLayoutWidths(root) {
 export default {
   readPrefs, patchPrefs, onPrefsChange, rememberContextWidth, rememberInspectorWidth,
   rememberStageWidth, rememberInspectorTab, rememberInspectorOpen, rememberRegions,
-  regionEnabled, applyDensity, applyLayoutWidths, applyRegions,
+  regionEnabled, applyDensity, applyGlass, applyLayoutWidths, applyRegions,
+  rememberGlass,
   DENSITIES, REGIONS,
   CONTEXT_MIN, CONTEXT_MAX, INSPECTOR_MIN, INSPECTOR_MAX, STAGE_MIN, STAGE_MAX,
 };

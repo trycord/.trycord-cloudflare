@@ -74,6 +74,20 @@ function makeSource() {
   fs.writeFileSync(path.join(dir, 'frontend', 'index.html'),
     '<!doctype html><html><head><title>app</title></head><body></body></html>');
   fs.writeFileSync(path.join(dir, 'frontend', 'js', 'main.js'), '// one\n');
+  const manifest = { name: 'browser-build-fixture', version: '1.0.0', scripts: { build: 'node build-fixture.cjs' } };
+  fs.writeFileSync(path.join(dir, 'frontend', 'package.json'), JSON.stringify(manifest));
+  fs.writeFileSync(path.join(dir, 'frontend', 'package-lock.json'), JSON.stringify({
+    name: manifest.name, version: manifest.version, lockfileVersion: 3,
+    packages: { '': { name: manifest.name, version: manifest.version } },
+  }));
+  fs.writeFileSync(path.join(dir, 'frontend', 'build-fixture.cjs'), `
+    const fs = require('node:fs');
+    fs.mkdirSync('dist', { recursive: true });
+    fs.cpSync('assets', 'dist/assets', { recursive: true });
+    fs.copyFileSync('backend.json', 'dist/backend.json');
+    fs.writeFileSync('dist/index.html', '<head><base href="/"><meta name="trycord-auth" content="app"></head><div id="root"></div>');
+  `);
+
 
   git(['init', '-q', '-b', 'main'], dir);
   git(['config', 'user.email', 'build@example.test'], dir);

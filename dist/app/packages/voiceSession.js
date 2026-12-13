@@ -150,6 +150,9 @@ let unsubs = [];
 let pollTimer = 0;
 let pulseTimer = 0;
 let joining = false;
+let leaving = false;
+let mediaEpoch = 0;
+let removingDeviceListener = null;
 
 let userIdLookup = () => '';
 export function setLocalUserId(id) {
@@ -237,13 +240,13 @@ function localTrack() {
 //
 // The track is replaced on the connection and not by renegotiating, so
 // changing the microphone does not make every peer offer and answer again.
-function replaceLocalTrack(track) {
+function replaceLocalTrack(track, stream) {
   if (!track) return;
   for (const peer of peers.values()) {
-    for (const sender of peer.pc.getSenders ? peer.pc.getSenders() : []) {
-      if (sender.track && sender.track.kind === 'audio') {
-        sender.replaceTrack(track).catch(() => { /* renegotiation covers it */ });
-      }
+    const sender = peer.pc.getSenders?.().find(candidate => candidate.track?.kind === 'audio');
+    if (sender) sender.replaceTrack(track).catch(() => { /* peer was closed */ });
+    else {
+      try { peer.pc.addTrack(track, stream); } catch { /* peer was closed */ }
     }
   }
 }
@@ -256,18 +259,27 @@ function replaceLocalTrack(track) {
  * the reader with the microphone they had.
  */
 export async function setInputDevice(deviceId) {
-  if (!devicesSupported()) return state;
+  if (!devicesSupported() || !state.joined) return state;
+  const epoch = mediaEpoch;
   const wanted = String(deviceId || '');
   let stream = null;
   try {
-    stream = await openMicrophone(wanted);
+    // Unlike joining, an explicit switch must not silently fall back and
+    // display the selected microphone while recording a different one.
+    stream = await navigator.mediaDevices.getUserMedia({ audio: wanted ? { deviceId: { exact: wanted } } : true });
   } catch {
+    if (epoch !== mediaEpoch) return state;
     note('That microphone could not be opened; the one you had is still in use.');
     emit();
     return state;
   }
+  if (epoch !== mediaEpoch || !state.joined) {
+    for (const track of stream?.getTracks() || []) track.stop();
+    return state;
+  }
   const track = stream && stream.getAudioTracks()[0];
   if (!track) {
+    for (const unused of stream?.getTracks() || []) unused.stop();
     note('That microphone offered no audio; the one you had is still in use.');
     emit();
     return state;
@@ -277,7 +289,7 @@ export async function setInputDevice(deviceId) {
   state.inputDeviceId = wanted;
   state.listenOnly = false;
   track.enabled = !state.muted;
-  replaceLocalTrack(track);
+  replaceLocalTrack(track, stream);
   if (old) {
     for (const oldTrack of old.getTracks()) {
       try { oldTrack.stop(); } catch { /* already stopped */ }
@@ -285,8 +297,7 @@ export async function setInputDevice(deviceId) {
   }
   selfWatch = speakingOf(stream);
   await refreshDevices();
-  note('');
-  emit();
+  if (epoch === mediaEpoch && state.joined) note('');
   return state;
 }
 
@@ -298,34 +309,45 @@ export async function setInputDevice(deviceId) {
  * settings are the way.
  */
 export async function setOutputDevice(deviceId) {
+  if (!state.joined) return state;
+  const epoch = mediaEpoch;
   const wanted = String(deviceId || '');
   if (!state.canChooseOutput) {
     note('This browser chooses the speaker itself; change it in the browser settings.');
-    emit();
     return state;
   }
-  let applied = false;
-  for (const peer of peers.values()) {
-    try {
-      if (typeof peer.audio.setSinkId === 'function') {
-        await peer.audio.setSinkId(wanted);
-        applied = true;
-      }
-    } catch { /* the browser refused this device */ }
+  const output = document.createElement('audio');
+  try {
+    // Validate the selection even when another participant has not joined yet.
+    await output.setSinkId(wanted);
+  } catch {
+    if (epoch === mediaEpoch) note('That speaker could not be used; the one you had is still in use.');
+    return state;
   }
-  state.outputDeviceId = applied ? wanted : '';
-  note(applied ? '' : 'That speaker could not be used; the one you had is still in use.');
-  emit();
+  if (epoch !== mediaEpoch || !state.joined) return state;
+  const previous = state.outputDeviceId;
+  state.outputDeviceId = wanted;
+  const active = [...peers.values()];
+  try {
+    await Promise.all(active.map(peer => peer.audio.setSinkId(wanted)));
+  } catch {
+    if (epoch !== mediaEpoch || !state.joined) return state;
+    state.outputDeviceId = previous;
+    await Promise.allSettled([...peers.values()].map(peer => peer.audio.setSinkId(previous)));
+    if (epoch === mediaEpoch) note('That speaker could not be used; the one you had is still in use.');
+    return state;
+  }
+  if (epoch === mediaEpoch) note('');
   return state;
 }
 
-// The devices, watched.
-//
-// A device that is unplugged while a call is running is gone from the list,
-// and the list says so rather than offering a device that is not there.
+// Do not replace another caller's listener or keep enumerating after leave.
 function watchDevices() {
-  if (!devicesSupported() || !navigator.mediaDevices.ondevicechange) return;
-  navigator.mediaDevices.ondevicechange = () => { refreshDevices().catch(() => {}); };
+  const media = navigator.mediaDevices;
+  if (typeof media?.addEventListener !== 'function' || removingDeviceListener) return;
+  const refresh = () => { refreshDevices().catch(() => {}); };
+  media.addEventListener('devicechange', refresh);
+  removingDeviceListener = () => media.removeEventListener('devicechange', refresh);
 }
 
 // ---- sharing a screen --------------------------------------------------------
@@ -470,6 +492,9 @@ function buildPeer(userId) {
 
   const pc = new window.RTCPeerConnection({ iceServers: roomIceList });
   const audio = document.createElement('audio');
+  if (state.outputDeviceId && typeof audio.setSinkId === 'function') {
+    audio.setSinkId(state.outputDeviceId).catch(() => { /* operating system fallback */ });
+  }
   const row = peerRow(userId);
   const peer = { pc, polite: String(userId) > myId(), audio, watch: null, makingOffer: false };
   peers.set(String(userId), peer);
@@ -529,6 +554,7 @@ function destroyPeer(userId) {
   const peer = peers.get(String(userId));
   if (!peer) return;
   peers.delete(String(userId));
+  delete state.sharedScreens[String(userId)];
   try { peer.pc.close(); } catch { /* already closed */ }
   try { peer.audio.remove(); } catch { /* never attached */ }
   dropRow(userId);
@@ -545,6 +571,7 @@ function failPeer(userId) {
   const peer = peers.get(String(userId));
   if (!peer) return;
   peers.delete(String(userId));
+  delete state.sharedScreens[String(userId)];
   try { peer.pc.close(); } catch { /* already closed */ }
   try { peer.audio.remove(); } catch { /* never attached */ }
   const row = state.participants.find((p) => String(p.userId) === String(userId));
@@ -628,29 +655,28 @@ function connectionState() {
 // ---- the room poll ------------------------------------------------------------
 
 async function refreshRoom() {
-  if (!state.channel) return;
-  let seat = null;
-  let ids = [];
-  let people = [];
+  const channel = state.channel;
+  const epoch = mediaEpoch;
+  if (!channel || leaving) return;
+  let ids;
+  let people;
   try {
-    const room = await Api.voiceMeshPeers(state.channel.id);
-    ids = ((room && room.participants) || []).map(String);
-    // The people the room holds, with their names. The server sends them
-    // with the peers, so a room that lists "Unknown" for everybody is a
-    // thing that cannot happen.
-    people = (room && Array.isArray(room.people)) ? room.people : [];
-    if (myId() && !ids.includes(myId())) {
-      // The server dropped the seat: the socket blinked, or a moderator
-      // disconnected it. Re-seating is honest; pretending is not.
-      seat = await Api.voiceMeshJoin(state.channel.id);
-      ids = ((seat && seat.participants) || []).map(String);
-    }
+    const room = await Api.voiceMeshPeers(channel.id);
+    if (state.channel !== channel || epoch !== mediaEpoch || leaving || !Array.isArray(room?.participants)) return;
+    ids = room.participants.map(String);
+    people = Array.isArray(room.people) ? room.people : [];
   } catch {
-    // A failed poll does not end the room. The transport may be between
-    // reconnects; the next tick judges again.
+    // A failed poll is not evidence that the server removed the seat.
     return;
   }
 
+  if (myId() && !ids.includes(myId())) {
+    // A missing seat is authoritative. Never rejoin automatically: that
+    // would undo a moderator disconnect and reopen local capture.
+    await endSeat({ removed: true });
+    return;
+  }
+  ids = ids.filter(userId => userId !== myId());
   const byId = new Map(people.map((person) => [String(person.userId), person]));
   for (const userId of ids) {
     peerRow(userId, byId.get(String(userId)));
@@ -667,7 +693,7 @@ async function refreshRoom() {
 // ---- join and leave -------------------------------------------------------------
 
 export async function join(channel) {
-  if (joining || state.joined) return state;
+  if (joining || leaving || state.joined) return state;
   joining = true;
   try {
     const c = await capabilities();
@@ -772,12 +798,20 @@ export async function join(channel) {
   }
 }
 
-export async function leave() {
+export function leave() {
+  return endSeat();
+}
+
+async function endSeat({ removed = false } = {}) {
+  if (leaving) return state;
+  leaving = true;
+  mediaEpoch += 1;
+  removingDeviceListener?.();
+  removingDeviceListener = null;
   state.connection = 'leaving';
   const channel = state.channel;
-  if (channel) {
-    for (const peerId of peers.keys()) await signalTo(peerId, 'leave', {});
-  }
+  const notices = channel && !removed
+    ? [...peers.keys()].map(peerId => signalTo(peerId, 'leave', {})) : [];
   if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
   if (pulseTimer) { clearInterval(pulseTimer); pulseTimer = 0; }
   for (const fn of unsubs) { try { fn(); } catch { /* gone */ } }
@@ -808,12 +842,14 @@ export async function leave() {
   state.muted = false;
   state.deafened = false;
   state.listenOnly = false;
-  state.note = '';
+  state.note = removed ? 'The server ended your voice session. Join again if you want to return.' : '';
   emit();
-  if (channel) {
+  await Promise.allSettled(notices);
+  if (channel && !removed) {
     // The seat clears on the socket close as well; this ask is the polite one.
     try { await Api.voiceMeshLeave(channel.id); } catch { /* the room forgets either way */ }
   }
+  leaving = false;
   return state;
 }
 
@@ -841,28 +877,8 @@ export function setDeafened(deafened) {
 }
 
 export function enableMic() {
-  // A refused microphone becomes a granted one without leaving the room; the
-  // added track triggers each peer's renegotiation through the same offer path.
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve(state);
-  return openMicrophone(state.inputDeviceId).then((stream) => {
-    const track = stream && stream.getAudioTracks()[0];
-    if (!track) return state;
-    localStream = stream;
-    state.listenOnly = false;
-    if (!audioContext) {
-      try { audioContext = new window.AudioContext(); } catch { audioContext = null; }
-    }
-    selfWatch = speakingOf(stream);
-    for (const peer of peers.values()) {
-      try { peer.pc.addTrack(track, stream); } catch { /* renegotiation covers it */ }
-    }
-    note('');
-    emit();
-    return state;
-  }).catch(() => {
-    note('The microphone was not granted; you are still listening only.');
-    return state;
-  });
+  if (!state.joined || !state.listenOnly) return Promise.resolve(state);
+  return setInputDevice(state.inputDeviceId);
 }
 
 export function pulse() {
