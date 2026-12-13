@@ -31,7 +31,7 @@ const { assertEntry, copyPublishedTree, checkPublishedTree } = require('./publis
 const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
 
 // Update the pin deliberately when promoting a new product build.
-const REF = process.env.TRYCORD_REF || '10c221ae2be82936bce10151eda6f722b41ed285';
+const REF = process.env.TRYCORD_REF || 'd80b9e9cb5cb56d0229905e91d9009e353173356';
 
 // The repository this deployment itself lives in.
 //
@@ -243,11 +243,8 @@ function build() {
     fs.copyFileSync(path.join(DIST, 'documentation.html'), path.join(DIST, 'docs.html'));
   }
 
-  // The public pages and the WAC both reference /assets/... absolutely, but the
-  // WAC now lives under dist/app/ and the product repo keeps exactly one copy
-  // of the brand images (in trycord-client/assets). Republish them at the
-  // deployment root so the static site resolves them.
-  copyPublishedTree(path.join(app, 'assets'), path.join(DIST, 'assets'));
+  // The public site uses the source assets. Compiled chunks belong only to /app/assets.
+  copyPublishedTree(path.join(SRC, 'frontend', 'assets'), path.join(DIST, 'assets'));
 
   // Deployment-local page revisions. The product repo owns the canonical
   // public/; anything an operator of this deployment needs to say differently

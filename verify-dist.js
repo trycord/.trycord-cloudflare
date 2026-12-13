@@ -110,6 +110,10 @@ ok('the modern app shell owns /app/', shell.includes('<meta name="trycord-auth" 
 const entry = [...shell.matchAll(/(?:src|href)="\.\/(assets\/client-[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
 ok('the Vite JS entry and stylesheet exist', entry.some((f) => f.endsWith('.js')) &&
   entry.some((f) => f.endsWith('.css')) && entry.every((f) => has('app/' + f)), entry.join(', '));
+const rootBundles = fs.readdirSync(path.join(DIST, 'assets'), { withFileTypes: true })
+  .filter((f) => f.isFile() && /\.(?:js|css)$/.test(f.name) && has('app/assets/' + f.name));
+ok('compiled app chunks are not duplicated at the site root', rootBundles.length === 0,
+  rootBundles.map((f) => f.name).join(', '));
 ok('index.html is substantial', has('index.html') &&
   fs.statSync(path.join(DIST, 'index.html')).size > 2000, 'too small');
 for (const f of ['terms', 'privacy']) {
