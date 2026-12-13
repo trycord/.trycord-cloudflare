@@ -30,7 +30,7 @@ const path = require('path');
 const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
 
 // Update the pin deliberately when promoting a new product build.
-const REF = process.env.TRYCORD_REF || '030fe6acb4ccd99a44436085d0f1cb4593d6de0b';
+const REF = process.env.TRYCORD_REF || 'bf891312df9d46b409572475ed14fd45ff1cc85d';
 
 // The repository this deployment itself lives in.
 //
