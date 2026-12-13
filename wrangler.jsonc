@@ -15,7 +15,7 @@
   // running rather than the client of whatever release this tree was built
   // from. The build writes this value, so the two cannot drift apart.
   "vars": {
-    "BACKEND_ORIGIN": "https://api.trycord.dev"
+    "BACKEND_ORIGIN": "https://trycord-api.wispbyte.app"
   },
   "observability": {
     "enabled": true

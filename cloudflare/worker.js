@@ -186,12 +186,17 @@ export default {
       '/login': '/app/login',
       '/register': '/app/register',
       '/forgot': '/app/forgot',
+      '/reset-password': '/app/reset-password',
+      '/verify-email': '/app/verify-email',
       '/home': '/app/home',
     };
     // A trailing slash is the same path: `/home/` is `/home`.
-    const alias = APP_ALIASES[path] || APP_ALIASES[path.replace(/\/+$/, '')];
+    const clean = path.replace(/\/+$/, '').replace(/\.html$/i, '');
+    const alias = APP_ALIASES[clean] || (/^\/(?:reset-password|verify-email)\/[^/]+$/.test(path) ? '/app' + path : null);
     if (alias) {
-      return Response.redirect(new URL(alias, request.url), 302);
+      const destination = new URL(alias, request.url);
+      destination.search = url.search;
+      return Response.redirect(destination, 302);
     }
 
     // The origin also serves the Mobile module at the origin-root alias /mobile/
@@ -241,6 +246,8 @@ export default {
     // asset binding redirects a request for an index file to its directory -
     // which is the same redirect that broke the fallback below.
     if (path === '/app/') {
+      const origin = backendOrigin(env);
+      if (origin) return proxyApp(request, env, origin);
       return env.ASSETS.fetch(new Request(new URL('/app/', request.url), request));
     }
 

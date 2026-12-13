@@ -1,6 +1,4 @@
 {
   "backendUrl": "https://trycord-api.wispbyte.app",
-  "fallbackUrls": [
-    "https://trycord-api.wispbyte.app"
-  ]
+  "fallbackUrls": []
 }

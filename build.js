@@ -261,6 +261,8 @@ function build() {
   writeBaseHref(path.join(app, 'index.html'), APP_MOUNT);
 
   writeBackendConfig(path.join(app, 'backend.json'));
+  const mobileBackend = path.join(app, 'mobile', 'backend.json');
+  if (fs.existsSync(mobileBackend)) writeBackendConfig(mobileBackend);
   writeWorkerBackendOrigin(path.join(ROOT, 'wrangler.jsonc'));
   // The public site reads the instance's API too - the demo and the community
   // directory - and on this deployment the site and the API are different
@@ -345,6 +347,14 @@ if (!/^https?:\/\//i.test(BACKUP_URL)) {
   throw new Error('TRYCORD_BACKEND_URL must be an absolute http(s) URL, got: ' + BACKUP_URL);
 }
 
+// Hosted app proxy and hosted browser config must use the same live backend.
+const HOSTED_BACKEND = new URL(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://trycord-api.wispbyte.app');
+if (HOSTED_BACKEND.protocol !== 'https:' || HOSTED_BACKEND.username || HOSTED_BACKEND.password ||
+  HOSTED_BACKEND.pathname !== '/' || HOSTED_BACKEND.search || HOSTED_BACKEND.hash) {
+  throw new Error('TRYCORD_DEPLOY_ORIGIN must be an HTTPS origin without credentials or a path');
+}
+const hostedOrigin = HOSTED_BACKEND.origin;
+
 function writeBackendConfig(dest) {
   let cfg = {};
   const existing = path.join(clientDir(), 'backend.json');
@@ -353,9 +363,8 @@ function writeBackendConfig(dest) {
       throw new Error('trycord-client/backend.json is not valid JSON: ' + e.message);
     }
   }
-  const fallbacks = Array.isArray(cfg.fallbackUrls) ? cfg.fallbackUrls.filter(Boolean) : [];
-  if (!fallbacks.includes(BACKUP_URL)) fallbacks.push(BACKUP_URL);
-  const out = Object.assign({}, cfg, { fallbackUrls: fallbacks });
+  const fallbacks = [BACKUP_URL].filter(value => value !== hostedOrigin);
+  const out = Object.assign({}, cfg, { backendUrl: hostedOrigin, fallbackUrls: fallbacks });
   fs.writeFileSync(dest, JSON.stringify(out, null, 2) + '\n');
   process.stdout.write(`  app/backend.json: ${out.backendUrl || '(unset)'} + ${fallbacks.length} fallback(s)\n`);
 }
@@ -368,18 +377,7 @@ function writeBackendConfig(dest) {
 // written from, so the two cannot drift apart: a deployment that points at
 // one instance points at it everywhere.
 function writeWorkerBackendOrigin(dest) {
-  let cfg = {};
-  const existing = path.join(clientDir(), 'backend.json');
-  if (fs.existsSync(existing)) {
-    try { cfg = JSON.parse(fs.readFileSync(existing, 'utf8')); } catch (e) {
-      throw new Error('trycord-client/backend.json is not valid JSON: ' + e.message);
-    }
-  }
-  const backendUrl = String(cfg.backendUrl || '').trim();
-  if (!/^https?:\/\//i.test(backendUrl)) {
-    throw new Error('the deployment has no API address to give the worker');
-  }
-  const origin = new URL(backendUrl).origin;
+  const origin = hostedOrigin;
 
   // The configuration is JSONC - it carries comments - so it is edited as
   // text rather than parsed and re-written, which would throw the comments
@@ -403,17 +401,7 @@ function writeWorkerBackendOrigin(dest) {
 // the address only: the public pages do not fail over, so a backup would only
 // confuse them.
 function writeSiteBackendConfig(dest) {
-  let cfg = {};
-  const existing = path.join(clientDir(), 'backend.json');
-  if (fs.existsSync(existing)) {
-    try { cfg = JSON.parse(fs.readFileSync(existing, 'utf8')); } catch (e) {
-      throw new Error('trycord-client/backend.json is not valid JSON: ' + e.message);
-    }
-  }
-  const backendUrl = String(cfg.backendUrl || '').trim();
-  if (!/^https?:\/\//i.test(backendUrl)) {
-    throw new Error('the deployment has no API address to give the public site');
-  }
+  const backendUrl = hostedOrigin;
   fs.writeFileSync(dest, JSON.stringify({ backendUrl }, null, 2) + '\n');
   process.stdout.write('  backend.json: ' + backendUrl + '\n');
 }
