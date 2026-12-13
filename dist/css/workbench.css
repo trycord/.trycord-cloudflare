@@ -127,16 +127,11 @@
   .workbench-lead > p:not(.workbench-label) { animation-delay: 100ms; }
   .workbench-paths { animation-delay: 150ms; }
   .workbench-screen { animation: workbench-arrive 650ms .16s cubic-bezier(.15,.55,.25,1) both; }
-  .workbench-stage::before { animation: workbench-sheen 1450ms cubic-bezier(.2,.8,.25,1) both; }
   :is(.workbench-paths, .workbench-entries) a svg { transition: transform 180ms ease-out; }
   :is(.workbench-paths, .workbench-entries) a:is(:hover, :focus-visible) svg { transform: translateX(3px); }
 }
 @keyframes workbench-arrive {
   from { opacity: .58; transform: translateY(9px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes workbench-sheen {
-  from { opacity: .38; transform: translateX(-6%); }
   to { opacity: 1; transform: none; }
 }
 @media (max-width: 710px) {
@@ -386,4 +381,57 @@
   .workbench-image { aspect-ratio: 390 / 844; }
   .workbench-screen { width: min(100%, 290px); }
   .ember-docs .ember-doc-head h1 { font-size: clamp(2.3rem, 10.5vw, 3.5rem); }
+}
+
+/* Quiet, static Ember light; keep the layout and the real interface captures. */
+.ember-workbench {
+  --landing-floor: #141113;
+  --landing-edge: #281a17;
+  --landing-glass: color-mix(in srgb, #231d20 86%, transparent);
+  --landing-specular: #ffd0af18;
+  --landing-sheen: #ffffff07;
+  --landing-edge-active: #c481606e;
+  background: linear-gradient(158deg, transparent 4%, var(--landing-edge) 29%, var(--landing-floor) 57%);
+}
+:root[data-theme='light'] .ember-workbench {
+  --landing-floor: #f7f1ea;
+  --landing-edge: #f3e5d9;
+  --landing-glass: color-mix(in srgb, #fff8f1 89%, transparent);
+  --landing-specular: #ae59251f;
+  --landing-sheen: #ffffff68;
+  --landing-edge-active: #a6533670;
+}
+.ember-workbench :is(.workbench-paths .ember-door, .workbench-demo, .workbench-entries > a) {
+  background: var(--color-surface-elevated);
+  background: linear-gradient(144deg, var(--landing-sheen), transparent 70%), var(--landing-glass);
+  box-shadow: inset 0 1px 0 var(--landing-specular);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .ember-workbench :is(.workbench-demo, .workbench-entries > a) {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+.ember-workbench .workbench-list {
+  border: 1px solid var(--editorial-line);
+  border-radius: var(--editorial-corner);
+  padding-inline: clamp(.85rem, 2.4vw, 1.65rem);
+  background: linear-gradient(145deg, var(--landing-sheen), transparent 68%), var(--landing-glass);
+  box-shadow: inset 0 1px 0 var(--landing-specular);
+}
+.ember-workbench .workbench-list > div:first-child { border-top: 0; }
+.ember-workbench .workbench-list > div:last-child { border-bottom: 0; }
+.ember-workbench .workbench-close { background: color-mix(in srgb, var(--landing-edge) 38%, var(--landing-floor)); }
+.ember-workbench .workbench-entries strong { font-size: clamp(1.05rem, 2vw, 1.35rem); }
+.ember-workbench .workbench-entries small { margin-top: .3rem; font-size: .86rem; line-height: 1.5; max-width: 47ch; }
+.ember-workbench .workbench-proof-links { margin-top: .35rem; }
+.ember-workbench :is(.workbench-paths .ember-door, .workbench-entries > a):is(:hover, :focus-visible),
+.ember-workbench .workbench-demo:focus-within { border-color: var(--landing-edge-active); }
+@media (prefers-reduced-motion: no-preference) {
+  .ember-workbench :is(.workbench-paths .ember-door, .workbench-entries > a, .workbench-demo) {
+    transition: border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ember-workbench :is(.workbench-paths .ember-door, .workbench-entries > a):hover { transform: translateY(-2px); }
 }

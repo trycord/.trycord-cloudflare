@@ -187,6 +187,8 @@ console.log('\n--- the public support desk opens the mounted ticket app ---');
 console.log('\n--- the homepage has self-contained styling and preview images ---');
 {
   const home = await hit('/');
+  if (!home.body.includes('<title>Trycord | Community chat</title>') ||
+      !home.body.includes('rel="icon" href="data:image/svg+xml;base64,')) fail('Homepage title or embedded icon is missing.');
   const styles = [...home.body.matchAll(/<style data-home-style="([^"]+)">([\s\S]*?)<\/style>/g)];
   if (styles.length !== 4) fail('The homepage did not include its four stylesheets.');
   for (const [, file, inline] of styles) {
@@ -237,6 +239,16 @@ for (const file of ['/backend.json', '/app/backend.json', '/app/mobile/backend.j
   const result = await hit(file);
   if (result.status !== 200 || JSON.parse(result.body).backendUrl !== new URL(process.env.TRYCORD_DEPLOY_ORIGIN || 'https://api.trycord.dev').origin) fail('wrong API at ' + file);
 }
+{
+  const login = await hit('/app/login');
+  const raw = login.body.match(/<script type="application\/json" id="trycord-hosted-endpoints">([^<]+)<\/script>/)?.[1];
+  const embedded = raw && JSON.parse(raw);
+  const deployed = JSON.parse((await hit('/app/backend.json')).body);
+  if (!embedded || !embedded.connectionSelector || embedded.backendUrl !== deployed.backendUrl ||
+      JSON.stringify(embedded.fallbackUrls) !== JSON.stringify(deployed.fallbackUrls)) {
+    fail('The sign-in document does not carry the configured hosted endpoints.');
+  }
+}
 console.log('\n--- the Desktop SPA fallback: every app route ---');
 const APP = ['/app/', '/app/home', '/app/dms', '/app/dms/abc', '/app/friends', '/app/notifications',
   '/app/menu', '/app/discover', '/app/support', '/app/settings', '/app/settings/privacy',
@@ -246,7 +258,9 @@ const APP = ['/app/', '/app/home', '/app/dms', '/app/dms/abc', '/app/friends', '
   '/app/server/abc/channel/xyz/pins', '/app/server/abc/members', '/app/server/abc/roles',
   '/app/server/abc/settings', '/app/c/slug', '/app/c/slug/channel/general',
   '/app/users/abc', '/app/invite/CODE', '/app/servers/new', '/app/login', '/app/register', '/app/forgot',
-  '/app/account', '/app/support/appeals'];
+  '/app/account', '/app/support/appeals', '/app/federation',
+  '/app/federation/community/eu.trycord.test/ember-test',
+  '/app/federation/community/eu.trycord.test/ember-test/channel/general'];
 {
   let n = 0;
   for (const p of APP) {

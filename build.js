@@ -44,6 +44,9 @@ const EXPANSION_REF = '34275cbfa21bf285d41b54c6c8329d6e147abecf';
 const SETTINGS_REF = '021279b601d1f6497906cce4005ecd8ae2248ec6';
 const SHOWCASE_REF = '959db7c8fc3b45af87deeb5a5faa67a2febee6d5';
 const HOME_MEDIA_REF = '835347c7f8af5bc0fae32b7a3b8494101b10b32c';
+const HOME_COPY_REF = '8929403e3f5236e0f9072a8e01a363e906b7eba0';
+const FEDERATED_RAIL_REF = '56f931a09b4a6c1a218ee7447abcff567ec44796';
+const HOSTED_PICKER_REF = 'd40b0154341af0084b8889d0ad961ae9e011eb17';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -299,6 +302,9 @@ function buildClient() {
     git('-C', SRC, 'checkout', SETTINGS_REF, '--', 'frontend/src/platform/api.ts');
     stageSnapshot('public showcase', SETTINGS_REF, SHOWCASE_REF, ['public']);
     stageSnapshot('compact homepage media', SHOWCASE_REF, HOME_MEDIA_REF, ['public/media']);
+    stageSnapshot('homepage stories and motion', HOME_MEDIA_REF, HOME_COPY_REF, ['public/home.html', 'public/css']);
+    stageSnapshot('joined Continuum servers', HOME_COPY_REF, FEDERATED_RAIL_REF, ['frontend/src', 'frontend/tests/parity']);
+    stageSnapshot('hosted endpoint picker', FEDERATED_RAIL_REF, HOSTED_PICKER_REF, ['frontend/src', 'frontend/tests/parity']);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -338,7 +344,9 @@ function fingerprintHomeAssets(home) {
     const mime = path.extname(file) === '.webp' ? 'image/webp' : 'image/png';
     return '"data:' + mime + ';base64,' + fs.readFileSync(file).toString('base64') + '"';
   });
-  fs.writeFileSync(home, embedded);
+  const iconPath = '/assets/trycord-assets/app/favicon.svg';
+  const icon = fs.readFileSync(path.join(SRC, 'frontend', iconPath.slice(1))).toString('base64');
+  fs.writeFileSync(home, embedded.replace('rel="icon" href="' + iconPath + '"', 'rel="icon" href="data:image/svg+xml;base64,' + icon + '"'));
 }
 
 function build() {
@@ -403,7 +411,8 @@ function build() {
   applyOverrides(path.join(ROOT, 'public-overrides'));
   writeBaseHref(path.join(app, 'index.html'), APP_MOUNT);
 
-  writeBackendConfig(path.join(app, 'backend.json'));
+  const appConfig = writeBackendConfig(path.join(app, 'backend.json'));
+  writeHostedEndpoints(path.join(app, 'index.html'), appConfig);
   const mobileBackend = path.join(app, 'mobile', 'backend.json');
   if (fs.existsSync(mobileBackend)) writeBackendConfig(mobileBackend);
   // The public site reads the instance's API too - the demo and the community
@@ -479,6 +488,15 @@ function writeBackendConfig(dest) {
   const current = fs.existsSync(existing) ? JSON.parse(fs.readFileSync(existing, 'utf8')) : {};
   const out = { ...current, backendUrl: hostedOrigin, fallbackUrls, connectionSelector: true };
   fs.writeFileSync(dest, JSON.stringify(out, null, 2) + '\n');
+  return out;
+}
+
+function writeHostedEndpoints(dest, { backendUrl, fallbackUrls, connectionSelector }) {
+  const html = fs.readFileSync(dest, 'utf8');
+  if (!html.includes('</head>')) throw new Error('App document has no head for hosted endpoint configuration.');
+  const payload = JSON.stringify({ backendUrl, fallbackUrls, connectionSelector }).replace(/</g, '\\u003c');
+  const tag = '<script type="application/json" id="trycord-hosted-endpoints">' + payload + '</script>';
+  fs.writeFileSync(dest, html.replace('</head>', tag + '\n</head>'));
 }
 
 function writeSiteBackendConfig(dest) {
@@ -506,7 +524,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

@@ -11,6 +11,9 @@
   "settingsCommit": "021279b601d1f6497906cce4005ecd8ae2248ec6",
   "showcaseCommit": "959db7c8fc3b45af87deeb5a5faa67a2febee6d5",
   "homeMediaCommit": "835347c7f8af5bc0fae32b7a3b8494101b10b32c",
+  "homeCopyCommit": "8929403e3f5236e0f9072a8e01a363e906b7eba0",
+  "federatedRailCommit": "56f931a09b4a6c1a218ee7447abcff567ec44796",
+  "hostedPickerCommit": "d40b0154341af0084b8889d0ad961ae9e011eb17",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-13T19:29:07.894Z"
+  "builtAt": "2026-12-13T19:44:07.374Z"
 }
