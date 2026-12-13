@@ -35,6 +35,14 @@ const COMPATIBLE_REF = '0ef44c51e405251eb18bc78f3949b05d5289df78';
 const REF = process.env.TRYCORD_REF || COMPATIBLE_REF;
 const AUTH_STYLE_REF = '0b65af42fe7b75e8e913649aba76f850e7204b03';
 const AUTH_STYLE_PATHS = ['frontend/src/screens/AuthFrame.tsx', 'frontend/src/screens/auth-frame.css', 'public/css/site.css'];
+const ADMIN_CLIENT_REF = 'be05c1fac0ca323ff0ab42030e3b07b731a08689';
+const ADMIN_CLIENT_PATHS = [
+  'frontend/client.html',
+  'frontend/src/platform/platformAdminApi.ts',
+  ...['AdminConfiguration.tsx', 'AdminMailSettings.tsx', 'AdminPublicPages.tsx', 'AdminVoiceSettings.tsx',
+    'IncidentConsole.tsx', 'PlatformAdmin.tsx', 'admin-configuration.css', 'admin-mail-settings.css',
+    'admin-publishing.css', 'admin-voice-settings.css', 'platform-admin.css'].map(name => 'frontend/src/screens/' + name),
+];
 
 // The repository this deployment itself lives in.
 //
@@ -186,18 +194,24 @@ function clientDir() {
   return path.join(SRC, 'frontend', 'dist');
 }
 
-function stageAuthStyle() {
-  if (REF !== COMPATIBLE_REF) return;
-  git('-C', SRC, 'fetch', '--quiet', '--depth', '2', 'origin', AUTH_STYLE_REF);
-  const patch = execFileSync('git', ['-C', SRC, 'diff', '--binary', AUTH_STYLE_REF + '^', AUTH_STYLE_REF, '--', ...AUTH_STYLE_PATHS]);
-  if (!patch.length) throw new Error('The pinned Ember auth update has no deployment changes.');
-  execFileSync('git', ['-C', SRC, 'apply', '--check'], { input: patch });
-  execFileSync('git', ['-C', SRC, 'apply'], { input: patch });
-  process.stdout.write(`auth styling from ${AUTH_STYLE_REF}\n`);
+function stagePatch(label, from, to, paths) {
+  git('-C', SRC, 'fetch', '--quiet', '--depth', '2', 'origin', to);
+  const patch = execFileSync('git', ['-C', SRC, 'diff', '--binary', from, to, '--', ...paths]);
+  if (!patch.length) throw new Error('The pinned ' + label + ' update has no deployment changes.');
+  // This is the build-owned checkout. Clean only overlay paths that an older
+  // build may have left untracked; stage new paths so forced checkout resets
+  // both the index and worktree before the next build.
+  git('-C', SRC, 'clean', '-f', '--', ...paths);
+  execFileSync('git', ['-C', SRC, 'apply', '--check', '--index'], { input: patch });
+  execFileSync('git', ['-C', SRC, 'apply', '--index'], { input: patch });
+  process.stdout.write(`${label} from ${to}\n`);
 }
 
 function buildClient() {
-  stageAuthStyle();
+  if (REF === COMPATIBLE_REF) {
+    stagePatch('auth styling', AUTH_STYLE_REF + '^', AUTH_STYLE_REF, AUTH_STYLE_PATHS);
+    stagePatch('administration client', COMPATIBLE_REF, ADMIN_CLIENT_REF, ADMIN_CLIENT_PATHS);
+  }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
   for (const args of [['ci', '--include=dev', '--no-audit', '--no-fund'], ['run', 'build']]) {
@@ -371,7 +385,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
