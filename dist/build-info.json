@@ -31,6 +31,7 @@
   "fullBleedDmCommit": "5ac4b80d8e70dc7d08595514f483fd2d60b46863",
   "adminRemakeCommit": "b394bef8027ad365e6e23ff81905fb665b19ac2f",
   "loadingAdminEntryCommit": "8025cdcd5d8b88ec00411554cc9f1998b21e27c1",
+  "voiceEntryCommit": "eac2a4b3228a8b73f55f33e0bf5bb46c538b0017",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-13T21:47:45.098Z"
+  "builtAt": "2026-12-13T21:53:21.362Z"
 }
