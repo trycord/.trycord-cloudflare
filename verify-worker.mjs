@@ -172,6 +172,15 @@ console.log('\n--- app caching keeps documents current and hashed chunks reusabl
   }
 }
 
+console.log('\n--- the public support desk opens the mounted ticket app ---');
+{
+  const landing = await hit('/support');
+  const desk = await hit('/support/tickets');
+  if (landing.status !== 200 || landing.desktop || !landing.body.includes('href="/support/tickets"') ||
+      desk.status !== 200 || !desk.desktop || !desk.base.includes('/app/')) {
+    fail('The support landing or its ticket application is not reachable.');
+  }
+}
 console.log('\n--- public assets still served ---');
 {
   let n = 0;

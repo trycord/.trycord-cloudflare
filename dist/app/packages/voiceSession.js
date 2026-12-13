@@ -38,6 +38,7 @@ const state = {
   // The joined channel, or null while idle.
   channel: null,
   joined: false,
+  provider: null,
   muted: false,
   deafened: false,
   // True when the browser could not supply a microphone; the seat stays and hears.
@@ -117,7 +118,7 @@ export async function capabilities(force) {
   try {
     const res = await Api.voiceCapabilities();
     const flags = (res && res.features && res.features.voiceVideo) || {};
-    caps = { enabled: !!flags.enabled, provider: flags.provider || '', detail: '' };
+    caps = { enabled: !!flags.enabled, provider: flags.provider || '', screenSharing: flags.screenSharing === true, detail: '' };
   } catch {
     // An unreachable backend is not the same as voice being switched off, and
     // reading it that way would hide a real outage behind a flag.
@@ -372,7 +373,8 @@ export async function startScreenShare() {
     emit();
     return state;
   }
-  if (state.sharing) return state;
+  if (state.sharing || !state.joined) return state;
+  const channel = state.channel;
   let stream = null;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
@@ -381,8 +383,13 @@ export async function startScreenShare() {
     emit();
     return state;
   }
+  if (!state.joined || state.channel !== channel || state.sharing) {
+    for (const track of stream?.getTracks() || []) track.stop();
+    return state;
+  }
   const track = stream && stream.getVideoTracks()[0];
   if (!track) {
+    for (const item of stream?.getTracks() || []) item.stop();
     note('The screen was not shared; there was no picture in it.');
     emit();
     return state;
@@ -505,6 +512,14 @@ function buildPeer(userId) {
     }
   }
 
+  // A member joining during a share needs the existing video, not only
+  // videos started after their peer connection was created.
+  if (localShare) {
+    for (const track of localShare.getVideoTracks()) {
+      try { peer.pc.addTrack(track, localShare); } catch { /* an ended capture cannot be sent */ }
+    }
+  }
+
   peer.pc.ontrack = (event) => {
     const remote = event.streams && event.streams[0];
     if (!remote) return;
@@ -512,8 +527,21 @@ function buildPeer(userId) {
     // the audio, so the room can show the picture without the microphone
     // hearing it.
     if (event.track && event.track.kind === 'video') {
-      state.sharedScreens[String(userId)] = remote;
-      emit();
+      const id = String(userId);
+      const publish = () => {
+        if (peers.get(id) !== peer) return;
+        state.sharedScreens[id] = remote;
+        emit();
+      };
+      const hide = () => {
+        if (state.sharedScreens[id] !== remote) return;
+        delete state.sharedScreens[id];
+        emit();
+      };
+      event.track.addEventListener('unmute', publish);
+      event.track.addEventListener('mute', hide);
+      event.track.addEventListener('ended', hide, { once: true });
+      if (!event.track.muted) publish();
       return;
     }
     peer.audio.srcObject = remote;
@@ -721,6 +749,7 @@ export async function join(channel) {
     state.channel = { id: channel.id, serverId: channel.serverId, name: channel.name, type: channel.type };
     state.participants = [];
     state.joined = true;
+    state.provider = seat?.provider || null;
     state.connection = 'connecting';
     state.listenOnly = false;
     state.muted = false;
@@ -837,6 +866,7 @@ async function endSeat({ removed = false } = {}) {
   destroyPeers();
   state.channel = null;
   state.joined = false;
+  state.provider = null;
   state.connection = 'idle';
   state.participants = [];
   state.muted = false;

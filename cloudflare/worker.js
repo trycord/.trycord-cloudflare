@@ -168,6 +168,7 @@ export default {
       '/trust-and-safety': '/trust-and-safety.html',
     };
 
+    if (path.replace(/\/+$/, '') === '/support/tickets') return appShell(request, env, '/app/');
     const publicPath = publicRoutes[path.replace(/\/+$/, '') || '/'];
     if (publicPath) {
       const page = await env.ASSETS.fetch(new Request(new URL(publicPath, request.url), request));

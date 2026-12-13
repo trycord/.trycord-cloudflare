@@ -39,6 +39,55 @@ const STARTUP_REF = '23737a3e49a6f3288aec506407f23d0d843132fa';
 const LOGO_REF = 'a6c260931fc988f3e0a0c1afbbbf470cf2d2137a';
 const OCCUPANTS_REF = '7cced5e6523c09afd20b86689a87caa0b56a40fe';
 const WORKSPACE_LOAD_REF = '904020340a393cd7a612e80162586f3d1597431a';
+const EXPANSION_REF = '34275cbfa21bf285d41b54c6c8329d6e147abecf';
+const EXPANSION_PATHS = [
+  "frontend/packages/voiceSession.js",
+  "frontend/src/app/App.tsx",
+  "frontend/src/app/Shell.tsx",
+  "frontend/src/app/channel-activity.css",
+  "frontend/src/features/community/MemberManagement.tsx",
+  "frontend/src/features/members/ContextMemberManagement.tsx",
+  "frontend/src/features/messages/Composer.tsx",
+  "frontend/src/features/messages/MessageText.tsx",
+  "frontend/src/features/messages/ThreadDialog.tsx",
+  "frontend/src/features/messages/mention-completion.css",
+  "frontend/src/features/messages/mentionCompletion.ts",
+  "frontend/src/features/support/SupportDesk.tsx",
+  "frontend/src/features/support/support-desk.css",
+  "frontend/src/features/voice/ChannelOccupants.tsx",
+  "frontend/src/features/voice/channel-occupants.css",
+  "frontend/src/platform/api.ts",
+  "frontend/src/platform/channelActivity.ts",
+  "frontend/src/platform/legacy.ts",
+  "frontend/src/platform/platformAdminApi.ts",
+  "frontend/src/platform/router.ts",
+  "frontend/src/platform/supportLinks.ts",
+  "frontend/src/screens/AdminAccountEnforcement.tsx",
+  "frontend/src/screens/AdminMailSettings.tsx",
+  "frontend/src/screens/ChannelConversation.tsx",
+  "frontend/src/screens/PageDirectory.tsx",
+  "frontend/src/screens/PlatformAdmin.tsx",
+  "frontend/src/screens/VoiceMedia.tsx",
+  "public/support.html"
+];
+// These screens had diverged before the pinned base; take them and their direct feature assets as a unit.
+const EXPANSION_SNAPSHOTS = [
+  'frontend/src/platform/pagesApi.ts',
+  'frontend/src/screens/AuthPasswordField.tsx',
+  'frontend/src/screens/auth-password-field.css',
+  "frontend/src/features/members/MemberSidebar.tsx",
+  "frontend/src/screens/SignIn.tsx",
+  "frontend/src/screens/VoiceRoom.tsx",
+  "frontend/src/screens/voice-media.css",
+  "frontend/src/features/members/CommunityMemberProfile.tsx",
+  "frontend/src/features/members/community-member-profile.css",
+  "frontend/src/features/members/member-roster.css",
+  "frontend/src/features/profiles/ProfileBadges.tsx",
+  "frontend/src/features/profiles/profile-badges.css",
+  "frontend/src/features/music/Music.tsx",
+  "frontend/src/features/music/music.css",
+  "frontend/src/platform/communityProfiles.ts"
+];
 const WORKSPACE_LOAD_PATHS = ['frontend/src/main.tsx', 'frontend/src/app/App.tsx', 'frontend/src/app/AppLoadBoundary.tsx'];
 const OCCUPANTS_PATHS = ['frontend/src/app/Shell.tsx', 'frontend/src/platform/api.ts', 'frontend/src/features/voice/ChannelOccupants.tsx', 'frontend/src/features/voice/channel-occupants.css'];
 const LOGO_PATHS = ['frontend/client.html', 'frontend/src/app/Shell.tsx', 'frontend/src/screens/AuthFrame.tsx'];
@@ -228,6 +277,8 @@ function buildClient() {
     stagePatch('embedded client mark', LOGO_REF + '^', LOGO_REF, LOGO_PATHS);
     stagePatch('voice channel occupants', OCCUPANTS_REF + '^', OCCUPANTS_REF, OCCUPANTS_PATHS);
     stagePatch('workspace lazy loading', WORKSPACE_LOAD_REF + '^', WORKSPACE_LOAD_REF, WORKSPACE_LOAD_PATHS);
+    stagePatch('community and support workflows', WORKSPACE_LOAD_REF, EXPANSION_REF, EXPANSION_PATHS);
+    git('-C', SRC, 'checkout', EXPANSION_REF, '--', ...EXPANSION_SNAPSHOTS);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -407,7 +458,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
