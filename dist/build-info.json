@@ -46,6 +46,7 @@
   "glassRefinementCommit": "2cb8eb9fcbc71d520cf49d5898da0abaca9affce",
   "connectionReviewCommit": "d7d226067f6824afa26d078092ae66bf2f66aaf3",
   "demoPolishCommit": "3d0a02a6ce7b24fb3c8aa00bb42a522cde9ced3b",
+  "standalonePortalCommit": "95eb505b1e607a90c80e80f3525f86a19a936955",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-14T06:41:09.286Z"
+  "builtAt": "2026-12-14T06:44:42.303Z"
 }

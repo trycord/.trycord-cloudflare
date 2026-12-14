@@ -116,6 +116,26 @@ const fail = (m) => { ok(false, m); bad++; };
   else ok(true, 'error response template is not an indexable page');
 }
 
+console.log('\n--- standalone developer portal ---');
+{
+  const paths = ['/developers/console','/developers/console/applications','/developers/console/keys','/developers/console/webhooks'];
+  for (const route of paths) {
+    const response = await hit(route);
+    if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">' ||
+        response.cache !== 'no-store' || response.robots !== 'noindex') fail('Standalone portal entry did not serve its app document: ' + route);
+  }
+  for (const [oldPath, nextPath] of [
+    ['/applications', '/developers/console/applications'],
+    ['/app/developer', '/developers/console/applications'],
+    ['/developer', '/developers/console/applications'],
+    ['/app/home/developer/keys', '/developers/console/keys'],
+    ['/app/developer/webhooks', '/developers/console/webhooks'],
+  ]) {
+    const response = await hit(oldPath);
+    if (response.status !== 302 || response.location !== 'https://trycord.dev' + nextPath) fail('Stale portal URL: ' + oldPath);
+  }
+  ok(true, 'checked standalone portal documents and legacy redirects');
+}
 console.log('\n--- public site must be untouched ---');
 {
   let n = 0;

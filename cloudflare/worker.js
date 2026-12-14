@@ -17,6 +17,7 @@
 // error a long way from the cause, instead of a 404 at the address that is wrong.
 const ASSET_PATH = /\.[a-z0-9]+$/i;
 const APP_CHUNK = /^\/app\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/;
+const PORTAL_PATH = /^\/developers\/console(?:\/(?:applications|keys|webhooks))?\/?$/;
 
 // Vite puts content hashes in these filenames. Documents and backend.json
 // must revalidate independently; neither is part of this asset class.
@@ -121,7 +122,7 @@ async function appShell(request, env, route) {
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store');
   const appPath = new URL(request.url).pathname;
-  if (/^\/app(?:\/mobile)?\/(?:login|register|forgot|two-step|reset-password|verify-email|invite|bot-install)(?:\/|$)/i.test(appPath)) {
+  if (PORTAL_PATH.test(appPath) || /^\/app(?:\/mobile)?\/(?:login|register|forgot|two-step|reset-password|verify-email|invite|bot-install)(?:\/|$)/i.test(appPath)) {
     headers.set('Referrer-Policy', 'no-referrer');
     headers.set('X-Robots-Tag', 'noindex');
   }
@@ -139,6 +140,15 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     if (path === ERROR_DOCUMENT) return notFound(request, env);
+    if (PORTAL_PATH.test(path)) return appShell(request, env, '/app/');
+    if (/^\/applications\/?$/.test(path)) {
+      return redirect(request, url, '/developers/console/applications');
+    }
+    const previousPortal = /^\/(?:app\/)?(?:home\/)?developer(?:\/(applications|keys|webhooks))?\/?$/.exec(path);
+    if (previousPortal) {
+      return redirect(request, url, '/developers/console/' + (previousPortal[1] || 'applications'));
+    }
+
 
     if (/^\/bot-install\/[A-Za-z0-9_-]{43}\/?$/.test(path)) {
       const destination = new URL('/app' + path, url);
