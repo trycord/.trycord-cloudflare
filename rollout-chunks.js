@@ -8,9 +8,9 @@ const path = require('node:path');
 // hashed JavaScript/CSS, never last release's HTML, config, or public pages.
 // Keep this bounded and rotate the references as releases age out.
 const PREVIOUS = [
+  '8bd5559c79a7cda390a402ccd8f58dea0f335d12',
   'b29eebc8ca5ee496bd9a3cef53902c4cb65b5219',
   '793655a4226f35fa827f0201648e2dc6f0bf2c38',
-  'a73d2245959134c6ed37ac2ccd6662c0fff180a8',
 ];
 const chunk = /^[\w.-]+-[\w-]{8}\.(?:js|css)$/;
 const assetPath = 'dist/app/assets/';
