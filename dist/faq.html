@@ -1906,6 +1906,15 @@ button { cursor: pointer; }
   .ember-workbench :is(.workbench-paths .ember-door, .workbench-entries > a):hover { transform: translateY(-2px); }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .workbench-lead h1 .workbench-type-pending { opacity: 0; }
+  .workbench-lead h1 .workbench-type-caret { position: relative; }
+  .workbench-lead h1 .workbench-type-caret::after {
+    content: ""; position: absolute; inset-block: .17em .13em; inset-inline-end: -.055em;
+    width: .033em; background: var(--color-accent-text); border-radius: 2px; pointer-events: none;
+  }
+}
+
 </style>
   <script src="/js/theme.js"></script>
 </head>

@@ -1,5 +1,4 @@
-// Public site behaviour. Loaded as an external file (the server CSP forbids
-// and readable without it.
+// Public site behaviour. Pages remain readable without JavaScript.
 (function () {
   'use strict';
 
@@ -12,6 +11,14 @@
       'Your community. Your server.',
       'A server for your people.',
       'Make it your own server.',
+      'Start a community. Keep the keys.',
+      'Good chat. Your own domain.',
+      'Come for the chat. Stay for the people.',
+      'A home for your community.',
+      'Your server, down to the details.',
+      'Open source. Open invite.',
+      'Keep the chat close.',
+      'Host a place worth coming back to.',
     ];
     var key = 'trycord.homeHeadline';
     var previous;
@@ -20,6 +27,52 @@
     var next = options[Math.floor(Math.random() * options.length)];
     headline.textContent = next;
     try { window.sessionStorage.setItem(key, next); } catch (_) {}
+    if (typeof window.matchMedia !== 'function' || typeof window.requestAnimationFrame !== 'function') return;
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduced.matches || document.hidden) return;
+    typeHomeHeadline(headline, next, reduced);
+  }
+
+  function typeHomeHeadline(headline, line, reduced) {
+    var text = document.createElement('span');
+    text.setAttribute('aria-hidden', 'true');
+    var letters = [];
+    Array.from(line).forEach(function (character) {
+      if (character === ' ') {
+        text.appendChild(document.createTextNode(character));
+        return;
+      }
+      var letter = document.createElement('span');
+      letter.textContent = character;
+      letter.className = 'workbench-type-pending';
+      letters.push(letter);
+      text.appendChild(letter);
+    });
+    headline.setAttribute('aria-label', line);
+    headline.replaceChildren(text);
+    var index = 0;
+    var start;
+    var frame;
+    var duration = Math.min(1150, Math.max(580, letters.length * 28));
+    function finish() {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', finish);
+      headline.textContent = line;
+      headline.removeAttribute('aria-label');
+    }
+    function tick(now) {
+      if (reduced.matches || document.hidden) return finish();
+      if (start === undefined) start = now;
+      var count = Math.min(letters.length, Math.floor((now - start) * letters.length / duration) + 1);
+      if (index && count !== index) letters[index - 1].className = '';
+      while (index < count) letters[index++].className = '';
+      if (index === letters.length) return finish();
+      letters[index - 1].className = 'workbench-type-caret';
+      frame = window.requestAnimationFrame(tick);
+    }
+    document.addEventListener('visibilitychange', finish);
+    letters[index++].className = 'workbench-type-caret';
+    frame = window.requestAnimationFrame(tick);
   }
 
   rotateHomeHeadline();

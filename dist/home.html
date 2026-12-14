@@ -1467,7 +1467,7 @@ button { cursor: pointer; }
 }
 
 </style>
-  <style data-home-style="workbench.0726efa3a5bf.css">
+  <style data-home-style="workbench.e7914d0f3d96.css">
 /* Translucent finishes sit on top of a readable solid base. */
 .workbench-page, .ember-docs {
   --workbench-panel: #232126;
@@ -1906,6 +1906,15 @@ button { cursor: pointer; }
   .ember-workbench :is(.workbench-paths .ember-door, .workbench-entries > a):hover { transform: translateY(-2px); }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .workbench-lead h1 .workbench-type-pending { opacity: 0; }
+  .workbench-lead h1 .workbench-type-caret { position: relative; }
+  .workbench-lead h1 .workbench-type-caret::after {
+    content: ""; position: absolute; inset-block: .17em .13em; inset-inline-end: -.055em;
+    width: .033em; background: var(--color-accent-text); border-radius: 2px; pointer-events: none;
+  }
+}
+
 </style>
   <script src="/js/theme.73a715b76a02.js"></script>
 </head>
@@ -2187,7 +2196,7 @@ button { cursor: pointer; }
   </footer>
 
   <script src="/js/public-api.24bc332ffae3.js"></script>
-  <script src="/js/site.dadf82bb8e13.js"></script>
+  <script src="/js/site.cd8895bf3cae.js"></script>
   <script defer src="/js/live-demos.f739a7db26ed.js"></script>
 </body>
 </html>
