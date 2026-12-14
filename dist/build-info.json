@@ -37,6 +37,8 @@
   "adminVisualCommit": "a63820bcc07451f4bb851ed6bc36c2e165527936",
   "sketchCommit": "fd18af9bac1ad0d6bb7ed19fda9e86bf5989585a",
   "templatesCommit": "c0743a4fdaf62b7cf0402eb0ae79d2987dd9e158",
+  "profileAmbienceCommit": "b028a99544bf48576291d41787aeadefdfb60d3c",
+  "appearancePresetsCommit": "f0fffc5210818397e50d77d409298f9129835e8f",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-14T06:13:57.828Z"
+  "builtAt": "2026-12-14T06:15:25.943Z"
 }
