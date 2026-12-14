@@ -147,7 +147,7 @@ console.log('\n--- standalone developer portal ---');
   }
   ok(true, 'checked product version metadata and all bundled ambient audio');
   if (metadata.rc4Commit) {
-    if (metadata.releaseVersion !== (metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
+    if (metadata.releaseVersion !== (metadata.rc6Commit ? '1.0.0-rc6' : metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
     for (const route of ['/app/settings', '/app/settings/appearance', '/app/dms']) {
       const response = await hit(route);
       if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">') fail('RC4 app route unavailable: ' + route);
@@ -161,6 +161,16 @@ console.log('\n--- standalone developer portal ---');
     const changelog = await hit('/changelog');
     if (!changelog.body.includes('id="rc5"')) fail('RC5 release notes not served.');
     ok(true, 'checked the RC5 source pin and release notes');
+  }
+  if (metadata.rc6Commit) {
+    if (!/^[a-f0-9]{40}$/.test(metadata.rc6Commit)) fail('Wrong source pin for the staged RC6 client.');
+    const changelog = await hit('/changelog');
+    if (!changelog.body.includes('id="rc6"')) fail('RC6 release notes not served.');
+    const app = await hit('/app/settings');
+    const sheet = app.body.match(/href="\.\/(assets\/[\w.-]+\.css)"/)?.[1];
+    const css = sheet ? await hit('/app/' + sheet) : null;
+    if (css?.status !== 200 || !css.body.includes('--glass-chrome-coverage') || !css.body.includes('--glass-inner-fill')) fail('RC6 glass stylesheet not served.');
+    ok(true, 'checked the RC6 app glass stylesheet and release notes');
   }
 }
 console.log('\n--- public site must be untouched ---');
