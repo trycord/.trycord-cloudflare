@@ -147,7 +147,7 @@ console.log('\n--- standalone developer portal ---');
   }
   ok(true, 'checked product version metadata and all bundled ambient audio');
   if (metadata.rc4Commit) {
-    if (metadata.releaseVersion !== (metadata.rc8Commit ? '1.0.0-rc8' : metadata.rc7Commit ? '1.0.0-rc7' : metadata.rc6Commit ? '1.0.0-rc6' : metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
+    if (metadata.releaseVersion !== (metadata.rc9Commit ? '1.0.0-rc9' : metadata.rc8Commit ? '1.0.0-rc8' : metadata.rc7Commit ? '1.0.0-rc7' : metadata.rc6Commit ? '1.0.0-rc6' : metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
     for (const route of ['/app/settings', '/app/settings/appearance', '/app/dms']) {
       const response = await hit(route);
       if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">') fail('RC4 app route unavailable: ' + route);
@@ -180,6 +180,17 @@ console.log('\n--- standalone developer portal ---');
     if (inbox.status !== 200 || !inbox.desktop) fail('RC8 messages entry is unavailable.');
     ok(true, 'checked the RC8 pin, messages entry and release notes');
   }
+  if (metadata.rc9Commit) {
+    if (!/^[a-f0-9]{40}$/.test(metadata.rc9Commit)) fail('Wrong source pin for the staged RC9 client.');
+    const changelog = await hit('/changelog');
+    if (changelog.status !== 200 || !changelog.body.includes('id="rc9"')) fail('RC9 release notes not served.');
+    for (const route of ['/app/home/activities', '/app/home/relay', '/app/server/demo/channel/general/relay/practice']) {
+      const response = await hit(route);
+      if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">') fail('RC9 Relay entry not served: ' + route);
+    }
+    ok(true, 'checked RC9 source pin, Relay routes and release notes');
+  }
+
 }
 console.log('\n--- public site must be untouched ---');
 {
