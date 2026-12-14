@@ -150,6 +150,12 @@ export default {
     };
     // A trailing slash is the same path: `/home/` is `/home`.
     const clean = path.replace(/\/+$/, '').replace(/\.html$/i, '');
+    if (clean === '/admin') return new Response(null, { status: 302, headers: {
+      Location: new URL('/app/admin', url).href,
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      'X-Robots-Tag': 'noindex',
+    } });
     const alias = APP_ALIASES[clean] || (/^\/(?:reset-password|verify-email)\/[^/]+$/.test(path) ? '/app' + path : null);
     if (alias) {
       const destination = new URL(alias, request.url);

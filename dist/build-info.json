@@ -33,6 +33,7 @@
   "loadingAdminEntryCommit": "8025cdcd5d8b88ec00411554cc9f1998b21e27c1",
   "voiceEntryCommit": "eac2a4b3228a8b73f55f33e0bf5bb46c538b0017",
   "mobilePolishCommit": "8ba039b265fd0c552ebfbec6b4157d1bf56bc006",
+  "adminAccessCommit": "01d04278bb697e432f04a119d02152fe4141d30a",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-13T22:00:28.715Z"
+  "builtAt": "2026-12-14T04:23:16.847Z"
 }

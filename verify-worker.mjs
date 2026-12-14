@@ -429,6 +429,12 @@ console.log('\n--- an extensionless app route still falls back to its own docume
   ok(m.status === 200 && m.mobile, '/app/mobile/nope-not-real -> the Mobile document (route, not asset)');
 }
 
+{
+  const result = await hit('/admin?next=https://outside.example');
+  if (result.status !== 302 || result.location !== 'https://trycord.dev/app/admin') fail('Admin bookmark must redirect to the canonical app route.');
+  else ok(true, 'Admin bookmark reaches the app without forwarding its query');
+}
+
 console.log('\n--- auth aliases ---');
 {
   let n = 0;
