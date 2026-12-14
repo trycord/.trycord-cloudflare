@@ -1287,6 +1287,38 @@ button { cursor: pointer; }
   .btn-primary, .footer-col .btn-primary, .login-submit { color: ButtonText; }
 }
 
+
+@media (max-width: 900px) {
+  .site-header .site-nav {
+    inset-inline: clamp(8px, 3vw, 18px); top: calc(100% + 6px);
+    padding: .5rem; border: 1px solid var(--editorial-line); border-radius: 17px;
+    background: var(--color-surface-elevated);
+    background: color-mix(in srgb, var(--color-surface-elevated) 94%, transparent);
+    box-shadow: 0 16px 38px #0004;
+    max-height: calc(100dvh - var(--masthead-height) - 16px);
+  }
+  .site-header[data-menu-open="true"] .site-nav { gap: .15rem; }
+  .site-header .nav-trigger {
+    display: flex; justify-content: space-between; width: 100%; min-height: 46px; gap: .6rem;
+    padding: .4rem .7rem; border-radius: 10px; text-align: left;
+  }
+  .site-header .nav-trigger[aria-expanded="false"]:not(:focus-visible):not(:active) { background: transparent; }
+  .site-header .nav-group:has([aria-expanded="true"]) .nav-menu {
+    margin-top: .15rem; padding: .25rem .4rem; border-radius: 10px;
+  }
+  .site-header .nav-mobile-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem;
+    margin-top: .35rem; padding: .55rem .25rem .25rem; border-top: 1px solid var(--editorial-line);
+  }
+  .site-header .nav-mobile-actions .btn { min-height: 44px; margin: 0; white-space: normal; }
+  .site-header .menu-toggle[aria-expanded="true"] { border-color: var(--color-accent-text); color: var(--color-accent-text); }
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media (max-width: 900px) {
+    .site-header .site-nav { backdrop-filter: blur(14px); }
+  }
+}
+
 </style>
   <style data-public-style="ember-docs.css">
 /* Trycord public Ember design. Shared by the showcase and written guides. */
@@ -1711,7 +1743,6 @@ button { cursor: pointer; }
         </div>
 
         <div class="nav-mobile-actions">
-          <a class="btn btn-ghost btn-sm" href="/app/" data-app-link>Open the app</a>
           <a class="btn btn-ghost btn-sm" href="/register">Create account</a>
           <a class="btn btn-primary btn-sm" href="/login" data-signin>Sign in</a>
         </div>

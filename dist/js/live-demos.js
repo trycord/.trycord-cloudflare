@@ -8,11 +8,11 @@
     const play = card.querySelector('[data-demo-play]');
     const close = card.querySelector('[data-demo-close]');
     const status = card.querySelector('[data-demo-status]');
-    const fallback = card.querySelector('[data-demo-fallback]');
     const source = card.dataset.videoSrc;
-    if (!video || !play || !close || !status || !fallback || !source) continue;
+    if (!video || !play || !close || !status || !source) continue;
 
     let generation = 0;
+    let direct = false;
     const demo = {
       video,
       reset: function reset(restoreFocus) {
@@ -30,15 +30,15 @@
     };
     demos.push(demo);
     play.hidden = false;
-    fallback.hidden = true;
 
-    play.addEventListener('click', async () => {
+    play.addEventListener('click', async (event) => {
+      if (direct || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
+      event.preventDefault();
       if (active && active !== demo) active.reset(false);
       active = demo;
       const attempt = ++generation;
       status.textContent = 'Opening the preview…';
-      fallback.hidden = true;
-      if (!video.hasAttribute('src')) video.src = source;
+        if (!video.hasAttribute('src')) video.src = source;
       // Leave supported native controls available, including pause and seek.
       video.controls = true;
       card.setAttribute('data-playing', '');
@@ -52,8 +52,8 @@
         // A newer choice can interrupt a pending play. That is not an error.
         if (active !== demo || generation !== attempt) return;
         demo.reset(document.activeElement === video || document.activeElement === close);
-        status.textContent = 'This preview could not play here.';
-        fallback.hidden = false;
+        direct = true;
+        status.textContent = 'Inline playback is unavailable. Tap Play to open the video.';
       }
     });
     close.addEventListener('click', () => demo.reset(true));

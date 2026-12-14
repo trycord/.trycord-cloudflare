@@ -444,3 +444,11 @@
     width: .033em; background: var(--color-accent-text); border-radius: 2px; pointer-events: none;
   }
 }
+
+
+.workbench-demo-play { text-decoration: none; }
+.workbench-demo-play:hover { text-decoration: none; }
+.workbench-demos { margin-block-start: clamp(38px, 6vw, 88px); }
+.workbench-demo-text { align-self: center; }
+.workbench-demo-text .workbench-transcript { margin-top: .05rem; }
+.workbench-demo-text .workbench-transcript summary { min-height: 44px; align-content: center; }

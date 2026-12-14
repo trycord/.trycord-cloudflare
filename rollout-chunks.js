@@ -8,9 +8,9 @@ const path = require('node:path');
 // hashed JavaScript/CSS, never last release's HTML, config, or public pages.
 // Keep this bounded and rotate the references as releases age out.
 const PREVIOUS = [
+  'f89b906d0eb05e39792a40fcf48d44d64255937a',
   '8bd5559c79a7cda390a402ccd8f58dea0f335d12',
   'b29eebc8ca5ee496bd9a3cef53902c4cb65b5219',
-  '793655a4226f35fa827f0201648e2dc6f0bf2c38',
 ];
 const chunk = /^[\w.-]+-[\w-]{8}\.(?:js|css)$/;
 const assetPath = 'dist/app/assets/';
@@ -50,7 +50,7 @@ function protectRollout(root, refs = PREVIOUS) {
       retained++;
     }
     const scripts = git('ls-tree', '-r', '-z', '--name-only', ref, '--', 'dist/js/')
-      .toString('utf8').split('\0').filter(name => /^dist\/js\/site\.[a-f0-9]{12}\.js$/.test(name));
+      .toString('utf8').split('\0').filter(name => /^dist\/js\/(?:site|live-demos)\.[a-f0-9]{12}\.js$/.test(name));
     for (const script of scripts) {
       const to = path.join(root, script);
       if (fs.existsSync(to)) continue;
