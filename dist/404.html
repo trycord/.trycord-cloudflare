@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Page not found - Trycord</title>
   <meta name="description" content="The page you asked for is not here.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/assets/trycord-assets/app/favicon.svg" type="image/svg+xml">
   <style data-public-style="design-tokens.css">
 /*
@@ -1484,34 +1485,50 @@ button { cursor: pointer; }
 }
 
 </style>
-  <style data-public-style="utility-pages.css">
-.utility-page {
-  background: radial-gradient(ellipse at 30% 0, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 40%);
+  <style data-public-style="public-error.css">
+.public-error {
+  background: radial-gradient(ellipse at 18% 0, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 55%);
 }
-.utility-page .utility-head h1 {
-  text-wrap: balance;
+.public-error .public-error-wrap {
+  display: grid;
+  min-height: min(660px, 72svh);
+  align-content: center;
+  padding-block: clamp(2.5rem, 9vw, 8rem);
+}
+.public-error-content {
+  border-block-start: 1px solid var(--ember-line);
+  padding-block: clamp(1.3rem, 4vw, 3rem);
+}
+.public-error .public-error-code { margin-block-end: 1.15rem; }
+.public-error h1 {
+  margin: 0;
   max-inline-size: 15ch;
+  font-size: clamp(3rem, 9vw, 7rem);
+  font-weight: 850;
+  line-height: .96;
+  letter-spacing: -.075em;
+  text-wrap: balance;
+  color: var(--ember-ink);
 }
-.utility-page .utility-head .ember-lede { line-height: 1.5; }
-.utility-page :is([data-directory], [data-instances], [data-status], .prose-layout, [aria-labelledby="support-tickets-title"]) {
-  margin-block-start: clamp(20px, 4vw, 46px);
+.public-error-description {
+  margin: 1.2rem 0 0;
+  max-inline-size: 40ch;
+  color: var(--ember-muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
 }
-.utility-page .utility-actions, .utility-page .utility-note {
+.public-error-actions, .public-error-help {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: .7rem 1.25rem;
+  gap: .75rem 1rem;
 }
-.utility-page .utility-actions { margin-block-start: 1.4rem; }
-.utility-page .utility-note {
-  margin-block-start: clamp(24px, 4vw, 48px);
-  padding-block-start: 1rem;
+.public-error-actions { margin-block-start: 1.6rem; }
+.public-error-help {
   border-block-start: 1px solid var(--ember-line);
-  color: var(--ember-muted);
+  padding-block-start: .9rem;
   font-size: .9rem;
 }
-.utility-page .utility-note p { max-inline-size: 60ch; margin: 0; }
-.utility-page .utility-head + .cards { margin-block-start: 1.5rem; }
+
+.public-error-help .text-link::after { content: none; }
 
 </style>
   <script src="/js/theme.js"></script>
@@ -1615,13 +1632,21 @@ button { cursor: pointer; }
       </div>
     </div>
   </header>
-  <main id="main" class="page ember-docs utility-page">
-    <div class="wrap">
-      <header class="ember-doc-head utility-head">
-        <p class="ember-eyebrow"><span aria-hidden="true"></span>404</p>
-        <h1>Page not found</h1>
-        <div class="utility-actions"><a class="btn btn-primary" href="/">Go home</a><a class="btn" href="/docs">Read the docs</a></div>
-      </header>
+  <main id="main" class="page ember-docs public-error">
+    <div class="wrap public-error-wrap">
+      <section class="public-error-content" aria-labelledby="error-title">
+        <p class="ember-eyebrow public-error-code"><span aria-hidden="true"></span>Error 404</p>
+        <h1 id="error-title">Page not found.</h1>
+        <p class="public-error-description">Check the address, or head back to Trycord.</p>
+        <div class="public-error-actions">
+          <a class="btn btn-primary" href="/">Back to Trycord</a>
+          <a class="btn" href="/docs">Read the docs</a>
+        </div>
+      </section>
+      <aside class="public-error-help" aria-label="More help">
+        <a class="text-link" href="/support">Get help</a>
+        <a class="text-link" href="/status">Service status</a>
+      </aside>
     </div>
   </main>
   <footer class="site-footer">

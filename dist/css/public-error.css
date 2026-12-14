@@ -1,0 +1,43 @@
+.public-error {
+  background: radial-gradient(ellipse at 18% 0, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 55%);
+}
+.public-error .public-error-wrap {
+  display: grid;
+  min-height: min(660px, 72svh);
+  align-content: center;
+  padding-block: clamp(2.5rem, 9vw, 8rem);
+}
+.public-error-content {
+  border-block-start: 1px solid var(--ember-line);
+  padding-block: clamp(1.3rem, 4vw, 3rem);
+}
+.public-error .public-error-code { margin-block-end: 1.15rem; }
+.public-error h1 {
+  margin: 0;
+  max-inline-size: 15ch;
+  font-size: clamp(3rem, 9vw, 7rem);
+  font-weight: 850;
+  line-height: .96;
+  letter-spacing: -.075em;
+  text-wrap: balance;
+  color: var(--ember-ink);
+}
+.public-error-description {
+  margin: 1.2rem 0 0;
+  max-inline-size: 40ch;
+  color: var(--ember-muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+.public-error-actions, .public-error-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+.public-error-actions { margin-block-start: 1.6rem; }
+.public-error-help {
+  border-block-start: 1px solid var(--ember-line);
+  padding-block-start: .9rem;
+  font-size: .9rem;
+}
+
+.public-error-help .text-link::after { content: none; }

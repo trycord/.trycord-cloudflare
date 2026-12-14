@@ -99,6 +99,23 @@ const ok = (c, m) => console.log((c ? '  PASS  ' : '  FAIL  ') + m);
 let bad = 0;
 const fail = (m) => { ok(false, m); bad++; };
 
+{
+  const fallbackEnv = { ...env, ASSETS: { async fetch(input) {
+    const target = new URL(input.url);
+    if (target.pathname === '/app/index.html') throw new Error('test app document unavailable');
+    return env.ASSETS.fetch(input);
+  } } };
+  const page = await worker.fetch(new Request('https://trycord.dev/app/'), fallbackEnv);
+  const marker = await page.text();
+  if (page.status !== 503 || page.headers.get('cache-control') !== 'no-store' ||
+      page.headers.get('retry-after') !== '5' || page.headers.get('x-robots-tag') !== 'noindex' ||
+      !marker.includes('We’ll be right back') || !marker.includes('<style>') || /rel=["']stylesheet["']/.test(marker)) fail('Missing app shell must be a branded 503.');
+  else ok(true, 'upstream app document failure returns the branded 503');
+  const errorAsset = await worker.fetch(new Request('https://trycord.dev/_errors/unavailable.html'), env);
+  if (errorAsset.status !== 404) fail('Error response template must not be a public 200 page.');
+  else ok(true, 'error response template is not an indexable page');
+}
+
 console.log('\n--- public site must be untouched ---');
 {
   let n = 0;
@@ -215,7 +232,7 @@ console.log('\n--- the homepage has self-contained styling and preview images --
 
 console.log('\n--- every public document includes its own styles ---');
 {
-  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/'));
+  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && file !== '/_errors/unavailable.html');
   const checkPublicStyles = (body, label) => {
     const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
     if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {

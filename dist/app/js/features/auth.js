@@ -617,17 +617,13 @@ export function registerGate() {
         email: email.value.trim() || undefined,
         password: password.value,
       }, State.legal));
+      if (out && out.pendingApproval) {
+        toast('Account created.', { type: 'success' });
+        form.replaceChildren(...approvalWaiting());
+        return;
+      }
       if (out && out.token) {
         applyToken(out.token, out.user);
-        // An approval-gated instance issues the session and then refuses
-        // every authenticated path with it. Entering the workspace cannot be
-        // what happens next: the waiting screen is, in the gate the reader
-        // is standing in.
-        if (out.pendingApproval) {
-          toast('Account created.', { type: 'success' });
-          form.replaceChildren(...approvalWaiting());
-          return;
-        }
         toast('Account created.', { type: 'success' });
         await afterSignIn(nextTarget());
       } else {

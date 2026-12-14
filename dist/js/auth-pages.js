@@ -317,12 +317,7 @@
           termsVersion: legal.termsVersion,
           privacyVersion: legal.privacyVersion,
         });
-        if (!answer || !answer.token) {
-          say(alertBox, 'The instance created no session. Sign in with your new account.', 'error');
-          return;
-        }
-        if (!(await remember(answer, alertBox))) return;
-        if (answer.pendingApproval) {
+        if (answer && answer.pendingApproval) {
           form.hidden = true;
           if (closed) closed.hidden = true;
           if (doneTitle) doneTitle.textContent = 'Your account is waiting.';
@@ -335,6 +330,11 @@
           resolveAppLinks();
           return;
         }
+        if (!answer || !answer.token) {
+          say(alertBox, 'The instance created no session. Sign in with your new account.', 'error');
+          return;
+        }
+        if (!(await remember(answer, alertBox))) return;
         await openApp('');
         return;
       } catch (error) {

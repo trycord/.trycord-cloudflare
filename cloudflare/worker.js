@@ -38,6 +38,24 @@ async function notFound(request, env) {
   return new Response(page.body, { status: 404, headers: page.headers });
 }
 
+const ERROR_DOCUMENT = '/_errors/unavailable.html';
+
+async function unavailable(request, env) {
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+    'retry-after': '5',
+    'referrer-policy': 'no-referrer',
+    'x-robots-tag': 'noindex',
+  };
+  if (request.method === 'HEAD') return new Response(null, { status: 503, headers });
+  try {
+    const page = await env.ASSETS.fetch(new Request(new URL(ERROR_DOCUMENT, request.url)));
+    if (page.ok) return new Response(page.body, { status: 503, headers });
+  } catch { /* The same binding can be unavailable for error assets too. */ }
+  return new Response('<!doctype html><meta charset="utf-8"><title>Trycord temporarily unavailable</title><h1>We’ll be right back</h1><p><a href="">Try again</a> · <a href="/status">Service status</a></p>', { status: 503, headers });
+}
+
 // The page's own metadata.
 //
 // The instance adds the canonical link and the social tags to the pages it
@@ -93,8 +111,13 @@ async function withPageMeta(request, response) {
 // App documents always come from the same build as their assets. Wispbyte
 // is the API, never a fallback UI (the compiled backend.json names it).
 async function appShell(request, env, route) {
-  const response = await env.ASSETS.fetch(new Request(new URL(route + 'index.html', request.url), request));
-  if (!response.ok) return notFound(request, env);
+  let response;
+  try {
+    response = await env.ASSETS.fetch(new Request(new URL(route + 'index.html', request.url), request));
+  } catch {
+    return unavailable(request, env);
+  }
+  if (!response.ok) return unavailable(request, env);
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store');
   const appPath = new URL(request.url).pathname;
@@ -115,6 +138,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path === ERROR_DOCUMENT) return notFound(request, env);
 
     if (/^\/bot-install\/[A-Za-z0-9_-]{43}\/?$/.test(path)) {
       const destination = new URL('/app' + path, url);

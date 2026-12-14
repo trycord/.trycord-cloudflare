@@ -168,9 +168,14 @@ async function open() {
     }
   });
 
-  socket.addEventListener('close', () => {
-    if (socket) socket = null;
+  const currentSocket = socket;
+  currentSocket.addEventListener('close', (event) => {
+    if (socket !== currentSocket) return;
+    socket = null;
     setStatus('offline');
+    if (!stopped && (event.code === 1012 || event.code === 1006)) {
+      emit('connection-lost', { code: event.code });
+    }
     scheduleReconnect();
   });
 

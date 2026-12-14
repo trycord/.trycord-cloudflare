@@ -42,6 +42,8 @@
   "visualControlsCommit": "8933023f2373434b31992f516f940992d8c96d8c",
   "typedHeadlineCommit": "d03378eeb0719ebed8961f63128bb72939d77b26",
   "editorialSiteCommit": "dfe7680d20303411177bd2ad8c4152f757119fe3",
+  "recoveryCommit": "a90cac2041169334669beb1f504e986157022d46",
+  "glassRefinementCommit": "2cb8eb9fcbc71d520cf49d5898da0abaca9affce",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-14T06:27:22.137Z"
+  "builtAt": "2026-12-14T06:35:54.457Z"
 }
