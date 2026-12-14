@@ -54,7 +54,7 @@
   "rc6Commit": "4790bb7f9c41bca179309cf50cbd30e8c9c5964d",
   "rc7Commit": "0cab2e54a5387ad13708045b0818e04a49eeb2eb",
   "rc8Commit": "65cd4451e2ab35ea3a98ebf92f9dffe49a547f42",
-  "rc9Commit": "e6c633cd49136db0fad05a2494dfc3fbe8cbe35e",
+  "rc9Commit": "672b20756de0291f8a12bc91088bcdbdc750dd0a",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-14T20:50:53.780Z"
+  "builtAt": "2026-12-14T20:51:43.571Z"
 }
