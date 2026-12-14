@@ -293,7 +293,7 @@ for (const file of ['/backend.json', '/app/backend.json', '/app/mobile/backend.j
 }
 
 console.log('\n--- the Desktop SPA fallback: every app route ---');
-const APP = ['/app/', '/app/home', '/app/dms', '/app/dms/abc', '/app/friends', '/app/notifications',
+const APP = ['/app/', '/app/home', '/app/discover/templates', '/app/dms', '/app/dms/abc', '/app/friends', '/app/notifications',
   '/app/menu', '/app/discover', '/app/support', '/app/settings', '/app/settings/privacy',
   '/app/settings/security', '/app/settings/appearance', '/app/settings/notifications',
   '/app/settings/account', '/app/admin', '/app/admin/users', '/app/admin/reports', '/app/admin/audit',
