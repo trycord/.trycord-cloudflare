@@ -30,7 +30,8 @@ const { protectRollout } = require('./rollout-chunks');
 // made the build build the deployment from itself: the tree it produced would
 // be the tree of a previous build, published as if it were new. The build now
 // refuses to fetch itself, and the default is the product repository again.
-const REPO = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
+const repository = process.env.TRYCORD_REPO || 'https://github.com/trycord/.trycord.git';
+const REPO = /^(https?:|git@|ssh:|file:)/.test(repository) ? repository : path.resolve(repository);
 
 // Update the pin deliberately when promoting a new product build.
 const COMPATIBLE_REF = '0ef44c51e405251eb18bc78f3949b05d5289df78';
@@ -156,12 +157,7 @@ const APP_MOUNT = (process.env.TRYCORD_APP_MOUNT || '/app').replace(/\/+$/, '');
 
 const git = (...args) => execFileSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 
-// A commit id is not a ref name, so `git clone --branch <sha>` cannot take one.
-// The documented TRYCORD_REF=<sha> mode used to be passed straight to --branch,
-// which meant a pinned build failed on a cold clone and only worked if a warm
-// checkout happened to exist - the opposite of what pinning is for. A commit is
-// therefore cloned without checking anything out and then fetched by id, which
-// every host supports for a reachable commit.
+// A commit ID is not a branch name; pinned and movable refs resolve separately.
 const looksLikeSha = /^[0-9a-f]{7,40}$/i.test(REF);
 
 // Whether the build has been told to fetch the deployment's own repository.
@@ -180,92 +176,31 @@ function fetchSource() {
       + '; set TRYCORD_REPO to it, or leave TRYCORD_REPO unset.',
     );
   }
-  // A path on this machine is the offline and development case. A URL is
-  // what a deployment fetches from, and the two are fetched differently: a
-  // local path cannot do a shallow fetch, and a URL can.
-  //
-  // `file:` is a URL. It is what the checks use, so that they exercise the
-  // same path a deployment takes - the shallow clone, the fetch by id, the
-  // FETCH_HEAD - without a network.
   const isLocal = !/^(https?:|git@|ssh:|file:)/.test(REPO);
-  if (!fs.existsSync(path.join(SRC, '.git'))) {
+  const existing = fs.existsSync(path.join(SRC, '.git'));
+  const checkoutMatches = existing &&
+    git('-C', SRC, 'remote', 'get-url', 'origin') === REPO &&
+    git('-C', SRC, 'rev-parse', '--is-shallow-repository') === 'false';
+  if (!checkoutMatches) {
+    // Replace old shallow caches rather than repeatedly rewriting .git/shallow.
+    // Keep the commit graph; Git can fetch blobs lazily as each file is read.
     fs.rmSync(SRC, { recursive: true, force: true });
     fs.mkdirSync(path.dirname(SRC), { recursive: true });
     process.stdout.write(`cloning ${REPO} @ ${REF}\n`);
-    if (isLocal) {
-      // A local path cannot do a shallow branch fetch, so it is cloned
-      // whole and then fetched below.
-      git('clone', '--quiet', REPO, SRC);
-    } else if (looksLikeSha) {
-      // Nothing is checked out yet, so the commit still has to be fetched.
-      git('clone', '--quiet', '--filter=blob:none', '--no-checkout', REPO, SRC);
-    } else {
-      git('clone', '--quiet', '--depth', '1', '--branch', REF, REPO, SRC);
-    }
+    git('clone', '--quiet', '--no-checkout', ...(isLocal ? [] : ['--filter=blob:none']), REPO, SRC);
   } else {
     process.stdout.write(`updating source to ${REF}\n`);
   }
 
-  // The ref that was asked for, fetched.
-  //
-  // Always fetched, even when the clone already has it. Two reasons:
-  //
-  //   FETCH_HEAD is what a fetch writes, and it is the only way to say "the
-  //   thing that was just fetched" rather than "the branch that was there
-  //   before" - checking out the local branch after a fetch keeps the old
-  //   commit, because the branch only moves when it is merged, and a build
-  //   that fetched the newest source and then checked out 'main' deployed
-  //   the previous one.
-  //
-  //   A clone writes no FETCH_HEAD at all. `git clone --depth 1 --branch
-  //   main` leaves the file absent, so the checkout of it failed with
-  //   "pathspec 'FETCH_HEAD' did not match any file(s) known to git" - and
-  //   that is the failure the deployment reported.
-  if (isLocal) {
+  // Pins are immutable. Reuse an available commit, but always fetch a movable ref.
+  const target = looksLikeSha ? ensurePinnedCommit(REF) : (() => {
     git('-C', SRC, 'fetch', '--quiet', 'origin', REF);
-  } else {
-    try {
-      git('-C', SRC, 'fetch', '--quiet', '--depth', '1', 'origin', REF);
-    } catch (error) {
-      // A commit that is already in the clone cannot be fetched again by id:
-      // the server refuses to serve an object it did not advertise, and the
-      // fetch fails even though the commit is right there. So the fetch is
-      // attempted, and the commit is looked for locally when it is refused.
-      if (!looksLikeSha || !commitIsPresent(REF)) throw error;
-      process.stdout.write('  the commit is already in the clone\n');
-    }
-  }
-
-  // What was just fetched, not the branch that was there before.
-  //
-  // The commit is checked out rather than the ref. A commit id is always
-  // something git knows about; a ref name is not - `origin/<sha>` is not a
-  // thing git has ever heard of, and that was the other half of the same
-  // failure: a pinned build of a local repository failed with "pathspec
-  // did not match any file(s) known to git".
-  //
-  // A checkout that fails is a build that stops, not a build that publishes
-  // the tree of the last one. The tree is removed at the start of the build
-  // for the same reason: a failed checkout must not leave a tree that a
-  // deploy would then publish.
-  const target = fetchedCommit();
+    return git('-C', SRC, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}');
+  })();
   git('-C', SRC, 'checkout', '--quiet', '--force', target);
   const head = git('-C', SRC, 'rev-parse', 'HEAD');
   process.stdout.write(`source at ${head}\n`);
   return head;
-}
-
-// The commit that was just fetched.
-//
-// A fetch writes FETCH_HEAD, and that is what is read here. If there is no
-// FETCH_HEAD - a clone that was not followed by a fetch - the commit the
-// clone left checked out is the one that was fetched.
-function fetchedCommit() {
-  try {
-    return git('-C', SRC, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}');
-  } catch {
-    return git('-C', SRC, 'rev-parse', '--verify', 'HEAD^{commit}');
-  }
 }
 
 // Whether the clone already holds a commit.
@@ -278,13 +213,18 @@ function commitIsPresent(sha) {
   }
 }
 
+function ensurePinnedCommit(sha) {
+  if (!commitIsPresent(sha)) git('-C', SRC, 'fetch', '--quiet', 'origin', sha);
+  return git('-C', SRC, 'rev-parse', '--verify', sha + '^{commit}');
+}
+
 // Build exactly the same frontend package Docker and the local instance use.
 function clientDir() {
   return path.join(SRC, 'frontend', 'dist');
 }
 
 function stagePatch(label, from, to, paths) {
-  git('-C', SRC, 'fetch', '--quiet', '--depth', '2', 'origin', to);
+  ensurePinnedCommit(to);
   const patch = execFileSync('git', ['-C', SRC, 'diff', '--binary', from, to, '--', ...paths]);
   if (!patch.length) throw new Error('The pinned ' + label + ' update has no deployment changes.');
   // This is the build-owned checkout. Clean only overlay paths that an older
@@ -297,7 +237,7 @@ function stagePatch(label, from, to, paths) {
 }
 
 function stageSnapshot(label, from, to, paths) {
-  git('-C', SRC, 'fetch', '--quiet', '--depth', '2', 'origin', to);
+  ensurePinnedCommit(to);
   const options = ['-C', SRC, 'diff', '--name-only', '--no-renames', '-z'];
   const list = (filter) => execFileSync('git', [...options, '--diff-filter=' + filter, from, to, '--', ...paths])
     .toString().split('\0').filter(Boolean);
