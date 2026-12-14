@@ -493,7 +493,7 @@
 }
 
 </style>
-  <style data-home-style="site.5aea0173a05d.css">
+  <style data-home-style="site.b8ebbc395c67.css">
 /* Trycord's public site — drawn from the ground up on the shared tokens.
  * An editorial product site: large type, calm surfaces, one ember accent, and
  * the interface itself as the proof. No old layout or decoration carried over. */
@@ -1317,6 +1317,22 @@ button { cursor: pointer; }
   @media (max-width: 900px) {
     .site-header .site-nav { backdrop-filter: blur(14px); }
   }
+}
+
+
+.login-legal input[type="checkbox"] {
+  appearance: none; flex: 0 0 auto;
+  inline-size: 19px; block-size: 19px;
+  border: 1px solid var(--color-border); border-radius: 5px;
+  background: var(--color-surface-sunken); cursor: pointer;
+}
+.login-legal input[type="checkbox"]:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent) center / 16px 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10 4 4 8-8' fill='none' stroke='%2320110c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.login-legal input[type="checkbox"]:disabled { opacity: .58; cursor: not-allowed; }
+@media (forced-colors: active) {
+  .login-legal input[type="checkbox"] { appearance: auto; background: none; }
 }
 
 </style>

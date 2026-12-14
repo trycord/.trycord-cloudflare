@@ -1,6 +1,7 @@
 {
   "ref": "0ef44c51e405251eb18bc78f3949b05d5289df78",
   "commit": "0ef44c51e405251eb18bc78f3949b05d5289df78",
+  "releaseVersion": "1.0.0-rc3",
   "authStyleCommit": "0b65af42fe7b75e8e913649aba76f850e7204b03",
   "authMotionCommit": "261edb67ec39245fb8ccc790dab0c52ec790cd60",
   "startupCommit": "23737a3e49a6f3288aec506407f23d0d843132fa",
@@ -47,6 +48,7 @@
   "connectionReviewCommit": "d7d226067f6824afa26d078092ae66bf2f66aaf3",
   "demoPolishCommit": "3d0a02a6ce7b24fb3c8aa00bb42a522cde9ced3b",
   "standalonePortalCommit": "95eb505b1e607a90c80e80f3525f86a19a936955",
+  "rc3Commit": "6abbd448d9e8ce32bbf0980ac1a58c346c31965b",
   "adminClientCommit": "293a8a8a81b12294a79c3074419ce29c927296d8",
-  "builtAt": "2026-12-14T06:44:42.303Z"
+  "builtAt": "2026-12-14T06:48:44.894Z"
 }

@@ -19,7 +19,7 @@ const PORT = 9988;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json',
-  '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2', '.map': 'application/json', '.txt': 'text/plain',
 };
 
@@ -135,6 +135,17 @@ console.log('\n--- standalone developer portal ---');
     if (response.status !== 302 || response.location !== 'https://trycord.dev' + nextPath) fail('Stale portal URL: ' + oldPath);
   }
   ok(true, 'checked standalone portal documents and legacy redirects');
+}
+{
+  const metadata = JSON.parse(fs.readFileSync(path.join(DIST, 'build-info.json'), 'utf8'));
+  if (!/^\d+\.\d+\.\d+(-[a-z0-9.-]+)?$/i.test(metadata.releaseVersion)) fail('Missing staged product release version.');
+  for (const track of ['ember-room','quiet-orbit','first-light']) {
+    const asset = '/app/assets/music/' + track + '.mp3';
+    const response = await worker.fetch(new Request('https://trycord.dev' + asset), env);
+    if (response.status !== 200 || response.headers.get('content-type') !== 'audio/mpeg' ||
+        (await response.arrayBuffer()).byteLength < 1000) fail('Bundled audio missing at ' + asset);
+  }
+  ok(true, 'checked product version metadata and all bundled ambient audio');
 }
 console.log('\n--- public site must be untouched ---');
 {
