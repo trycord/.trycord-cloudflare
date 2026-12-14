@@ -147,7 +147,7 @@ console.log('\n--- standalone developer portal ---');
   }
   ok(true, 'checked product version metadata and all bundled ambient audio');
   if (metadata.rc4Commit) {
-    if (metadata.releaseVersion !== '1.0.0-rc4' || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
+    if (metadata.releaseVersion !== (metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
     for (const route of ['/app/settings', '/app/settings/appearance', '/app/dms']) {
       const response = await hit(route);
       if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">') fail('RC4 app route unavailable: ' + route);
@@ -155,6 +155,12 @@ console.log('\n--- standalone developer portal ---');
     const change = await hit('/changelog');
     if (!change.body.includes('id="rc4"')) fail('RC4 release notes not served.');
     ok(true, 'checked RC4 settings, DM inbox and release notes');
+  }
+  if (metadata.rc5Commit) {
+    if (!/^[a-f0-9]{40}$/.test(metadata.rc5Commit)) fail('Wrong source pin for the staged RC5 client.');
+    const changelog = await hit('/changelog');
+    if (!changelog.body.includes('id="rc5"')) fail('RC5 release notes not served.');
+    ok(true, 'checked the RC5 source pin and release notes');
   }
 }
 console.log('\n--- public site must be untouched ---');
