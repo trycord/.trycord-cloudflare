@@ -146,6 +146,16 @@ console.log('\n--- standalone developer portal ---');
         (await response.arrayBuffer()).byteLength < 1000) fail('Bundled audio missing at ' + asset);
   }
   ok(true, 'checked product version metadata and all bundled ambient audio');
+  if (metadata.rc4Commit) {
+    if (metadata.releaseVersion !== '1.0.0-rc4' || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
+    for (const route of ['/app/settings', '/app/settings/appearance', '/app/dms']) {
+      const response = await hit(route);
+      if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">') fail('RC4 app route unavailable: ' + route);
+    }
+    const change = await hit('/changelog');
+    if (!change.body.includes('id="rc4"')) fail('RC4 release notes not served.');
+    ok(true, 'checked RC4 settings, DM inbox and release notes');
+  }
 }
 console.log('\n--- public site must be untouched ---');
 {
