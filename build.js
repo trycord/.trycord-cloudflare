@@ -89,7 +89,7 @@ const RC6_REF = '4790bb7f9c41bca179309cf50cbd30e8c9c5964d';
 const RC7_REF = '0cab2e54a5387ad13708045b0818e04a49eeb2eb';
 const RC8_REF = '65cd4451e2ab35ea3a98ebf92f9dffe49a547f42';
 // Pin the integrated product commit here when promoting RC9. Overrides are for local verification.
-const RC9_REF = process.env.TRYCORD_RC9_REF || '';
+const RC9_REF = process.env.TRYCORD_RC9_REF || 'e6c633cd49136db0fad05a2494dfc3fbe8cbe35e';
 if (RC9_REF && !/^[a-f0-9]{40}$/.test(RC9_REF)) throw new Error('TRYCORD_RC9_REF must be an exact product commit.');
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",

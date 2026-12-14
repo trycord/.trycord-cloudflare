@@ -154,6 +154,8 @@ let joining = false;
 let leaving = false;
 let mediaEpoch = 0;
 let removingDeviceListener = null;
+let resumeWork = null;
+const restartedIce = new WeakSet();
 
 let userIdLookup = () => '';
 export function setLocalUserId(id) {
@@ -555,7 +557,7 @@ function buildPeer(userId) {
 
   peer.pc.onconnectionstatechange = () => {
     const s = peer.pc.connectionState;
-    if (s === 'connected') row.connection = 'live';
+    if (s === 'connected') { row.connection = 'live'; restartedIce.delete(peer.pc); }
     else if (s === 'connecting' || s === 'new') row.connection = 'connecting';
     else if (s === 'disconnected') row.connection = 'reconnecting';
     else if (s === 'failed') failPeer(userId);
@@ -658,9 +660,14 @@ function onStatus(status) {
   if (status !== 'online' && status !== 'offline') return;
   for (const row of state.participants) {
     if (!peers.has(String(row.userId))) continue;
-    if (status === 'offline') row.connection = 'reconnecting';
+    // Signaling is not the audio transport. Healthy media can keep flowing
+    // while the signaling socket catches up.
+    if (status === 'offline' && peers.get(String(row.userId)).pc.connectionState !== 'connected') {
+      row.connection = 'reconnecting';
+    }
   }
   emit();
+  if (status === 'online') resumeExistingSeat();
 }
 
 // The state of this seat, from the peers.
@@ -682,7 +689,7 @@ function connectionState() {
 
 // ---- the room poll ------------------------------------------------------------
 
-async function refreshRoom() {
+async function refreshRoom(recover = false) {
   const channel = state.channel;
   const epoch = mediaEpoch;
   if (!channel || leaving) return;
@@ -704,6 +711,27 @@ async function refreshRoom() {
     await endSeat({ removed: true });
     return;
   }
+  if (recover && myId()) {
+    // The local capture may have been ended by the operating system. Never
+    // invoke getUserMedia to replace it behind the user's back.
+    const track = localTrack();
+    if (track?.readyState === 'ended' && !state.listenOnly) {
+      state.listenOnly = true;
+      selfWatch = null;
+      state.note = 'Your microphone stopped while Trycord was away. Leave and rejoin if you need to speak.';
+    }
+    for (const [userId, peer] of peers) {
+      if (!ids.includes(userId)) continue;
+      if (!state.deafened && peer.audio.srcObject && peer.audio.paused) {
+        try { Promise.resolve(peer.audio.play()).catch(() => { /* OS autoplay policy still applies */ }); } catch { /* detached output */ }
+      }
+      const pc = peer.pc;
+      if (pc.connectionState === 'disconnected' && !restartedIce.has(pc) && typeof pc.restartIce === 'function') {
+        restartedIce.add(pc);
+        try { pc.restartIce(); } catch { /* regular peer polling can rebuild a failed connection */ }
+      }
+    }
+  }
   ids = ids.filter(userId => userId !== myId());
   const byId = new Map(people.map((person) => [String(person.userId), person]));
   for (const userId of ids) {
@@ -716,6 +744,26 @@ async function refreshRoom() {
   state.participants = state.participants
     .filter((p) => String(p.userId) === myId() || ids.includes(String(p.userId)));
   emit();
+}
+
+function resumeExistingSeat() {
+  if (!state.joined || !state.channel || leaving || (typeof document !== 'undefined' && document.hidden)) return;
+  if (resumeWork) return;
+  const checking = refreshRoom(true);
+  resumeWork = checking;
+  checking.catch(() => {}).finally(() => { if (resumeWork === checking) resumeWork = null; });
+}
+
+function watchCallResume() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => {};
+  document.addEventListener('visibilitychange', resumeExistingSeat);
+  window.addEventListener('pageshow', resumeExistingSeat);
+  window.addEventListener('online', resumeExistingSeat);
+  return () => {
+    document.removeEventListener('visibilitychange', resumeExistingSeat);
+    window.removeEventListener('pageshow', resumeExistingSeat);
+    window.removeEventListener('online', resumeExistingSeat);
+  };
 }
 
 // ---- join and leave -------------------------------------------------------------
@@ -803,7 +851,7 @@ export async function join(channel) {
     unsubs.push(onRealtime('voice.mesh.ice', handleIce));
     unsubs.push(onRealtime('voice.mesh.mute', handleMute));
     unsubs.push(onRealtime('voice.mesh.leave', handleLeft));
-    unsubs.push(onRealtime('status', onStatus));
+    unsubs.push(onRealtime('status', onStatus), watchCallResume());
     pollTimer = setInterval(() => { refreshRoom().catch(() => {}); }, POLL_MS);
     pulseTimer = setInterval(() => { pulse(); }, 220);
 
@@ -835,6 +883,7 @@ async function endSeat({ removed = false } = {}) {
   if (leaving) return state;
   leaving = true;
   mediaEpoch += 1;
+  resumeWork = null;
   removingDeviceListener?.();
   removingDeviceListener = null;
   state.connection = 'leaving';

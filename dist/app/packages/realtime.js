@@ -119,6 +119,12 @@ function sendRaw(payload) {
   }
 }
 
+// Relay practice stays offline; only a player who joins a versus round uses this socket.
+export function relayFrame(type, payload) {
+  if (type !== 'relay:watch' && type !== 'relay:input' && type !== 'relay:leave') return;
+  sendRaw({ ...payload, type });
+}
+
 async function open() {
   clearTimeout(reconnectTimer);
   if (stopped) return;
