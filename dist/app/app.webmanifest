@@ -10,16 +10,22 @@
   "theme_color": "#18191D",
   "icons": [
     {
-      "src": "./assets/trycord-assets/app/trycord-app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./assets/trycord-assets/app/trycord-pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/trycord-assets/app/trycord-apple-touch-icon.png",
-      "sizes": "180x180",
+      "src": "./assets/trycord-assets/app/trycord-pwa-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./assets/trycord-assets/app/trycord-pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

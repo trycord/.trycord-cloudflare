@@ -22,6 +22,12 @@ const PORTAL_PATH = /^\/developers\/console(?:\/(?:applications|keys|webhooks))?
 // Vite puts content hashes in these filenames. Documents and backend.json
 // must revalidate independently; neither is part of this asset class.
 function withAppChunkCache(path, response) {
+  if (response.status === 200 && path === '/app/app.webmanifest') {
+    const headers = new Headers(response.headers);
+    headers.set('Content-Type', 'application/manifest+json; charset=utf-8');
+    headers.set('Cache-Control', 'no-cache');
+    return new Response(response.body, { status: 200, headers });
+  }
   if (response.status !== 200 || !APP_CHUNK.test(path) ||
       !/javascript|^text\/css/i.test(response.headers.get('content-type') || '')) return response;
   const headers = new Headers(response.headers);

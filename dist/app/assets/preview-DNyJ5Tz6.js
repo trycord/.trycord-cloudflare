@@ -1,1 +1,0 @@
-function e(e){return e.isGroup?e.name||`A group`:e.peer?.displayName||e.peer?.username||`Direct message`}export{e as t};

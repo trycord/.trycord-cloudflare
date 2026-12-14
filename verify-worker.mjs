@@ -147,7 +147,7 @@ console.log('\n--- standalone developer portal ---');
   }
   ok(true, 'checked product version metadata and all bundled ambient audio');
   if (metadata.rc4Commit) {
-    if (metadata.releaseVersion !== (metadata.rc6Commit ? '1.0.0-rc6' : metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
+    if (metadata.releaseVersion !== (metadata.rc7Commit ? '1.0.0-rc7' : metadata.rc6Commit ? '1.0.0-rc6' : metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
     for (const route of ['/app/settings', '/app/settings/appearance', '/app/dms']) {
       const response = await hit(route);
       if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">') fail('RC4 app route unavailable: ' + route);
@@ -460,6 +460,32 @@ if (fs.existsSync(appManifest)) {
     if (start.pathname !== '/app/home' || install.display !== 'standalone' ||
         (await hit(start.pathname)).status !== 200) fail('Install launch does not resolve to the app home.');
     else ok(true, 'the install manifest opens the mounted app and uses its app icon');
+    if (JSON.parse(fs.readFileSync(path.join(DIST, 'build-info.json'), 'utf8')).rc7Commit) {
+      if (!manifest.type.startsWith('application/manifest+json') || manifest.cache !== 'no-cache' ||
+          new URL(install.id, base).pathname !== '/app/home' || new URL(install.scope, base).pathname !== '/app/') {
+        fail('The install manifest MIME type, cache policy, identity or scope is wrong.');
+      }
+      const touch = /<link rel="apple-touch-icon" sizes="180x180" href="([^"]+)"/.exec(app.body)?.[1];
+      if (!touch) fail('The iPhone touch icon link is not a sized PNG.');
+      async function png(url, pixels) {
+        const response = await worker.fetch(new Request(url), env);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        if (response.status !== 200 || !response.headers.get('content-type')?.startsWith('image/png') ||
+            bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+            bytes.readUInt32BE(16) !== pixels || bytes.readUInt32BE(20) !== pixels) fail('Invalid PNG at ' + url);
+      }
+      if (touch) await png(new URL(touch, 'https://trycord.dev/app/'), 180);
+      await png(new URL('https://trycord.dev/apple-touch-icon.png'), 180);
+      for (const [purpose, pixels] of [['any', 192], ['any', 512], ['maskable', 512]]) {
+        const icon = install.icons.find(icon => icon.purpose === purpose && icon.sizes === pixels + 'x' + pixels);
+        if (!icon) fail('Missing install icon: ' + purpose + ' ' + pixels);
+        else await png(new URL(icon.src, base), pixels);
+      }
+      const ico = await worker.fetch(new Request('https://trycord.dev/favicon.ico'), env);
+      const icoBytes = Buffer.from(await ico.arrayBuffer());
+      if (ico.status !== 200 || icoBytes.length < 6 || icoBytes.readUInt16LE(2) !== 1) fail('Missing favicon fallback.');
+      else ok(true, 'validated Apple, adaptive, launcher and favicon assets');
+    }
   }
 }
 
