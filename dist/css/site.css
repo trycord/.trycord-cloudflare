@@ -189,17 +189,14 @@ button { cursor: pointer; }
   z-index: 60;
 }
 .nav-group:has([aria-expanded="true"]) .nav-menu { display: grid; gap: 2px; }
-.nav-menu--wide { width: min(560px, calc(100vw - 24px)); }
-.nav-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .nav-menu a {
-  display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  display: flex; align-items: center; min-height: 42px; padding: 8px 12px; border-radius: 9px;
   color: var(--color-text-primary);
 }
 .nav-menu a:hover, .nav-menu a:focus-visible {
   background: var(--color-surface-hover); text-decoration: none;
 }
 .nav-menu a strong { font-size: 0.88rem; font-weight: 800; }
-.nav-menu a span { font-size: 0.76rem; line-height: 1.35; color: var(--color-text-muted); }
 .nav-menu a:hover strong { color: var(--color-accent); }
 .menu-toggle { display: none; width: 44px; height: 44px; place-items: center;
   border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
@@ -547,7 +544,6 @@ button { cursor: pointer; }
     position: static; width: 100%; min-width: 0; box-shadow: none;
     background: var(--color-surface-sunken);
   }
-  .nav-menu-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-mobile-actions { display: flex; flex-wrap: wrap; }
   .masthead-actions > a { display: none; }
   .masthead-actions .theme-toggle { width: 44px; height: 44px; }
@@ -766,4 +762,31 @@ button { cursor: pointer; }
   .page .status-table thead th:last-child { width: 31%; }
   .page .status-table :is(th, td) { padding: .55rem .28rem; overflow-wrap: anywhere; vertical-align: top; }
   .page .status-table .state { max-width: 100%; padding-inline: .35rem; white-space: normal; }
+}
+
+
+.site-header .masthead-actions .btn, .site-header .nav-mobile-actions .btn, .footer-actions .btn {
+  border-radius: 999px;
+}
+.footer-grid { gap: clamp(18px, 3vw, 36px); }
+.footer-col { min-width: 0; overflow-wrap: anywhere; }
+.footer-col .footer-heading { margin-block: 0 .2rem; }
+@media (min-width: 1140px) {
+  .footer-grid { grid-template-columns: minmax(180px, 1.5fr) repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; padding-block-end: 1rem; border-block-end: 1px solid var(--editorial-line); }
+  .footer-col a, .nav-menu a { min-height: 44px; align-content: center; }
+}
+
+/* Ink on the bright Ember fill stays readable in light and dark modes. */
+.btn-primary,
+.btn-primary:hover,
+.footer-col .btn-primary,
+.footer-col .btn-primary:hover,
+.login-submit,
+.login-submit:hover { color: #20110c; }
+@media (forced-colors: active) {
+  .btn-primary, .footer-col .btn-primary, .login-submit { color: ButtonText; }
 }

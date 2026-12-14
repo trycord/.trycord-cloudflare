@@ -679,17 +679,14 @@ button { cursor: pointer; }
   z-index: 60;
 }
 .nav-group:has([aria-expanded="true"]) .nav-menu { display: grid; gap: 2px; }
-.nav-menu--wide { width: min(560px, calc(100vw - 24px)); }
-.nav-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .nav-menu a {
-  display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  display: flex; align-items: center; min-height: 42px; padding: 8px 12px; border-radius: 9px;
   color: var(--color-text-primary);
 }
 .nav-menu a:hover, .nav-menu a:focus-visible {
   background: var(--color-surface-hover); text-decoration: none;
 }
 .nav-menu a strong { font-size: 0.88rem; font-weight: 800; }
-.nav-menu a span { font-size: 0.76rem; line-height: 1.35; color: var(--color-text-muted); }
 .nav-menu a:hover strong { color: var(--color-accent); }
 .menu-toggle { display: none; width: 44px; height: 44px; place-items: center;
   border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
@@ -1037,7 +1034,6 @@ button { cursor: pointer; }
     position: static; width: 100%; min-width: 0; box-shadow: none;
     background: var(--color-surface-sunken);
   }
-  .nav-menu-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-mobile-actions { display: flex; flex-wrap: wrap; }
   .masthead-actions > a { display: none; }
   .masthead-actions .theme-toggle { width: 44px; height: 44px; }
@@ -1256,6 +1252,33 @@ button { cursor: pointer; }
   .page .status-table thead th:last-child { width: 31%; }
   .page .status-table :is(th, td) { padding: .55rem .28rem; overflow-wrap: anywhere; vertical-align: top; }
   .page .status-table .state { max-width: 100%; padding-inline: .35rem; white-space: normal; }
+}
+
+
+.site-header .masthead-actions .btn, .site-header .nav-mobile-actions .btn, .footer-actions .btn {
+  border-radius: 999px;
+}
+.footer-grid { gap: clamp(18px, 3vw, 36px); }
+.footer-col { min-width: 0; overflow-wrap: anywhere; }
+.footer-col .footer-heading { margin-block: 0 .2rem; }
+@media (min-width: 1140px) {
+  .footer-grid { grid-template-columns: minmax(180px, 1.5fr) repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; padding-block-end: 1rem; border-block-end: 1px solid var(--editorial-line); }
+  .footer-col a, .nav-menu a { min-height: 44px; align-content: center; }
+}
+
+/* Ink on the bright Ember fill stays readable in light and dark modes. */
+.btn-primary,
+.btn-primary:hover,
+.footer-col .btn-primary,
+.footer-col .btn-primary:hover,
+.login-submit,
+.login-submit:hover { color: #20110c; }
+@media (forced-colors: active) {
+  .btn-primary, .footer-col .btn-primary, .login-submit { color: ButtonText; }
 }
 
 </style>
@@ -1932,71 +1955,65 @@ button { cursor: pointer; }
 
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Product
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/features"><strong>Features</strong><span>Channels, roles, moderation and more.</span></a>
-              <a href="/download"><strong>Download</strong><span>Get the desktop app for your computer.</span></a>
-              <a href="/status"><strong>Status</strong><span>Live health for this instance.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/features"><strong>Features</strong></a>
+            <a href="/download"><strong>Download</strong></a>
+            <a href="/status"><strong>Status</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Docs
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/docs"><strong>Documentation</strong><span>Run and configure your own instance.</span></a>
-              <a href="/install"><strong>Install</strong><span>The short version of the install.</span></a>
-              <a href="/faq"><strong>FAQ</strong><span>The questions people ask most.</span></a>
-              <a href="/support"><strong>Support</strong><span>Get help and reach the project.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/docs"><strong>Documentation</strong></a>
+            <a href="/install"><strong>Install</strong></a>
+            <a href="/faq"><strong>FAQ</strong></a>
+            <a href="/support"><strong>Support</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Developers
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/developers"><strong>Developer guide</strong><span>Build a bot with the API and the SDK.</span></a>
-            <a href="/developers#the-api-reference"><strong>API reference</strong><span>The routes a bot uses.</span></a>
-            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong><span>The client for those routes.</span></a>
-            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong><span>The whole repository.</span></a>
+            <a href="/developers"><strong>Developer guide</strong></a>
+            <a href="/developers#the-api-reference"><strong>API reference</strong></a>
+            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong></a>
+            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Community
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/communities"><strong>Communities</strong><span>Browse communities listed in Discover.</span></a>
-              <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong><span>Join the community chat.</span></a>
-              <a href="/trust-and-safety"><strong>Trust and safety</strong><span>Rules, reporting, and appeals.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/communities"><strong>Communities</strong></a>
+            <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong></a>
+            <a href="/trust-and-safety"><strong>Trust and safety</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             About
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/about"><strong>About Trycord</strong><span>Why Trycord exists and how it's built.</span></a>
-            <a href="/changelog"><strong>Changelog</strong><span>What's shipped recently.</span></a>
-            <a href="/roadmap"><strong>Roadmap</strong><span>Where the project is going.</span></a>
-            <a href="/security"><strong>Security</strong><span>How to report a vulnerability.</span></a>
+            <a href="/about"><strong>About Trycord</strong></a>
+            <a href="/changelog"><strong>Changelog</strong></a>
+            <a href="/roadmap"><strong>Roadmap</strong></a>
+            <a href="/security"><strong>Security</strong></a>
           </div>
         </div>
 
@@ -2017,9 +2034,9 @@ button { cursor: pointer; }
       </div>
     </div>
   </header>
-  <main id="main" class="page ember-docs">
+  <main id="main" data-editorial-guide class="page ember-docs">
     <div class="wrap">
-      <header class="ember-doc-head"><p class="ember-eyebrow">Trycord documentation</p><h1>Find your way into Trycord.</h1><p class="ember-lede">Start as a member, or learn to run the instance your community uses.</p>
+      <header class="ember-doc-head"><h1>Trycord documentation</h1>
         <div class="ember-actions" role="group" aria-label="Documentation entry points">
           <a class="ember-door" href="#getting-started"><span>Try Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small>Accounts, invites, and communities</small></a>
           <a class="ember-door" href="/install"><span>Self-host Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small>Docker and local verification</small></a>
@@ -2027,7 +2044,7 @@ button { cursor: pointer; }
       </header>
       <div class="ember-doc-layout">
         <nav class="ember-doc-nav" aria-label="On this page">
-          <p>ON THIS PAGE</p><a href="#getting-started">Getting started</a><a href="#your-community">Your community</a><a href="#privacy-and-data">Privacy and data</a><a href="#operating-trycord">Operating Trycord</a><a href="#developers">Developers</a><a href="#get-help">Get help</a>
+          <a href="#getting-started">Getting started</a><a href="#your-community">Your community</a><a href="#privacy-and-data">Privacy and data</a><a href="#operating-trycord">Operating Trycord</a><a href="#developers">Developers</a><a href="#get-help">Get help</a>
         </nav>
         <div class="ember-doc-body">
           <section id="getting-started"><h2>Join an instance</h2>
@@ -2042,7 +2059,7 @@ button { cursor: pointer; }
             <p>Use channels for conversation. A workspace can keep documents, boards, polls, events and files alongside chat. If your instance offers templates, open Discover, choose the Template marketplace and review the layout before creating a new private community. Templates do not move members or messages.</p>
             <p><a href="/community-guidelines">Community guidelines</a> · <a href="/trust-and-safety">Reporting and appeals</a></p>
           </section>
-          <section id="privacy-and-data"><h2>Know where your data goes</h2>
+          <section id="privacy-and-data"><h2>Privacy and data</h2>
             <p>The instance you join has an operator. Read that instance’s rules and check who runs it before putting sensitive information there. On a self-hosted instance, your operator is responsible for access, retention, files, backups and recovery.</p>
             <ul><li>Keep account recovery codes somewhere you control. Enable two-step sign-in if your client and instance support it.</li><li>Review profile visibility and notification settings. Check the <a href="/privacy">privacy policy</a> for how this site handles data and account requests.</li><li>Check a specific conversation’s encryption settings before relying on end-to-end encryption. An encrypted conversation does not make all account, delivery, or instance operational data invisible.</li><li>Federation is optional. Before enabling it, read the <a href="/federation-policy">federation policy</a> and review which communities and data your instance can share.</li></ul>
           </section>
@@ -2051,7 +2068,7 @@ button { cursor: pointer; }
             <p>For production, choose your domain, configure TLS and ensure the proxy preserves WebSocket upgrades. If your app and API are on separate origins, configure the allowed client origin on the API. Review mail before enabling verification and recovery emails, and verify voice separately from the REST API.</p>
             <div class="ember-link-row"><a href="https://github.com/trycord/.trycord/blob/main/docs/selfhosting.md">Full self-hosting reference</a><a href="https://github.com/trycord/.trycord/blob/main/docs/backups.md">Backup reference</a><a href="/status">Check instance status</a></div>
           </section>
-          <section id="developers"><h2>Build against documented contracts</h2>
+          <section id="developers"><h2>Bots and integrations</h2>
             <p>Use the versioned developer API for bots and integrations. Start with a scoped credential in a test community. If your instance supports bot install links, the application owner can create one in Developer Console → Applications. The target community’s manager reviews and approves the requested scopes.</p>
             <p><a href="/developers">Developer guide</a> · <a href="https://github.com/trycord/.trycord/tree/main/docs/api">Reference and SDK examples</a></p>
           </section>
@@ -2075,7 +2092,6 @@ button { cursor: pointer; }
         </svg>
           <span class="brand-word">Trycord</span>
         </a>
-        <p>Private, self-hostable community messaging. One client, browser and desktop.</p>
         <div class="footer-actions">
           <a class="btn btn-primary btn-sm" href="/register">Create account</a>
           <a class="btn btn-ghost btn-sm" href="/login" data-signin>Sign in</a>
@@ -2128,7 +2144,6 @@ button { cursor: pointer; }
     </div>
     <div class="wrap footer-bottom">
       <span>&copy; <span data-year>2026</span> Trycord</span>
-      <span class="muted">Your instance, your conversations, your rules.</span>
     </div>
   </footer>
   <script src="/js/public-api.js"></script>

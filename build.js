@@ -76,6 +76,7 @@ const PROFILE_AMBIENCE_REF = 'b028a99544bf48576291d41787aeadefdfb60d3c';
 const APPEARANCE_PRESETS_REF = 'f0fffc5210818397e50d77d409298f9129835e8f';
 const VISUAL_CONTROLS_REF = '8933023f2373434b31992f516f940992d8c96d8c';
 const TYPED_HEADLINE_REF = 'd03378eeb0719ebed8961f63128bb72939d77b26';
+const EDITORIAL_SITE_REF = 'dfe7680d20303411177bd2ad8c4152f757119fe3';
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -302,6 +303,7 @@ function buildClient() {
     stagePatch('Slate and Paper appearance presets', PROFILE_AMBIENCE_REF, APPEARANCE_PRESETS_REF, ['frontend/src', 'frontend/tests/parity/appearance.test.ts']);
     stagePatch('Discover and Trust & Safety visual controls', APPEARANCE_PRESETS_REF, VISUAL_CONTROLS_REF, ['frontend/src']);
     stagePatch('typed homepage headlines', VISUAL_CONTROLS_REF, TYPED_HEADLINE_REF, ['public/js/site.js', 'public/css/workbench.css']);
+    stageSnapshot('consistent public editorial pages', TYPED_HEADLINE_REF, EDITORIAL_SITE_REF, ['public']);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -543,7 +545,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, parityRestoreCommit: PARITY_RESTORE_REF, glassRangeCommit: GLASS_RANGE_REF, encryptionContinuationCommit: ENCRYPTION_CONTINUATION_REF, canonicalAdminCommit: CANONICAL_ADMIN_REF, fullBleedDmCommit: FULL_BLEED_DM_REF, adminRemakeCommit: ADMIN_REMAKE_REF, loadingAdminEntryCommit: LOADING_AND_ADMIN_ENTRY_REF, voiceEntryCommit: VOICE_ENTRY_REF, mobilePolishCommit: MOBILE_POLISH_REF, adminAccessCommit: ADMIN_ACCESS_REF, adminVisualCommit: ADMIN_VISUAL_REF, sketchCommit: SKETCH_REF, templatesCommit: TEMPLATES_REF, profileAmbienceCommit: PROFILE_AMBIENCE_REF, appearancePresetsCommit: APPEARANCE_PRESETS_REF, visualControlsCommit: VISUAL_CONTROLS_REF, typedHeadlineCommit: TYPED_HEADLINE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, parityRestoreCommit: PARITY_RESTORE_REF, glassRangeCommit: GLASS_RANGE_REF, encryptionContinuationCommit: ENCRYPTION_CONTINUATION_REF, canonicalAdminCommit: CANONICAL_ADMIN_REF, fullBleedDmCommit: FULL_BLEED_DM_REF, adminRemakeCommit: ADMIN_REMAKE_REF, loadingAdminEntryCommit: LOADING_AND_ADMIN_ENTRY_REF, voiceEntryCommit: VOICE_ENTRY_REF, mobilePolishCommit: MOBILE_POLISH_REF, adminAccessCommit: ADMIN_ACCESS_REF, adminVisualCommit: ADMIN_VISUAL_REF, sketchCommit: SKETCH_REF, templatesCommit: TEMPLATES_REF, profileAmbienceCommit: PROFILE_AMBIENCE_REF, appearancePresetsCommit: APPEARANCE_PRESETS_REF, visualControlsCommit: VISUAL_CONTROLS_REF, typedHeadlineCommit: TYPED_HEADLINE_REF, editorialSiteCommit: EDITORIAL_SITE_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

@@ -684,17 +684,14 @@ button { cursor: pointer; }
   z-index: 60;
 }
 .nav-group:has([aria-expanded="true"]) .nav-menu { display: grid; gap: 2px; }
-.nav-menu--wide { width: min(560px, calc(100vw - 24px)); }
-.nav-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .nav-menu a {
-  display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  display: flex; align-items: center; min-height: 42px; padding: 8px 12px; border-radius: 9px;
   color: var(--color-text-primary);
 }
 .nav-menu a:hover, .nav-menu a:focus-visible {
   background: var(--color-surface-hover); text-decoration: none;
 }
 .nav-menu a strong { font-size: 0.88rem; font-weight: 800; }
-.nav-menu a span { font-size: 0.76rem; line-height: 1.35; color: var(--color-text-muted); }
 .nav-menu a:hover strong { color: var(--color-accent); }
 .menu-toggle { display: none; width: 44px; height: 44px; place-items: center;
   border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
@@ -1042,7 +1039,6 @@ button { cursor: pointer; }
     position: static; width: 100%; min-width: 0; box-shadow: none;
     background: var(--color-surface-sunken);
   }
-  .nav-menu-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-mobile-actions { display: flex; flex-wrap: wrap; }
   .masthead-actions > a { display: none; }
   .masthead-actions .theme-toggle { width: 44px; height: 44px; }
@@ -1263,6 +1259,65 @@ button { cursor: pointer; }
   .page .status-table .state { max-width: 100%; padding-inline: .35rem; white-space: normal; }
 }
 
+
+.site-header .masthead-actions .btn, .site-header .nav-mobile-actions .btn, .footer-actions .btn {
+  border-radius: 999px;
+}
+.footer-grid { gap: clamp(18px, 3vw, 36px); }
+.footer-col { min-width: 0; overflow-wrap: anywhere; }
+.footer-col .footer-heading { margin-block: 0 .2rem; }
+@media (min-width: 1140px) {
+  .footer-grid { grid-template-columns: minmax(180px, 1.5fr) repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; padding-block-end: 1rem; border-block-end: 1px solid var(--editorial-line); }
+  .footer-col a, .nav-menu a { min-height: 44px; align-content: center; }
+}
+
+/* Ink on the bright Ember fill stays readable in light and dark modes. */
+.btn-primary,
+.btn-primary:hover,
+.footer-col .btn-primary,
+.footer-col .btn-primary:hover,
+.login-submit,
+.login-submit:hover { color: #20110c; }
+@media (forced-colors: active) {
+  .btn-primary, .footer-col .btn-primary, .login-submit { color: ButtonText; }
+}
+
+</style>
+  <style data-public-style="auth-workbench.css">
+/* Complements the shared public shell without affecting the client auth routes. */
+.login-body:has(.auth-workbench) {
+  background: radial-gradient(50rem 29rem at 22% 12rem, var(--color-accent-muted), transparent 75%),
+    var(--color-background);
+}
+.auth-workbench { min-height: auto; padding-block: clamp(3rem, 8vw, 8rem); }
+.auth-workbench .login-grid {
+  max-width: 62rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  gap: clamp(1.5rem, 6vw, 5rem);
+  align-items: start;
+}
+.auth-workbench .login-brand { display: grid; gap: .85rem; padding-top: clamp(.5rem, 3vw, 2rem); }
+.auth-workbench .login-brand::after { display: none; }
+.auth-workbench .login-brand h1 {
+  margin: 0;
+  max-width: 12ch;
+  font-size: clamp(2.75rem, 6.5vw, 5.4rem);
+  line-height: .96;
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+.auth-workbench .login-instance-line { margin: 0; flex-wrap: wrap; }
+.auth-workbench .login-card h2 { margin-top: 0; letter-spacing: -.035em; }
+@media (max-width: 760px) {
+  .auth-workbench { padding-block: 2rem 3rem; }
+  .auth-workbench .login-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; max-width: 31rem; }
+  .auth-workbench .login-brand { padding-top: 0; }
+}
+
 </style>
 
   <script src="/js/theme.js"></script>
@@ -1293,71 +1348,65 @@ button { cursor: pointer; }
 
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Product
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/features"><strong>Features</strong><span>Channels, roles, moderation and more.</span></a>
-              <a href="/download"><strong>Download</strong><span>Get the desktop app for your computer.</span></a>
-              <a href="/status"><strong>Status</strong><span>Live health for this instance.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/features"><strong>Features</strong></a>
+            <a href="/download"><strong>Download</strong></a>
+            <a href="/status"><strong>Status</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Docs
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/docs"><strong>Documentation</strong><span>Run and configure your own instance.</span></a>
-              <a href="/install"><strong>Install</strong><span>The short version of the install.</span></a>
-              <a href="/faq"><strong>FAQ</strong><span>The questions people ask most.</span></a>
-              <a href="/support"><strong>Support</strong><span>Get help and reach the project.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/docs"><strong>Documentation</strong></a>
+            <a href="/install"><strong>Install</strong></a>
+            <a href="/faq"><strong>FAQ</strong></a>
+            <a href="/support"><strong>Support</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Developers
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/developers"><strong>Developer guide</strong><span>Build a bot with the API and the SDK.</span></a>
-            <a href="/developers#the-api-reference"><strong>API reference</strong><span>The routes a bot uses.</span></a>
-            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong><span>The client for those routes.</span></a>
-            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong><span>The whole repository.</span></a>
+            <a href="/developers"><strong>Developer guide</strong></a>
+            <a href="/developers#the-api-reference"><strong>API reference</strong></a>
+            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong></a>
+            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Community
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/communities"><strong>Communities</strong><span>Browse communities listed in Discover.</span></a>
-              <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong><span>Join the community chat.</span></a>
-              <a href="/trust-and-safety"><strong>Trust and safety</strong><span>Rules, reporting, and appeals.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/communities"><strong>Communities</strong></a>
+            <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong></a>
+            <a href="/trust-and-safety"><strong>Trust and safety</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             About
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/about"><strong>About Trycord</strong><span>Why Trycord exists and how it's built.</span></a>
-            <a href="/changelog"><strong>Changelog</strong><span>What's shipped recently.</span></a>
-            <a href="/roadmap"><strong>Roadmap</strong><span>Where the project is going.</span></a>
-            <a href="/security"><strong>Security</strong><span>How to report a vulnerability.</span></a>
+            <a href="/about"><strong>About Trycord</strong></a>
+            <a href="/changelog"><strong>Changelog</strong></a>
+            <a href="/roadmap"><strong>Roadmap</strong></a>
+            <a href="/security"><strong>Security</strong></a>
           </div>
         </div>
 
@@ -1380,54 +1429,13 @@ button { cursor: pointer; }
   </header>
 
   <!-- MAIN -->
-  <main id="main" class="login-page">
+  <main id="main" class="login-page auth-workbench">
     <div class="wrap login-grid">
 
       <!-- BRANDING -->
       <section class="login-brand" aria-labelledby="login-title">
 
-        <a class="brand login-brand-mark" href="/" aria-label="Trycord home">
-          <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M50 9 L88 78 Q90 82 85 82 L65 82 L50 56 L35 82 L15 82 Q10 82 12 78 Z" fill="currentColor"/>
-            <path d="M39 70 L50 51 L61 70 Z" fill="var(--cutout)"/>
-            <path d="M49 31 L67 31 L67 40 L58 40 L58 49 L49 49 Z" fill="var(--cutout)"/>
-            <circle cx="72" cy="58" r="7" fill="var(--cutout)"/>
-          </svg>
-          <span class="brand-word">Trycord</span>
-        </a>
-
-        <p class="kicker">The front door</p>
-
-        <h1 id="login-title">Your people are already here.</h1>
-
-        <p class="lede">
-          One account for every community on this instance.
-          Sign in once, then step straight into the conversations
-          waiting for you.
-        </p>
-
-        <ul class="login-points">
-          <li>
-            <span class="login-point-mark">01</span>
-            <span><strong>Your communities.</strong>
-              The servers you joined, the channels you follow,
-              and the people you talk to.</span>
-          </li>
-
-          <li>
-            <span class="login-point-mark">02</span>
-            <span><strong>Your session, your device.</strong>
-              The app keeps the session in this browser.
-              It is never written into a link.</span>
-          </li>
-
-          <li>
-            <span class="login-point-mark">03</span>
-            <span><strong>One instance, your rules.</strong>
-              This account belongs to this instance,
-              and this instance answers for it.</span>
-          </li>
-        </ul>
+        <h1 id="login-title">Sign in</h1>
 
         <p class="login-instance-line">
           <span class="login-dot" aria-hidden="true"></span>
@@ -1442,8 +1450,6 @@ button { cursor: pointer; }
         <!-- ALREADY SIGNED IN -->
         <div class="login-signed-in" data-already hidden
           aria-labelledby="login-already-title">
-
-          <p class="kicker">A session is ready</p>
 
           <h2 id="login-already-title">You're already signed in.</h2>
 
@@ -1468,14 +1474,7 @@ button { cursor: pointer; }
         <form class="login-form" data-login-form
           aria-labelledby="login-form-title" novalidate>
 
-          <p class="kicker">Sign in</p>
-
-          <h2 id="login-form-title">Welcome back.</h2>
-
-          <p class="login-lede">
-            Use the account you have on this instance.
-            You'll be taken straight into the app.
-          </p>
+          <h2 id="login-form-title">Your account</h2>
 
           <div class="login-alert" data-login-alert
             role="alert" hidden></div>
@@ -1585,7 +1584,6 @@ button { cursor: pointer; }
         </svg>
           <span class="brand-word">Trycord</span>
         </a>
-        <p>Private, self-hostable community messaging. One client, browser and desktop.</p>
         <div class="footer-actions">
           <a class="btn btn-primary btn-sm" href="/register">Create account</a>
           <a class="btn btn-ghost btn-sm" href="/login" data-signin>Sign in</a>
@@ -1638,7 +1636,6 @@ button { cursor: pointer; }
     </div>
     <div class="wrap footer-bottom">
       <span>&copy; <span data-year>2026</span> Trycord</span>
-      <span class="muted">Your instance, your conversations, your rules.</span>
     </div>
   </footer>
 

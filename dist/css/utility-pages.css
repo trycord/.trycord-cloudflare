@@ -1,0 +1,27 @@
+.utility-page {
+  background: radial-gradient(ellipse at 30% 0, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 40%);
+}
+.utility-page .utility-head h1 {
+  text-wrap: balance;
+  max-inline-size: 15ch;
+}
+.utility-page .utility-head .ember-lede { line-height: 1.5; }
+.utility-page :is([data-directory], [data-instances], [data-status], .prose-layout, [aria-labelledby="support-tickets-title"]) {
+  margin-block-start: clamp(20px, 4vw, 46px);
+}
+.utility-page .utility-actions, .utility-page .utility-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .7rem 1.25rem;
+}
+.utility-page .utility-actions { margin-block-start: 1.4rem; }
+.utility-page .utility-note {
+  margin-block-start: clamp(24px, 4vw, 48px);
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--ember-line);
+  color: var(--ember-muted);
+  font-size: .9rem;
+}
+.utility-page .utility-note p { max-inline-size: 60ch; margin: 0; }
+.utility-page .utility-head + .cards { margin-block-start: 1.5rem; }

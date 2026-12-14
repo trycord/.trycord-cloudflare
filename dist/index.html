@@ -493,7 +493,7 @@
 }
 
 </style>
-  <style data-home-style="site.43d817c3e128.css">
+  <style data-home-style="site.2559e561b4f8.css">
 /* Trycord's public site — drawn from the ground up on the shared tokens.
  * An editorial product site: large type, calm surfaces, one ember accent, and
  * the interface itself as the proof. No old layout or decoration carried over. */
@@ -685,17 +685,14 @@ button { cursor: pointer; }
   z-index: 60;
 }
 .nav-group:has([aria-expanded="true"]) .nav-menu { display: grid; gap: 2px; }
-.nav-menu--wide { width: min(560px, calc(100vw - 24px)); }
-.nav-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .nav-menu a {
-  display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  display: flex; align-items: center; min-height: 42px; padding: 8px 12px; border-radius: 9px;
   color: var(--color-text-primary);
 }
 .nav-menu a:hover, .nav-menu a:focus-visible {
   background: var(--color-surface-hover); text-decoration: none;
 }
 .nav-menu a strong { font-size: 0.88rem; font-weight: 800; }
-.nav-menu a span { font-size: 0.76rem; line-height: 1.35; color: var(--color-text-muted); }
 .nav-menu a:hover strong { color: var(--color-accent); }
 .menu-toggle { display: none; width: 44px; height: 44px; place-items: center;
   border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
@@ -1043,7 +1040,6 @@ button { cursor: pointer; }
     position: static; width: 100%; min-width: 0; box-shadow: none;
     background: var(--color-surface-sunken);
   }
-  .nav-menu-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-mobile-actions { display: flex; flex-wrap: wrap; }
   .masthead-actions > a { display: none; }
   .masthead-actions .theme-toggle { width: 44px; height: 44px; }
@@ -1262,6 +1258,33 @@ button { cursor: pointer; }
   .page .status-table thead th:last-child { width: 31%; }
   .page .status-table :is(th, td) { padding: .55rem .28rem; overflow-wrap: anywhere; vertical-align: top; }
   .page .status-table .state { max-width: 100%; padding-inline: .35rem; white-space: normal; }
+}
+
+
+.site-header .masthead-actions .btn, .site-header .nav-mobile-actions .btn, .footer-actions .btn {
+  border-radius: 999px;
+}
+.footer-grid { gap: clamp(18px, 3vw, 36px); }
+.footer-col { min-width: 0; overflow-wrap: anywhere; }
+.footer-col .footer-heading { margin-block: 0 .2rem; }
+@media (min-width: 1140px) {
+  .footer-grid { grid-template-columns: minmax(180px, 1.5fr) repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; padding-block-end: 1rem; border-block-end: 1px solid var(--editorial-line); }
+  .footer-col a, .nav-menu a { min-height: 44px; align-content: center; }
+}
+
+/* Ink on the bright Ember fill stays readable in light and dark modes. */
+.btn-primary,
+.btn-primary:hover,
+.footer-col .btn-primary,
+.footer-col .btn-primary:hover,
+.login-submit,
+.login-submit:hover { color: #20110c; }
+@media (forced-colors: active) {
+  .btn-primary, .footer-col .btn-primary, .login-submit { color: ButtonText; }
 }
 
 </style>
@@ -1939,71 +1962,65 @@ button { cursor: pointer; }
 
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Product
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/features"><strong>Features</strong><span>Channels, roles, moderation and more.</span></a>
-              <a href="/download"><strong>Download</strong><span>Get the desktop app for your computer.</span></a>
-              <a href="/status"><strong>Status</strong><span>Live health for this instance.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/features"><strong>Features</strong></a>
+            <a href="/download"><strong>Download</strong></a>
+            <a href="/status"><strong>Status</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Docs
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/docs"><strong>Documentation</strong><span>Run and configure your own instance.</span></a>
-              <a href="/install"><strong>Install</strong><span>The short version of the install.</span></a>
-              <a href="/faq"><strong>FAQ</strong><span>The questions people ask most.</span></a>
-              <a href="/support"><strong>Support</strong><span>Get help and reach the project.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/docs"><strong>Documentation</strong></a>
+            <a href="/install"><strong>Install</strong></a>
+            <a href="/faq"><strong>FAQ</strong></a>
+            <a href="/support"><strong>Support</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Developers
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/developers"><strong>Developer guide</strong><span>Build a bot with the API and the SDK.</span></a>
-            <a href="/developers#the-api-reference"><strong>API reference</strong><span>The routes a bot uses.</span></a>
-            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong><span>The client for those routes.</span></a>
-            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong><span>The whole repository.</span></a>
+            <a href="/developers"><strong>Developer guide</strong></a>
+            <a href="/developers#the-api-reference"><strong>API reference</strong></a>
+            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong></a>
+            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Community
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/communities"><strong>Communities</strong><span>Browse communities listed in Discover.</span></a>
-              <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong><span>Join the community chat.</span></a>
-              <a href="/trust-and-safety"><strong>Trust and safety</strong><span>Rules, reporting, and appeals.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/communities"><strong>Communities</strong></a>
+            <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong></a>
+            <a href="/trust-and-safety"><strong>Trust and safety</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             About
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/about"><strong>About Trycord</strong><span>Why Trycord exists and how it's built.</span></a>
-            <a href="/changelog"><strong>Changelog</strong><span>What's shipped recently.</span></a>
-            <a href="/roadmap"><strong>Roadmap</strong><span>Where the project is going.</span></a>
-            <a href="/security"><strong>Security</strong><span>How to report a vulnerability.</span></a>
+            <a href="/about"><strong>About Trycord</strong></a>
+            <a href="/changelog"><strong>Changelog</strong></a>
+            <a href="/roadmap"><strong>Roadmap</strong></a>
+            <a href="/security"><strong>Security</strong></a>
           </div>
         </div>
 
@@ -2029,7 +2046,7 @@ button { cursor: pointer; }
     <section class="workbench-lead wrap" aria-labelledby="ember-title">
       <p class="workbench-label">Open-source community chat</p>
       <h1 id="ember-title" data-rotating-headline>A community you can host.</h1>
-      <p class="workbench-intro">Keep your community’s chat, voice rooms and shared plans together. Sign in where your friends are, or run Trycord under your own domain.</p>
+      <p class="workbench-intro">Chat, voice and shared workspaces. Join an existing server or host your own.</p>
       <div class="workbench-paths" role="group" aria-label="Start with Trycord">
         <a class="ember-door" href="/app/" data-app-link><span>Try Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
         <a class="ember-door" href="/install"><span>Self-host Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
@@ -2052,7 +2069,7 @@ button { cursor: pointer; }
     </div>
 
     <section class="wrap workbench-demos" id="demos" aria-labelledby="demos-title">
-      <header><p class="workbench-label">Recorded in Trycord</p><h2 id="demos-title">What a community can do.</h2><p>Real clips from a self-hosted instance, with a rehearsal community. Watch the silent recordings or read along.</p></header>
+      <header><h2 id="demos-title">Trycord in action.</h2></header>
       <div class="workbench-demo-list">
           <article class="workbench-demo" data-live-demo data-video-src="/media/demos/threads.4342bc0cf5af.mp4" aria-labelledby="demo-threads-title">
             <div class="workbench-demo-media">
@@ -2061,7 +2078,7 @@ button { cursor: pointer; }
             </div>
             <div class="workbench-demo-text">
               <h3 id="demo-threads-title">Take soundcheck into a thread</h3>
-              <p id="demo-threads-description">Sort out soundcheck without taking over the main channel. A reply from a phone shows up in the desktop thread.</p>
+              <p id="demo-threads-description">A phone reply appears in the desktop thread.</p>
               <p class="workbench-demo-duration">8 sec · Silent recording</p>
               <p class="workbench-demo-status" data-demo-status role="status"></p>
               <a class="workbench-demo-fallback" data-demo-fallback href="/media/demos/threads.4342bc0cf5af.mp4">Open threads video</a>
@@ -2076,7 +2093,7 @@ button { cursor: pointer; }
             </div>
             <div class="workbench-demo-text">
               <h3 id="demo-search-title">Find the message about the mixer</h3>
-              <p id="demo-search-description">Search for “mixer,” then jump to the original message to read what was said around it.</p>
+              <p id="demo-search-description">Search, then jump back to the original message.</p>
               <p class="workbench-demo-duration">5 sec · Silent recording</p>
               <p class="workbench-demo-status" data-demo-status role="status"></p>
               <a class="workbench-demo-fallback" data-demo-fallback href="/media/demos/search.be8f1d9a78f4.mp4">Open search video</a>
@@ -2091,7 +2108,7 @@ button { cursor: pointer; }
             </div>
             <div class="workbench-demo-text">
               <h3 id="demo-workspace-title">See what changed in the rehearsal plan</h3>
-              <p id="demo-workspace-description">Open the shared document from Workspace and check its revision history before rehearsal.</p>
+              <p id="demo-workspace-description">See what changed between saved versions.</p>
               <p class="workbench-demo-duration">6 sec · Silent recording</p>
               <p class="workbench-demo-status" data-demo-status role="status"></p>
               <a class="workbench-demo-fallback" data-demo-fallback href="/media/demos/workspace.aedfb88d028f.mp4">Open workspace video</a>
@@ -2103,7 +2120,7 @@ button { cursor: pointer; }
     </section>
 
     <section class="wrap workbench-section" aria-labelledby="privacy-title">
-      <header><p class="workbench-label">Privacy and hosting</p><h2 id="privacy-title">Who runs your chat?</h2><p>Your instance is the server you sign in to. The people who run it decide who can join, what they keep and how they handle reports. On your own instance, that’s your job.</p></header>
+      <header><h2 id="privacy-title">Who runs your chat?</h2></header>
       <dl class="workbench-list">
         <div><dt>Your account belongs to an instance</dt><dd>An invite takes you to the instance that issued it. Accounts don’t automatically carry over to another independent instance, so check who runs it and read its rules before signing up. <a href="/docs#getting-started">How invites and accounts work</a>.</dd></div>
         <div><dt>There’s a way to challenge a decision</dt><dd>Instance staff can review reports, issue warnings, suspend accounts for a set time or ban them. If a suspension or ban keeps you from signing in, use the action ID in your notice to submit an appeal. <a href="/app/support/tickets" data-app-link="support/tickets">Open moderation appeals</a>.</dd></div>
@@ -2112,11 +2129,10 @@ button { cursor: pointer; }
     </section>
     <section class="workbench-close" aria-labelledby="start-title">
       <div class="wrap">
-        <p class="workbench-label">Find your instance</p>
         <h2 id="start-title">Join one or run your own.</h2>
         <div class="workbench-entries">
-          <a href="/docs#getting-started"><span><strong>Join a Trycord instance</strong><small>Have an invite? Start there. Otherwise, learn how to pick an instance, make an account and find a community.</small></span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a href="/install"><span><strong>Host Trycord yourself</strong><small>Start with Docker Compose. Check the API and database, then set up backups for the database and uploads.</small></span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="/docs#getting-started"><span><strong>Join a Trycord instance</strong></span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="/install"><span><strong>Host Trycord yourself</strong></span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
         <div class="workbench-proof-links" aria-label="Operator shortcuts">
           <a href="/install#start">Run the health checks</a>
@@ -2138,7 +2154,6 @@ button { cursor: pointer; }
         </svg>
           <span class="brand-word">Trycord</span>
         </a>
-        <p>Private, self-hostable community messaging. One client, browser and desktop.</p>
         <div class="footer-actions">
           <a class="btn btn-primary btn-sm" href="/register">Create account</a>
           <a class="btn btn-ghost btn-sm" href="/login" data-signin>Sign in</a>
@@ -2191,7 +2206,6 @@ button { cursor: pointer; }
     </div>
     <div class="wrap footer-bottom">
       <span>&copy; <span data-year>2026</span> Trycord</span>
-      <span class="muted">Your instance, your conversations, your rules.</span>
     </div>
   </footer>
 

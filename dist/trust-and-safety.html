@@ -685,17 +685,14 @@ button { cursor: pointer; }
   z-index: 60;
 }
 .nav-group:has([aria-expanded="true"]) .nav-menu { display: grid; gap: 2px; }
-.nav-menu--wide { width: min(560px, calc(100vw - 24px)); }
-.nav-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .nav-menu a {
-  display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  display: flex; align-items: center; min-height: 42px; padding: 8px 12px; border-radius: 9px;
   color: var(--color-text-primary);
 }
 .nav-menu a:hover, .nav-menu a:focus-visible {
   background: var(--color-surface-hover); text-decoration: none;
 }
 .nav-menu a strong { font-size: 0.88rem; font-weight: 800; }
-.nav-menu a span { font-size: 0.76rem; line-height: 1.35; color: var(--color-text-muted); }
 .nav-menu a:hover strong { color: var(--color-accent); }
 .menu-toggle { display: none; width: 44px; height: 44px; place-items: center;
   border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
@@ -1043,7 +1040,6 @@ button { cursor: pointer; }
     position: static; width: 100%; min-width: 0; box-shadow: none;
     background: var(--color-surface-sunken);
   }
-  .nav-menu-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-mobile-actions { display: flex; flex-wrap: wrap; }
   .masthead-actions > a { display: none; }
   .masthead-actions .theme-toggle { width: 44px; height: 44px; }
@@ -1264,84 +1260,362 @@ button { cursor: pointer; }
   .page .status-table .state { max-width: 100%; padding-inline: .35rem; white-space: normal; }
 }
 
+
+.site-header .masthead-actions .btn, .site-header .nav-mobile-actions .btn, .footer-actions .btn {
+  border-radius: 999px;
+}
+.footer-grid { gap: clamp(18px, 3vw, 36px); }
+.footer-col { min-width: 0; overflow-wrap: anywhere; }
+.footer-col .footer-heading { margin-block: 0 .2rem; }
+@media (min-width: 1140px) {
+  .footer-grid { grid-template-columns: minmax(180px, 1.5fr) repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; padding-block-end: 1rem; border-block-end: 1px solid var(--editorial-line); }
+  .footer-col a, .nav-menu a { min-height: 44px; align-content: center; }
+}
+
+/* Ink on the bright Ember fill stays readable in light and dark modes. */
+.btn-primary,
+.btn-primary:hover,
+.footer-col .btn-primary,
+.footer-col .btn-primary:hover,
+.login-submit,
+.login-submit:hover { color: #20110c; }
+@media (forced-colors: active) {
+  .btn-primary, .footer-col .btn-primary, .login-submit { color: ButtonText; }
+}
+
+</style>
+  <style data-public-style="ember-docs.css">
+/* Trycord public Ember design. Shared by the showcase and written guides. */
+.ember-showcase,
+.ember-docs {
+  --ember-paper: var(--color-background);
+  --ember-panel: var(--color-surface);
+  --ember-ink: var(--color-text-primary);
+  --ember-muted: var(--color-text-secondary);
+  --ember-accent: var(--color-accent-text);
+  --ember-line: var(--color-border);
+  color: var(--ember-ink);
+}
+.ember-eyebrow {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  font: 600 .68rem/1.5 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ember-accent);
+  margin: 0 0 .9rem;
+}
+.ember-eyebrow > span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 2px;
+  background: currentColor;
+  rotate: 45deg;
+}
+.ember-showcase {
+  background: radial-gradient(ellipse at 32% 5%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 38%),
+    var(--ember-paper);
+}
+.ember-hero {
+  display: grid;
+  min-height: min(620px, calc(100svh - 68px));
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(24px, 6vw, 90px);
+  padding-block: clamp(54px, 8vw, 125px);
+}
+.ember-hero h1,
+.ember-doc-head h1 {
+  font-size: clamp(2.6rem, 6vw, 5.85rem);
+  line-height: .96;
+  letter-spacing: -.075em;
+  margin: 0;
+  font-weight: 850;
+  color: var(--ember-ink);
+}
+.ember-hero h1 { font-size: clamp(2.3rem, 4vw, 4.25rem); }
+.ember-hero h1 em { color: var(--ember-accent); font-style: normal; }
+.ember-lede {
+  max-width: 52ch;
+  font-size: clamp(.95rem, 1.3vw, 1.16rem);
+  line-height: 1.7;
+  margin: 1.3rem 0 0;
+  color: var(--ember-muted);
+}
+.ember-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-top: 1.7rem;
+  max-width: 32rem;
+}
+.ember-door {
+  display: grid;
+  min-width: 0;
+  place-content: stretch;
+  gap: .25rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 61%, var(--ember-line));
+  border-radius: 9px;
+  padding: .8rem 1rem;
+  background: color-mix(in srgb, var(--color-accent) 11%, var(--ember-panel));
+  text-decoration: none;
+  color: var(--ember-ink);
+}
+.ember-door > span { display: flex; justify-content: space-between; gap: .25rem; font-weight: 800; }
+.ember-door svg { width: .92em; height: .92em; align-self: center; flex: none; color: var(--ember-accent); }
+.ember-door small { color: var(--ember-muted); font: .71rem/1.45 var(--font-mono); }
+.ember-door:hover { border-color: var(--ember-accent); background: color-mix(in srgb, var(--color-accent) 18%, var(--ember-panel)); color: var(--ember-ink); }
+.ember-product {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 13px;
+  border: 1px solid var(--ember-line);
+  background: var(--ember-panel);
+  box-shadow: 0 23px 65px #0005;
+}
+.ember-product-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: .35rem; padding: .65rem .8rem; align-items: center; border-bottom: 1px solid var(--ember-line); font: 500 .62rem/1.25 var(--font-mono); letter-spacing: .07em; color: var(--ember-muted); }
+.ember-product-head > :last-child { text-align: right; }
+.ember-window-dots { display: flex; gap: 4px; }
+.ember-window-dots i { background: var(--ember-muted); opacity: .7; width: 5px; height: 5px; border-radius: 50%; }
+.ember-window-dots i:first-child { background: var(--ember-accent); }
+.ember-product img { display: block; width: 100%; height: auto; }
+.ember-product figcaption { margin: 0; padding: .6rem .8rem; font-size: .73rem; color: var(--ember-muted); text-align: center; }
+.ember-strip { border-block: 1px solid var(--ember-line); background: var(--ember-panel); }
+.ember-strip .wrap { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; text-align: center; }
+.ember-strip a { font: 600 .7rem/1.45 var(--font-mono); color: var(--ember-muted); letter-spacing: .08em; text-transform: uppercase; padding: .9rem 0; text-decoration: none; }
+.ember-strip a:hover { color: var(--ember-accent); }
+.ember-section { display: grid; gap: clamp(20px, 4vw, 48px); padding-block: clamp(42px, 7vw, 97px); }
+.ember-section h2, .ember-doc-body h2 { font-size: clamp(1.7rem, 3.8vw, 3.1rem); line-height: 1.12; letter-spacing: -.048em; margin: 0; }
+.ember-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.ember-grid--two { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ember-card { display: grid; align-content: start; gap: .6rem; padding: clamp(15px, 2vw, 24px); border: 1px solid var(--ember-line); background: var(--ember-panel); border-radius: 10px; text-decoration: none; color: var(--ember-ink); }
+.ember-card .ember-eyebrow,
+.ember-card h3,
+.ember-card p { margin: 0; }
+.ember-card h3 { font-size: 1.13rem; }
+.ember-card p:not(.ember-eyebrow) { color: var(--ember-muted); line-height: 1.6; }
+.ember-card a, .ember-card--link span { color: var(--ember-accent); font-weight: 700; }
+.ember-card--link:hover { border-color: var(--ember-accent); color: var(--ember-ink); }
+.ember-closing { border-top: 1px solid var(--ember-line); }
+
+.ember-docs { padding-block-start: 0; }
+.ember-doc-head { border-bottom: 1px solid var(--ember-line); padding: clamp(44px, 7vw, 88px) 0 clamp(32px, 5vw, 56px); }
+.ember-doc-head h1 { font-size: clamp(2.3rem, 6vw, 4.9rem); }
+.ember-doc-layout { display: grid; grid-template-columns: minmax(132px, 220px) minmax(0, 750px); gap: clamp(22px, 6vw, 90px); padding-block: 2.1rem 4.2rem; }
+.ember-doc-nav { align-self: start; position: sticky; top: 5.5rem; border-inline-start: 1px solid var(--ember-line); display: grid; gap: .28rem; padding-inline-start: .9rem; }
+.ember-doc-nav p { color: var(--ember-accent); font: 600 .68rem/1.3 var(--font-mono); letter-spacing: .1em; margin: 0 0 .4rem; }
+.ember-doc-nav a { color: var(--ember-muted); text-decoration: none; padding: .26rem .3rem; }
+.ember-doc-nav a:hover { color: var(--ember-ink); text-decoration: underline; }
+.ember-doc-body { min-width: 0; line-height: 1.73; }
+.ember-doc-body section { padding-bottom: 2rem; border-bottom: 1px solid var(--ember-line); scroll-margin-top: 6rem; }
+.ember-doc-body section + section { padding-top: 2rem; }
+.ember-doc-body section:last-child { border-bottom: 0; }
+.ember-doc-body h2 { font-size: clamp(1.55rem, 3.2vw, 2.25rem); }
+.ember-doc-body h3 { margin-top: 1.25rem; }
+.ember-doc-body li + li { margin-top: .5rem; }
+.ember-doc-body a { color: var(--ember-accent); text-underline-offset: .17em; }
+.ember-doc-body pre { position: relative; overflow: auto; background: var(--ember-panel); border: 1px solid var(--ember-line); border-radius: 8px; padding: .9rem; white-space: pre; }
+.ember-doc-body code { font-size: .84em; }
+.ember-doc-body :not(pre) > code { overflow-wrap: anywhere; }
+.ember-doc-body .ember-copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: .25rem .4rem .1rem;
+  color: var(--ember-muted);
+  font-size: .7rem;
+}
+.ember-doc-body .ember-copy > button {
+  justify-self: end; border: 1px solid var(--ember-line); background: var(--ember-panel);
+  color: var(--ember-ink); border-radius: 6px; padding: .4rem .65rem;
+  font: 600 .73rem/1.2 var(--font-sans); cursor: pointer;
+}
+.ember-doc-body .ember-copy > button:hover { border-color: var(--ember-accent); }
+.ember-doc-body .ember-copy + pre { margin-top: .25rem; }
+.ember-link-row { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
+.ember-legal .page-head { border-inline-start: 3px solid var(--color-accent); padding-inline-start: clamp(12px, 2.5vw, 24px); }
+.ember-legal .page-head h1 { letter-spacing: -.045em; }
+
+@media (max-width: 860px) {
+  .ember-hero { grid-template-columns: 1fr; min-height: 0; gap: 2.2rem; }
+  .ember-hero h1 { font-size: clamp(2.6rem, 9.5vw, 5.3rem); }
+  .ember-product { max-width: 48rem; }
+  .ember-doc-layout { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .ember-doc-nav { position: static; grid-template-columns: repeat(2,minmax(0,1fr)); padding: .75rem; border: 1px solid var(--ember-line); border-radius: 8px; background: var(--ember-panel); }
+  .ember-doc-nav p { grid-column: 1 / -1; margin: 0 0 .1rem .25rem; }
+}
+@media (max-width: 530px) {
+  .ember-grid { grid-template-columns: 1fr; }
+  .ember-door { padding-inline: .62rem; }
+  .ember-door > span { font-size: .82rem; }
+  .ember-door small { font-size: .62rem; }
+  .ember-product-head { font-size: .53rem; }
+}
+
+/* Product guides keep paired cards balanced and make the page links whole touch targets. */
+.ember-docs[data-next] .pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: clamp(24px, 5vw, 56px);
+}
+.ember-docs[data-next] .pager__link {
+  display: grid;
+  gap: .22rem;
+  min-width: 0;
+  padding: .8rem 1rem;
+  border-radius: 12px;
+  background: var(--ember-panel);
+  overflow-wrap: anywhere;
+}
+.ember-docs[data-next] .pager__link:only-child { grid-column: 1 / -1; }
+.ember-docs[data-next] .pager__link:is(:hover, :focus-visible) { border-color: var(--ember-accent); }
+.ember-docs[data-next] .pager__link .pager__label {
+  display: block;
+  padding: 0;
+  font-size: .75rem;
+}
+@media (min-width: 861px) {
+  .ember-docs .cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 530px) {
+  .ember-docs[data-next] .pager { grid-template-columns: minmax(0, 1fr); }
+}
+
 </style>
   <script src="/js/theme.js"></script>
   <style data-public-style="legal-reading.css">
-/* A readable legal document, with the same canvas and rim as public docs. */
+/* Policy text stays in one readable column. The contents list is navigation,
+   not a second card, and the publication markers stay in the document body. */
+.ember-legal .site-header { --masthead-height: 60px; }
+.ember-legal .masthead-actions .btn { border-radius: 999px; }
 .legal-page {
   padding-block: clamp(32px, 6vw, 82px) clamp(44px, 8vw, 100px);
 }
-.legal-page .page-head {
-  border-inline-start: 0;
-  padding-inline-start: 0;
-  padding-block-end: 22px;
-  max-width: 76ch;
-  border-bottom: 1px solid var(--color-border);
+.ember-legal .legal-page .page-head {
+  margin: 0 0 clamp(22px, 4vw, 45px);
+  border: 0;
+  border-block-end: 1px solid var(--editorial-line, var(--color-border));
+  border-radius: 0;
+  max-width: none;
+  padding: 0 0 clamp(22px, 4vw, 40px);
+  background: none;
+  box-shadow: none;
 }
-.legal-page .page-head .kicker { color: var(--color-accent-text); }
 .legal-page .page-head h1 {
-  font-size: clamp(2.15rem, 5.2vw, 4.35rem);
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(2.35rem, 6vw, 5.85rem);
+  font-weight: 720;
+  letter-spacing: -.057em;
   line-height: 1.03;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.legal-page .page-head .lede { max-width: 64ch; }
+.legal-page .page-head .lede {
+  margin-block: 1rem 0;
+  max-width: 62ch;
+  font-size: clamp(1rem, 1.7vw, 1.13rem);
+  line-height: 1.58;
+}
 .legal-page .legal-layout {
-  grid-template-columns: minmax(190px, 238px) minmax(0, 1fr);
-  column-gap: clamp(23px, 4vw, 55px);
-  row-gap: 17px;
-}
-.legal-sidebar, .legal-article {
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  display: grid;
+  grid-template-areas: 'document contents';
+  grid-template-columns: minmax(0, 1fr) clamp(10.5rem, 22vw, 15rem);
+  align-items: start;
+  column-gap: clamp(24px, 5vw, 74px);
+  row-gap: 22px;
 }
 .legal-sidebar {
-  position: sticky; top: 96px; padding: 14px; min-width: 0;
-  max-height: calc(100dvh - 118px); overflow-y: auto;
+  grid-area: contents;
+  min-width: 0;
+  padding-inline-start: clamp(10px, 2vw, 20px);
+  border-inline-start: 1px solid var(--editorial-line, var(--color-border));
+  position: sticky;
+  top: calc(var(--masthead-height, 60px) + 22px);
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
   scrollbar-width: thin;
 }
+.legal-sidebar[hidden] + .legal-article { grid-column: 1 / -1; }
 .legal-sidebar summary {
-  cursor: pointer; color: var(--color-text-primary); font-size: .91rem;
-  font-weight: 750; padding: 4px; border-radius: 6px;
+  cursor: pointer;
+  padding-block: 8px;
+  color: var(--color-text-primary);
+  font-size: .88rem;
+  font-weight: 720;
 }
-.legal-sidebar .toc { position: static; margin-top: 7px; }
+.legal-sidebar .toc { position: static; margin-top: 6px; }
 .legal-sidebar .toc ul { list-style: none; margin: 0; padding: 0; }
-.legal-sidebar .toc ul ul { padding-inline-start: 11px; }
+.legal-sidebar .toc ul ul { padding-inline-start: 13px; }
 .legal-sidebar .toc a {
-  display: block; padding: 7px 9px; border: 0; border-radius: 7px;
-  line-height: 1.35; overflow-wrap: anywhere;
+  display: block;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .legal-sidebar .toc a:is(:hover, .is-active) {
-  color: var(--color-accent-text); background: var(--color-accent-subtle);
+  color: var(--color-accent-text);
+  background: var(--color-accent-subtle);
+}
+.legal-sidebar :is(summary, a):focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: -2px;
 }
 .legal-article {
-  display: block; min-width: 0; max-width: 78ch; padding: clamp(15px, 3.2vw, 36px);
-  line-height: 1.68; overflow-wrap: anywhere;
+  grid-area: document;
+  display: block;
+  min-width: 0;
+  max-width: 72ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 1.69;
+  overflow-wrap: anywhere;
 }
-.legal-sidebar[hidden] + .legal-article { grid-column: 1 / -1; }
 .legal-article > * + * { margin-block-start: 1em; }
-.legal-article h2, .legal-article h3 { scroll-margin-block-start: 100px; }
+.legal-article :is(h2,h3) { scroll-margin-block-start: 96px; }
 .legal-article h2 {
-  font-size: clamp(1.35rem, 2.45vw, 1.9rem); line-height: 1.2;
-  margin-block-start: 1.65em; padding-block-start: .82em;
-  border-top: 1px solid var(--color-border);
+  margin-block-start: 1.8em;
+  padding-block-start: .72em;
+  border-block-start: 1px solid var(--editorial-line, var(--color-border));
+  font-size: clamp(1.37rem, 2.45vw, 1.95rem);
+  letter-spacing: -.027em;
+  line-height: 1.2;
 }
 .legal-article > :first-child { margin-block-start: 0; }
 .legal-article h2:first-child { padding-block-start: 0; border-top: 0; }
 .legal-article a { color: var(--color-accent-text); }
 .legal-article ul, .legal-article ol { padding-inline-start: 1.4em; }
 .legal-article li + li { margin-block-start: .35em; }
+.legal-article table { width: 100%; table-layout: fixed; }
 .legal-related {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
-  margin-block-start: 25px; padding-block: 14px;
-  border-block-start: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 16px;
+  margin-block-start: clamp(28px, 5vw, 58px);
+  padding-block: 15px 0;
+  border-block-start: 1px solid var(--editorial-line, var(--color-border));
 }
-.legal-related a { color: var(--color-text-secondary); padding: 4px 6px; }
+.legal-related h2 { flex-basis: 100%; margin: 0; font-size: 1.05rem; }
+.legal-related a { color: var(--color-text-secondary); padding-block: 8px; }
 .legal-related a:is(:hover, :focus-visible) { color: var(--color-accent-text); }
 @media (max-width: 800px) {
-  .legal-page .legal-layout { grid-template-columns: minmax(0, 1fr); }
-  .legal-sidebar { position: static; max-height: none; }
-  .legal-sidebar .toc a { min-height: 38px; }
+  .legal-page .legal-layout { grid-template-areas: 'contents' 'document'; grid-template-columns: minmax(0, 1fr); }
+  .legal-sidebar { position: static; max-height: none; padding: 0; border-inline-start: 0; border-block-end: 1px solid var(--editorial-line, var(--color-border)); }
+  .legal-sidebar summary, .legal-sidebar .toc a { min-height: 44px; padding-block: 11px; }
+  .legal-related a { padding-block: 12px; }
 }
 @media print {
   .ember-legal :is(.site-header, .site-footer, .legal-sidebar, .legal-related, .private-preview-note) { display: none; }
@@ -1350,14 +1624,6 @@ button { cursor: pointer; }
   .legal-article { max-width: none; border: 0; color: black; background: white; padding: 0; }
   .legal-article :is(h2,h3) { color: black; }
 }
-
-/* Keep long-form policies quiet: strong title, one seam, legible navigation. */
-.legal-page .legal-sidebar {
-  border-color: var(--editorial-line);
-  border-radius: var(--editorial-corner);
-  background: var(--editorial-panel);
-}
-.legal-page .legal-article { min-width: 0; }
 
 </style>
 </head>
@@ -1382,71 +1648,65 @@ button { cursor: pointer; }
 
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Product
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/features"><strong>Features</strong><span>Channels, roles, moderation and more.</span></a>
-              <a href="/download"><strong>Download</strong><span>Get the desktop app for your computer.</span></a>
-              <a href="/status"><strong>Status</strong><span>Live health for this instance.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/features"><strong>Features</strong></a>
+            <a href="/download"><strong>Download</strong></a>
+            <a href="/status"><strong>Status</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Docs
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/docs"><strong>Documentation</strong><span>Run and configure your own instance.</span></a>
-              <a href="/install"><strong>Install</strong><span>The short version of the install.</span></a>
-              <a href="/faq"><strong>FAQ</strong><span>The questions people ask most.</span></a>
-              <a href="/support"><strong>Support</strong><span>Get help and reach the project.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/docs"><strong>Documentation</strong></a>
+            <a href="/install"><strong>Install</strong></a>
+            <a href="/faq"><strong>FAQ</strong></a>
+            <a href="/support"><strong>Support</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Developers
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/developers"><strong>Developer guide</strong><span>Build a bot with the API and the SDK.</span></a>
-            <a href="/developers#the-api-reference"><strong>API reference</strong><span>The routes a bot uses.</span></a>
-            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong><span>The client for those routes.</span></a>
-            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong><span>The whole repository.</span></a>
+            <a href="/developers"><strong>Developer guide</strong></a>
+            <a href="/developers#the-api-reference"><strong>API reference</strong></a>
+            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong></a>
+            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Community
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/communities"><strong>Communities</strong><span>Browse communities listed in Discover.</span></a>
-              <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong><span>Join the community chat.</span></a>
-              <a href="/trust-and-safety"><strong>Trust and safety</strong><span>Rules, reporting, and appeals.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/communities"><strong>Communities</strong></a>
+            <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong></a>
+            <a href="/trust-and-safety"><strong>Trust and safety</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             About
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/about"><strong>About Trycord</strong><span>Why Trycord exists and how it's built.</span></a>
-            <a href="/changelog"><strong>Changelog</strong><span>What's shipped recently.</span></a>
-            <a href="/roadmap"><strong>Roadmap</strong><span>Where the project is going.</span></a>
-            <a href="/security"><strong>Security</strong><span>How to report a vulnerability.</span></a>
+            <a href="/about"><strong>About Trycord</strong></a>
+            <a href="/changelog"><strong>Changelog</strong></a>
+            <a href="/roadmap"><strong>Roadmap</strong></a>
+            <a href="/security"><strong>Security</strong></a>
           </div>
         </div>
 
@@ -1471,8 +1731,7 @@ button { cursor: pointer; }
 
   <main id="main" class="page legal-page" data-crumbs="Legal">
     <div class="wrap">
-      <div class="page-head">
-        <p class="kicker">Trust and safety</p>
+      <header class="page-head">
         <h1>Trust &amp; Safety</h1>
         <p class="lede">
           How abuse is reported, what happens to a report, and what the people
@@ -1480,7 +1739,7 @@ button { cursor: pointer; }
           its own rules; this is the floor the software is built to support,
           and it is the part that does not vary.
         </p>
-      </div>
+      </header>
       <div class="prose-layout legal-layout">
         <details class="legal-sidebar" hidden open>
           <summary>On this page</summary>
@@ -1691,7 +1950,7 @@ button { cursor: pointer; }
           <!-- page:end -->
         </article>
       </div>
-      <nav class="legal-related" aria-label="Related policies"><strong>Related policies</strong>
+      <nav class="legal-related" aria-label="Related policies"><h2>Related policies</h2>
         <a href="/terms">Terms of service</a>
         <a href="/privacy">Privacy policy</a>
         <a href="/cookies">Cookies and local storage</a>
@@ -1711,7 +1970,6 @@ button { cursor: pointer; }
         </svg>
           <span class="brand-word">Trycord</span>
         </a>
-        <p>Private, self-hostable community messaging. One client, browser and desktop.</p>
         <div class="footer-actions">
           <a class="btn btn-primary btn-sm" href="/register">Create account</a>
           <a class="btn btn-ghost btn-sm" href="/login" data-signin>Sign in</a>
@@ -1764,7 +2022,6 @@ button { cursor: pointer; }
     </div>
     <div class="wrap footer-bottom">
       <span>&copy; <span data-year>2026</span> Trycord</span>
-      <span class="muted">Your instance, your conversations, your rules.</span>
     </div>
   </footer>
 

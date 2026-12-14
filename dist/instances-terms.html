@@ -685,17 +685,14 @@ button { cursor: pointer; }
   z-index: 60;
 }
 .nav-group:has([aria-expanded="true"]) .nav-menu { display: grid; gap: 2px; }
-.nav-menu--wide { width: min(560px, calc(100vw - 24px)); }
-.nav-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .nav-menu a {
-  display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  display: flex; align-items: center; min-height: 42px; padding: 8px 12px; border-radius: 9px;
   color: var(--color-text-primary);
 }
 .nav-menu a:hover, .nav-menu a:focus-visible {
   background: var(--color-surface-hover); text-decoration: none;
 }
 .nav-menu a strong { font-size: 0.88rem; font-weight: 800; }
-.nav-menu a span { font-size: 0.76rem; line-height: 1.35; color: var(--color-text-muted); }
 .nav-menu a:hover strong { color: var(--color-accent); }
 .menu-toggle { display: none; width: 44px; height: 44px; place-items: center;
   border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
@@ -1043,7 +1040,6 @@ button { cursor: pointer; }
     position: static; width: 100%; min-width: 0; box-shadow: none;
     background: var(--color-surface-sunken);
   }
-  .nav-menu-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-mobile-actions { display: flex; flex-wrap: wrap; }
   .masthead-actions > a { display: none; }
   .masthead-actions .theme-toggle { width: 44px; height: 44px; }
@@ -1264,6 +1260,33 @@ button { cursor: pointer; }
   .page .status-table .state { max-width: 100%; padding-inline: .35rem; white-space: normal; }
 }
 
+
+.site-header .masthead-actions .btn, .site-header .nav-mobile-actions .btn, .footer-actions .btn {
+  border-radius: 999px;
+}
+.footer-grid { gap: clamp(18px, 3vw, 36px); }
+.footer-col { min-width: 0; overflow-wrap: anywhere; }
+.footer-col .footer-heading { margin-block: 0 .2rem; }
+@media (min-width: 1140px) {
+  .footer-grid { grid-template-columns: minmax(180px, 1.5fr) repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; padding-block-end: 1rem; border-block-end: 1px solid var(--editorial-line); }
+  .footer-col a, .nav-menu a { min-height: 44px; align-content: center; }
+}
+
+/* Ink on the bright Ember fill stays readable in light and dark modes. */
+.btn-primary,
+.btn-primary:hover,
+.footer-col .btn-primary,
+.footer-col .btn-primary:hover,
+.login-submit,
+.login-submit:hover { color: #20110c; }
+@media (forced-colors: active) {
+  .btn-primary, .footer-col .btn-primary, .login-submit { color: ButtonText; }
+}
+
 </style>
   <style data-public-style="ember-docs.css">
 /* Trycord public Ember design. Shared by the showcase and written guides. */
@@ -1469,81 +1492,130 @@ button { cursor: pointer; }
 </style>
   <script src="/js/theme.js"></script>
   <style data-public-style="legal-reading.css">
-/* A readable legal document, with the same canvas and rim as public docs. */
+/* Policy text stays in one readable column. The contents list is navigation,
+   not a second card, and the publication markers stay in the document body. */
+.ember-legal .site-header { --masthead-height: 60px; }
+.ember-legal .masthead-actions .btn { border-radius: 999px; }
 .legal-page {
   padding-block: clamp(32px, 6vw, 82px) clamp(44px, 8vw, 100px);
 }
-.legal-page .page-head {
-  border-inline-start: 0;
-  padding-inline-start: 0;
-  padding-block-end: 22px;
-  max-width: 76ch;
-  border-bottom: 1px solid var(--color-border);
+.ember-legal .legal-page .page-head {
+  margin: 0 0 clamp(22px, 4vw, 45px);
+  border: 0;
+  border-block-end: 1px solid var(--editorial-line, var(--color-border));
+  border-radius: 0;
+  max-width: none;
+  padding: 0 0 clamp(22px, 4vw, 40px);
+  background: none;
+  box-shadow: none;
 }
-.legal-page .page-head .kicker { color: var(--color-accent-text); }
 .legal-page .page-head h1 {
-  font-size: clamp(2.15rem, 5.2vw, 4.35rem);
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(2.35rem, 6vw, 5.85rem);
+  font-weight: 720;
+  letter-spacing: -.057em;
   line-height: 1.03;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.legal-page .page-head .lede { max-width: 64ch; }
+.legal-page .page-head .lede {
+  margin-block: 1rem 0;
+  max-width: 62ch;
+  font-size: clamp(1rem, 1.7vw, 1.13rem);
+  line-height: 1.58;
+}
 .legal-page .legal-layout {
-  grid-template-columns: minmax(190px, 238px) minmax(0, 1fr);
-  column-gap: clamp(23px, 4vw, 55px);
-  row-gap: 17px;
-}
-.legal-sidebar, .legal-article {
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  display: grid;
+  grid-template-areas: 'document contents';
+  grid-template-columns: minmax(0, 1fr) clamp(10.5rem, 22vw, 15rem);
+  align-items: start;
+  column-gap: clamp(24px, 5vw, 74px);
+  row-gap: 22px;
 }
 .legal-sidebar {
-  position: sticky; top: 96px; padding: 14px; min-width: 0;
-  max-height: calc(100dvh - 118px); overflow-y: auto;
+  grid-area: contents;
+  min-width: 0;
+  padding-inline-start: clamp(10px, 2vw, 20px);
+  border-inline-start: 1px solid var(--editorial-line, var(--color-border));
+  position: sticky;
+  top: calc(var(--masthead-height, 60px) + 22px);
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
   scrollbar-width: thin;
 }
+.legal-sidebar[hidden] + .legal-article { grid-column: 1 / -1; }
 .legal-sidebar summary {
-  cursor: pointer; color: var(--color-text-primary); font-size: .91rem;
-  font-weight: 750; padding: 4px; border-radius: 6px;
+  cursor: pointer;
+  padding-block: 8px;
+  color: var(--color-text-primary);
+  font-size: .88rem;
+  font-weight: 720;
 }
-.legal-sidebar .toc { position: static; margin-top: 7px; }
+.legal-sidebar .toc { position: static; margin-top: 6px; }
 .legal-sidebar .toc ul { list-style: none; margin: 0; padding: 0; }
-.legal-sidebar .toc ul ul { padding-inline-start: 11px; }
+.legal-sidebar .toc ul ul { padding-inline-start: 13px; }
 .legal-sidebar .toc a {
-  display: block; padding: 7px 9px; border: 0; border-radius: 7px;
-  line-height: 1.35; overflow-wrap: anywhere;
+  display: block;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .legal-sidebar .toc a:is(:hover, .is-active) {
-  color: var(--color-accent-text); background: var(--color-accent-subtle);
+  color: var(--color-accent-text);
+  background: var(--color-accent-subtle);
+}
+.legal-sidebar :is(summary, a):focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: -2px;
 }
 .legal-article {
-  display: block; min-width: 0; max-width: 78ch; padding: clamp(15px, 3.2vw, 36px);
-  line-height: 1.68; overflow-wrap: anywhere;
+  grid-area: document;
+  display: block;
+  min-width: 0;
+  max-width: 72ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 1.69;
+  overflow-wrap: anywhere;
 }
-.legal-sidebar[hidden] + .legal-article { grid-column: 1 / -1; }
 .legal-article > * + * { margin-block-start: 1em; }
-.legal-article h2, .legal-article h3 { scroll-margin-block-start: 100px; }
+.legal-article :is(h2,h3) { scroll-margin-block-start: 96px; }
 .legal-article h2 {
-  font-size: clamp(1.35rem, 2.45vw, 1.9rem); line-height: 1.2;
-  margin-block-start: 1.65em; padding-block-start: .82em;
-  border-top: 1px solid var(--color-border);
+  margin-block-start: 1.8em;
+  padding-block-start: .72em;
+  border-block-start: 1px solid var(--editorial-line, var(--color-border));
+  font-size: clamp(1.37rem, 2.45vw, 1.95rem);
+  letter-spacing: -.027em;
+  line-height: 1.2;
 }
 .legal-article > :first-child { margin-block-start: 0; }
 .legal-article h2:first-child { padding-block-start: 0; border-top: 0; }
 .legal-article a { color: var(--color-accent-text); }
 .legal-article ul, .legal-article ol { padding-inline-start: 1.4em; }
 .legal-article li + li { margin-block-start: .35em; }
+.legal-article table { width: 100%; table-layout: fixed; }
 .legal-related {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
-  margin-block-start: 25px; padding-block: 14px;
-  border-block-start: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 16px;
+  margin-block-start: clamp(28px, 5vw, 58px);
+  padding-block: 15px 0;
+  border-block-start: 1px solid var(--editorial-line, var(--color-border));
 }
-.legal-related a { color: var(--color-text-secondary); padding: 4px 6px; }
+.legal-related h2 { flex-basis: 100%; margin: 0; font-size: 1.05rem; }
+.legal-related a { color: var(--color-text-secondary); padding-block: 8px; }
 .legal-related a:is(:hover, :focus-visible) { color: var(--color-accent-text); }
 @media (max-width: 800px) {
-  .legal-page .legal-layout { grid-template-columns: minmax(0, 1fr); }
-  .legal-sidebar { position: static; max-height: none; }
-  .legal-sidebar .toc a { min-height: 38px; }
+  .legal-page .legal-layout { grid-template-areas: 'contents' 'document'; grid-template-columns: minmax(0, 1fr); }
+  .legal-sidebar { position: static; max-height: none; padding: 0; border-inline-start: 0; border-block-end: 1px solid var(--editorial-line, var(--color-border)); }
+  .legal-sidebar summary, .legal-sidebar .toc a { min-height: 44px; padding-block: 11px; }
+  .legal-related a { padding-block: 12px; }
 }
 @media print {
   .ember-legal :is(.site-header, .site-footer, .legal-sidebar, .legal-related, .private-preview-note) { display: none; }
@@ -1552,14 +1624,6 @@ button { cursor: pointer; }
   .legal-article { max-width: none; border: 0; color: black; background: white; padding: 0; }
   .legal-article :is(h2,h3) { color: black; }
 }
-
-/* Keep long-form policies quiet: strong title, one seam, legible navigation. */
-.legal-page .legal-sidebar {
-  border-color: var(--editorial-line);
-  border-radius: var(--editorial-corner);
-  background: var(--editorial-panel);
-}
-.legal-page .legal-article { min-width: 0; }
 
 </style>
 </head>
@@ -1584,71 +1648,65 @@ button { cursor: pointer; }
 
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Product
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/features"><strong>Features</strong><span>Channels, roles, moderation and more.</span></a>
-              <a href="/download"><strong>Download</strong><span>Get the desktop app for your computer.</span></a>
-              <a href="/status"><strong>Status</strong><span>Live health for this instance.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/features"><strong>Features</strong></a>
+            <a href="/download"><strong>Download</strong></a>
+            <a href="/status"><strong>Status</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Docs
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/docs"><strong>Documentation</strong><span>Run and configure your own instance.</span></a>
-              <a href="/install"><strong>Install</strong><span>The short version of the install.</span></a>
-              <a href="/faq"><strong>FAQ</strong><span>The questions people ask most.</span></a>
-              <a href="/support"><strong>Support</strong><span>Get help and reach the project.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/docs"><strong>Documentation</strong></a>
+            <a href="/install"><strong>Install</strong></a>
+            <a href="/faq"><strong>FAQ</strong></a>
+            <a href="/support"><strong>Support</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Developers
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/developers"><strong>Developer guide</strong><span>Build a bot with the API and the SDK.</span></a>
-            <a href="/developers#the-api-reference"><strong>API reference</strong><span>The routes a bot uses.</span></a>
-            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong><span>The client for those routes.</span></a>
-            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong><span>The whole repository.</span></a>
+            <a href="/developers"><strong>Developer guide</strong></a>
+            <a href="/developers#the-api-reference"><strong>API reference</strong></a>
+            <a href="/developers#the-sdk-trycord-botjs"><strong>SDK</strong></a>
+            <a href="https://github.com/trycord/.trycord" target="_blank" rel="noopener"><strong>Source code</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             Community
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
-          <div class="nav-menu nav-menu--wide">
-            <div class="nav-menu-grid">
-              <a href="/communities"><strong>Communities</strong><span>Browse communities listed in Discover.</span></a>
-              <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong><span>Join the community chat.</span></a>
-              <a href="/trust-and-safety"><strong>Trust and safety</strong><span>Rules, reporting, and appeals.</span></a>
-            </div>
+          <div class="nav-menu">
+            <a href="/communities"><strong>Communities</strong></a>
+            <a href="https://discord.gg/dSF7eqsJuP" target="_blank" rel="noopener"><strong>Discord</strong></a>
+            <a href="/trust-and-safety"><strong>Trust and safety</strong></a>
           </div>
         </div>
 
         <div class="nav-group" data-nav-group>
-          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false" aria-haspopup="true">
+          <button class="nav-trigger" type="button" data-nav-trigger aria-expanded="false">
             About
             <svg class="icon chevron" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></svg>
           </button>
           <div class="nav-menu">
-            <a href="/about"><strong>About Trycord</strong><span>Why Trycord exists and how it's built.</span></a>
-            <a href="/changelog"><strong>Changelog</strong><span>What's shipped recently.</span></a>
-            <a href="/roadmap"><strong>Roadmap</strong><span>Where the project is going.</span></a>
-            <a href="/security"><strong>Security</strong><span>How to report a vulnerability.</span></a>
+            <a href="/about"><strong>About Trycord</strong></a>
+            <a href="/changelog"><strong>Changelog</strong></a>
+            <a href="/roadmap"><strong>Roadmap</strong></a>
+            <a href="/security"><strong>Security</strong></a>
           </div>
         </div>
 
@@ -1673,8 +1731,7 @@ button { cursor: pointer; }
 
   <main id="main" class="page legal-page" data-crumbs="Legal">
     <div class="wrap">
-      <div class="page-head">
-        <p class="kicker">Legal</p>
+      <header class="page-head">
         <h1>Terms for Official Instances</h1>
         <p class="lede">
           On most Trycord instances, the people you deal with are the people
@@ -1682,7 +1739,7 @@ button { cursor: pointer; }
           party everywhere, and these terms describe what is different about
           that.
         </p>
-      </div>
+      </header>
       <div class="prose-layout legal-layout">
         <details class="legal-sidebar" hidden open>
           <summary>On this page</summary>
@@ -1843,7 +1900,7 @@ button { cursor: pointer; }
           <!-- page:end -->
         </article>
       </div>
-      <nav class="legal-related" aria-label="Related policies"><strong>Related policies</strong>
+      <nav class="legal-related" aria-label="Related policies"><h2>Related policies</h2>
         <a href="/terms">Terms of service</a>
         <a href="/privacy">Privacy policy</a>
         <a href="/cookies">Cookies and local storage</a>
@@ -1864,7 +1921,6 @@ button { cursor: pointer; }
         </svg>
           <span class="brand-word">Trycord</span>
         </a>
-        <p>Private, self-hostable community messaging. One client, browser and desktop.</p>
         <div class="footer-actions">
           <a class="btn btn-primary btn-sm" href="/register">Create account</a>
           <a class="btn btn-ghost btn-sm" href="/login" data-signin>Sign in</a>
@@ -1917,7 +1973,6 @@ button { cursor: pointer; }
     </div>
     <div class="wrap footer-bottom">
       <span>&copy; <span data-year>2026</span> Trycord</span>
-      <span class="muted">Your instance, your conversations, your rules.</span>
     </div>
   </footer>
 

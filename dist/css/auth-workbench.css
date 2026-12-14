@@ -1,0 +1,29 @@
+/* Complements the shared public shell without affecting the client auth routes. */
+.login-body:has(.auth-workbench) {
+  background: radial-gradient(50rem 29rem at 22% 12rem, var(--color-accent-muted), transparent 75%),
+    var(--color-background);
+}
+.auth-workbench { min-height: auto; padding-block: clamp(3rem, 8vw, 8rem); }
+.auth-workbench .login-grid {
+  max-width: 62rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  gap: clamp(1.5rem, 6vw, 5rem);
+  align-items: start;
+}
+.auth-workbench .login-brand { display: grid; gap: .85rem; padding-top: clamp(.5rem, 3vw, 2rem); }
+.auth-workbench .login-brand::after { display: none; }
+.auth-workbench .login-brand h1 {
+  margin: 0;
+  max-width: 12ch;
+  font-size: clamp(2.75rem, 6.5vw, 5.4rem);
+  line-height: .96;
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+.auth-workbench .login-instance-line { margin: 0; flex-wrap: wrap; }
+.auth-workbench .login-card h2 { margin-top: 0; letter-spacing: -.035em; }
+@media (max-width: 760px) {
+  .auth-workbench { padding-block: 2rem 3rem; }
+  .auth-workbench .login-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; max-width: 31rem; }
+  .auth-workbench .login-brand { padding-top: 0; }
+}
