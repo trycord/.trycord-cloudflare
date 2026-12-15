@@ -27,15 +27,9 @@
 // The URL case is the one that matters, and it is the one that was missing.
 //
 // The checks ran against a local path, and a local path is fetched by a
-// different line of the build: it is cloned whole, and the branch is checked
-// out by name. A URL is cloned shallowly, and the commit that was fetched is
-// checked out by id.
-//
-// So the failure the deployment reported - "pathspec 'FETCH_HEAD' did not
-// match any file(s) known to git" - could not happen in the checks, and the
-// checks passed against a build that failed in production. A `file:` URL is
-// fetched by the same code as an `https:` one, so the checks use it: the
-// shallow clone, the fetch by id, the FETCH_HEAD, all of it.
+// different code path. A URL build requests a blob-filtered full commit
+// graph and fetches movable refs explicitly. A file: URL exercises that
+// code without depending on an external host.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -63,9 +57,13 @@ function git(args, cwd) {
 function makeSource() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trycord-source-'));
   fs.mkdirSync(path.join(dir, 'public'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'backend'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'backend', 'package.json'), JSON.stringify({ version: '1.0.0' }));
   fs.mkdirSync(path.join(dir, 'frontend', 'js'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'frontend', 'assets'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'frontend', 'assets', 'favicon.svg'), '<svg/>');
+  fs.mkdirSync(path.join(dir, 'frontend', 'assets', 'trycord-assets', 'app'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'frontend', 'assets', 'trycord-assets', 'app', 'favicon.svg'), '<svg/>');
   // The client carries the address of the instance it talks to, and the
   // build reads it to give the worker and the public site the same address.
   fs.writeFileSync(path.join(dir, 'frontend', 'backend.json'),
@@ -112,6 +110,7 @@ function makeBuild() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trycord-build-'));
   fs.copyFileSync(BUILD, path.join(dir, 'build.js'));
   fs.copyFileSync(path.join(ROOT, 'publish-tree.js'), path.join(dir, 'publish-tree.js'));
+  fs.copyFileSync(path.join(ROOT, 'rollout-chunks.js'), path.join(dir, 'rollout-chunks.js'));
   const overrides = path.join(ROOT, 'public-overrides');
   if (fs.existsSync(overrides)) fs.cpSync(overrides, path.join(dir, 'public-overrides'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'wrangler.jsonc'), '{"name":"trycord","assets":{"directory":"./dist"}}');
@@ -139,17 +138,12 @@ const TRANSPORTS = [
   {
     name: 'a path on this machine',
     url: (dir) => dir,
-    shallow: false,
+    remote: false,
   },
   {
     name: 'a URL',
     url: (dir) => 'file://' + dir,
-    // A URL is cloned shallowly, and a path is not: a local path cannot do a
-    // shallow fetch. So the clone says which of the two was used, and the
-    // check looks at it. Without this the checks would pass against a build
-    // that took the wrong path - which is how they passed against the build
-    // that failed in production.
-    shallow: true,
+    remote: true,
   },
 ];
 
@@ -168,17 +162,20 @@ for (const transport of TRANSPORTS) {
     ok(fs.readFileSync(path.join(dir, 'dist', 'index.html'), 'utf8').indexOf('one') !== -1,
       'the cold build shipped the wrong content');
 
-    // The source was fetched the way this transport is fetched.
-    const clone = path.join(dir, '.build', 'src', '.git');
-    const shallow = fs.existsSync(path.join(clone, 'shallow'));
-    ok(shallow === transport.shallow,
-      'the source was fetched the wrong way: the clone is '
-      + (shallow ? 'shallow' : 'whole') + ', and this transport expects the opposite');
+    // Keep the full commit graph for pinning and use a partial clone for URLs.
+    const checkout = path.join(dir, '.build', 'src');
+    const gitDir = path.join(checkout, '.git');
+    ok(git(['rev-parse', '--is-shallow-repository'], checkout) === 'false',
+      'the build unexpectedly discarded commit history');
+    let filter = '';
+    try { filter = git(['config', '--get', 'remote.origin.partialclonefilter'], checkout); } catch {}
+    ok(filter === (transport.remote ? 'blob:none' : ''),
+      'the source did not use the expected transport-specific blob filter');
 
     // And the fetch left behind what the checkout reads, so a checkout of
     // FETCH_HEAD cannot fail with "pathspec 'FETCH_HEAD' did not match any
     // file(s) known to git" - which is the failure the deployment reported.
-    ok(fs.existsSync(path.join(clone, 'FETCH_HEAD')),
+    ok(fs.existsSync(path.join(gitDir, 'FETCH_HEAD')),
       'the fetch left no FETCH_HEAD, so the checkout of it would fail');
   }
 

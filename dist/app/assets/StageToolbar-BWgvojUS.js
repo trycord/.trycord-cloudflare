@@ -1,1 +1,0 @@
-import{an as e,on as t}from"./client-DTOcmHSu.js";var n=t(),r=e(),i=(0,n.createContext)(null);function a({children:e}){let t=(0,n.useContext)(i);return t?(0,r.createPortal)(e,t):e}export{i as n,a as t};
