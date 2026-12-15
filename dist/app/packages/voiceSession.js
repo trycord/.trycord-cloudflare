@@ -62,6 +62,9 @@ const state = {
   // The screen a peer is sharing, by their id. The value is the media stream
   // the browser sent, and it is there so the room can show it.
   sharedScreens: {},
+  sharedCameras: {},
+  cameraAllowed: false,
+  cameraStream: null,
   // [{ userId, speaking, connection: 'connecting' | 'live' | 'reconnecting', muted }]
   participants: [],
   // A room-level note the room view and the dock show as they are.
@@ -118,7 +121,7 @@ export async function capabilities(force) {
   try {
     const res = await Api.voiceCapabilities();
     const flags = (res && res.features && res.features.voiceVideo) || {};
-    caps = { enabled: !!flags.enabled, provider: flags.provider || '', screenSharing: flags.screenSharing === true, detail: '' };
+    caps = { enabled: !!flags.enabled, provider: flags.provider || '', screenSharing: flags.screenSharing === true, camera: flags.camera === true, detail: '' };
   } catch {
     // An unreachable backend is not the same as voice being switched off, and
     // reading it that way would hide a real outage behind a flag.
@@ -145,7 +148,9 @@ let audioContext = null;
 let selfWatch = null;
 let roomIceList = [];
 let localShare = null;
+let cameraPending = false;
 
+const pendingIce = new Map();
 const peers = new Map(); // userId -> { pc, polite, audio, watch, makingOffer }
 let unsubs = [];
 let pollTimer = 0;
@@ -361,6 +366,42 @@ export function canShareScreen() {
     && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 }
 
+export function canUseCamera() {
+  return state.cameraAllowed && state.provider === 'mesh' && state.channel?.type !== 'stage'
+    && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+}
+
+export async function startCamera() {
+  if (!state.joined || !canUseCamera() || localShare || cameraPending) return state;
+  const epoch = mediaEpoch;
+  let stream;
+  cameraPending = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+      width: { ideal: 640, max: 1280 }, height: { ideal: 360, max: 720 }, frameRate: { ideal: 20, max: 24 },
+    } });
+    const track = stream.getVideoTracks()[0];
+    if (!track || !state.joined || !canUseCamera() || localShare || epoch !== mediaEpoch) {
+      stream.getTracks().forEach(item => item.stop()); return state;
+    }
+    localShare = stream;
+    state.cameraStream = stream;
+    for (const peer of peers.values()) {
+      try { peer.pc.addTrack(track, stream); } catch { /* a closing peer already left */ }
+    }
+    track.addEventListener('ended', () => {
+      if (state.cameraStream === stream) void stopScreenShare();
+    }, { once: true });
+    note('Your camera is on.');
+  } catch {
+    stream?.getTracks().forEach(track => track.stop());
+    if (epoch === mediaEpoch) note('Camera access was denied or unavailable.');
+  } finally { cameraPending = false; }
+  return state;
+}
+
+export const stopCamera = async () => state.cameraStream ? stopScreenShare() : state;
+
 /**
  * Start sharing this seat's screen.
  *
@@ -375,7 +416,7 @@ export async function startScreenShare() {
     emit();
     return state;
   }
-  if (state.sharing || !state.joined) return state;
+  if (localShare || cameraPending || !state.joined) return state;
   const channel = state.channel;
   let stream = null;
   try {
@@ -385,7 +426,7 @@ export async function startScreenShare() {
     emit();
     return state;
   }
-  if (!state.joined || state.channel !== channel || state.sharing) {
+  if (!state.joined || state.channel !== channel || localShare) {
     for (const track of stream?.getTracks() || []) track.stop();
     return state;
   }
@@ -405,7 +446,7 @@ export async function startScreenShare() {
   }
   // The reader can stop sharing from the browser's own bar, and the room has
   // to hear about it.
-  track.addEventListener('ended', () => { stopScreenShare().catch(() => {}); });
+  track.addEventListener('ended', () => { if (localShare === stream) void stopScreenShare(); }, { once: true });
   note('You are sharing your screen.');
   emit();
   return state;
@@ -421,6 +462,8 @@ export async function stopScreenShare() {
   if (!state.sharing && !localShare) return state;
   const stream = localShare;
   localShare = null;
+  const wasCamera = !!state.cameraStream;
+  state.cameraStream = null;
   state.sharing = false;
   state.shareStream = null;
   if (stream) {
@@ -431,11 +474,14 @@ export async function stopScreenShare() {
   for (const peer of peers.values()) {
     for (const sender of peer.pc.getSenders ? peer.pc.getSenders() : []) {
       if (sender.track && sender.track.kind === 'video') {
-        sender.replaceTrack(null).catch(() => { /* renegotiation covers it */ });
+        if (wasCamera) {
+          try { peer.pc.removeTrack(sender); }
+          catch { sender.replaceTrack(null).catch(() => {}); }
+        } else sender.replaceTrack(null).catch(() => { /* renegotiation covers it */ });
       }
     }
   }
-  note('You stopped sharing your screen.');
+  note(wasCamera ? 'Your camera is off.' : 'You stopped sharing your screen.');
   emit();
   return state;
 }
@@ -525,19 +571,19 @@ function buildPeer(userId) {
   peer.pc.ontrack = (event) => {
     const remote = event.streams && event.streams[0];
     if (!remote) return;
-    // A video track is somebody sharing their screen. It is kept apart from
-    // the audio, so the room can show the picture without the microphone
-    // hearing it.
+    // Classify video by the negotiated stream id; never infer it from the audio.
     if (event.track && event.track.kind === 'video') {
       const id = String(userId);
+      const isCamera = peer.cameraStreamId === remote.id;
+      const gallery = () => isCamera ? state.sharedCameras : state.sharedScreens;
       const publish = () => {
-        if (peers.get(id) !== peer) return;
-        state.sharedScreens[id] = remote;
+        if (peers.get(id) !== peer || (isCamera && peer.cameraStreamId !== remote.id)) return;
+        gallery()[id] = remote;
         emit();
       };
       const hide = () => {
-        if (state.sharedScreens[id] !== remote) return;
-        delete state.sharedScreens[id];
+        if (gallery()[id] !== remote) return;
+        delete gallery()[id];
         emit();
       };
       event.track.addEventListener('unmute', publish);
@@ -571,7 +617,7 @@ function buildPeer(userId) {
       peer.makingOffer = true;
       await peer.pc.setLocalDescription(await peer.pc.createOffer());
       const desc = peer.pc.localDescription && peer.pc.localDescription.toJSON();
-      await signalTo(userId, 'offer', { sdp: desc });
+      await signalTo(userId, 'offer', { sdp: desc, cameraStreamId: state.cameraStream?.id });
     } catch { /* a race loses to the incoming offer or answer */ } finally {
       peer.makingOffer = false;
     }
@@ -584,7 +630,9 @@ function destroyPeer(userId) {
   const peer = peers.get(String(userId));
   if (!peer) return;
   peers.delete(String(userId));
+  pendingIce.delete(String(userId));
   delete state.sharedScreens[String(userId)];
+  delete state.sharedCameras[String(userId)];
   try { peer.pc.close(); } catch { /* already closed */ }
   try { peer.audio.remove(); } catch { /* never attached */ }
   dropRow(userId);
@@ -601,7 +649,9 @@ function failPeer(userId) {
   const peer = peers.get(String(userId));
   if (!peer) return;
   peers.delete(String(userId));
+  pendingIce.delete(String(userId));
   delete state.sharedScreens[String(userId)];
+  delete state.sharedCameras[String(userId)];
   try { peer.pc.close(); } catch { /* already closed */ }
   try { peer.audio.remove(); } catch { /* never attached */ }
   const row = state.participants.find((p) => String(p.userId) === String(userId));
@@ -615,6 +665,15 @@ function destroyPeers() {
 
 // ---- signaling frames ---------------------------------------------------------
 
+function syncRemoteCamera(frame, peer) {
+  const id = String(frame.from), next = frame.payload?.cameraStreamId;
+  peer.cameraStreamId = next;
+  if (state.sharedCameras[id] && state.sharedCameras[id].id !== next) {
+    delete state.sharedCameras[id];
+    emit();
+  }
+}
+
 async function handleOffer(frame) {
   const peer = buildPeer(frame.from);
   if (!peer) return;
@@ -624,10 +683,12 @@ async function handleOffer(frame) {
     const collision = !!peer.makingOffer || (peer.pc.signalingState !== 'stable');
     if (!peer.polite && collision) return; // impolite side ignores a glare
     if (collision) await peer.pc.setLocalDescription({ type: 'rollback' });
+    syncRemoteCamera(frame, peer);
     await peer.pc.setRemoteDescription(description);
+    await flushIce(frame.from, peer);
     await peer.pc.setLocalDescription(await peer.pc.createAnswer());
     const desc = peer.pc.localDescription && peer.pc.localDescription.toJSON();
-    await signalTo(frame.from, 'answer', { sdp: desc });
+    await signalTo(frame.from, 'answer', { sdp: desc, cameraStreamId: state.cameraStream?.id });
   } catch { /* a stale offer loses to the next round */ }
 }
 
@@ -635,13 +696,27 @@ async function handleAnswer(frame) {
   const peer = peers.get(String(frame.from));
   const description = frame.payload && frame.payload.sdp;
   if (!peer || !description) return;
-  try { await peer.pc.setRemoteDescription(description); } catch { /* stale answer */ }
+  try { syncRemoteCamera(frame, peer); await peer.pc.setRemoteDescription(description); await flushIce(frame.from,peer); } catch { /* stale answer */ }
+}
+
+async function flushIce(userId, peer) {
+  const id = String(userId), queued = pendingIce.get(id) || [];
+  pendingIce.delete(id);
+  for (const candidate of queued) {
+    try { await peer.pc.addIceCandidate(candidate); } catch { /* stale candidate */ }
+  }
 }
 
 function handleIce(frame) {
-  const peer = peers.get(String(frame.from));
+  const id = String(frame.from), peer = peers.get(id);
   const candidate = frame.payload && frame.payload.candidate;
-  if (!peer || !candidate) return;
+  if (!candidate) return;
+  if (!peer?.pc.remoteDescription) {
+    if (!pendingIce.has(id) && pendingIce.size >= 24) return;
+    const queued = pendingIce.get(id) || [];
+    if (queued.length < 24) { queued.push(candidate); pendingIce.set(id, queued); }
+    return;
+  }
   try { peer.pc.addIceCandidate(candidate).catch(() => {}); } catch { /* late candidate */ }
 }
 
@@ -698,6 +773,11 @@ async function refreshRoom(recover = false) {
   try {
     const room = await Api.voiceMeshPeers(channel.id);
     if (state.channel !== channel || epoch !== mediaEpoch || leaving || !Array.isArray(room?.participants)) return;
+    if (typeof room.camera === 'boolean') state.cameraAllowed = room.camera;
+    if (!state.cameraAllowed) {
+      state.sharedCameras = {};
+      if (state.cameraStream) await stopCamera();
+    }
     ids = room.participants.map(String);
     people = Array.isArray(room.people) ? room.people : [];
   } catch {
@@ -798,6 +878,7 @@ export async function join(channel) {
     state.participants = [];
     state.joined = true;
     state.provider = seat?.provider || null;
+    state.cameraAllowed = c.camera === true;
     state.connection = 'connecting';
     state.listenOnly = false;
     state.muted = false;
@@ -911,8 +992,12 @@ async function endSeat({ removed = false } = {}) {
   state.sharing = false;
   state.shareStream = null;
   state.sharedScreens = {};
+  state.sharedCameras = {};
+  state.cameraAllowed = false;
+  state.cameraStream = null;
   selfWatch = null;
   destroyPeers();
+  pendingIce.clear();
   state.channel = null;
   state.joined = false;
   state.provider = null;
