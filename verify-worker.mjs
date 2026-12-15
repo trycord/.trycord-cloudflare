@@ -147,7 +147,7 @@ console.log('\n--- standalone developer portal ---');
   }
   ok(true, 'checked product version metadata and all bundled ambient audio');
   if (metadata.rc4Commit) {
-    if (metadata.releaseVersion !== (metadata.rc12Commit ? '1.0.0-rc12' : metadata.rc11Commit ? '1.0.0-rc11' : metadata.rc10Commit ? '1.0.0-rc10' : metadata.rc9Commit ? '1.0.0-rc9' : metadata.rc8Commit ? '1.0.0-rc8' : metadata.rc7Commit ? '1.0.0-rc7' : metadata.rc6Commit ? '1.0.0-rc6' : metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
+    if (metadata.releaseVersion !== (metadata.rc13Commit ? '1.0.0-rc13' : metadata.rc12Commit ? '1.0.0-rc12' : metadata.rc11Commit ? '1.0.0-rc11' : metadata.rc10Commit ? '1.0.0-rc10' : metadata.rc9Commit ? '1.0.0-rc9' : metadata.rc8Commit ? '1.0.0-rc8' : metadata.rc7Commit ? '1.0.0-rc7' : metadata.rc6Commit ? '1.0.0-rc6' : metadata.rc5Commit ? '1.0.0-rc5' : '1.0.0-rc4') || !/^[a-f0-9]{40}$/.test(metadata.rc4Commit)) fail('Wrong release version or pin for the staged RC4 client.');
     for (const route of ['/app/settings', '/app/settings/appearance', '/app/dms']) {
       const response = await hit(route);
       if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">') fail('RC4 app route unavailable: ' + route);
@@ -179,6 +179,14 @@ console.log('\n--- standalone developer portal ---');
     const inbox = await hit('/app/dms');
     if (inbox.status !== 200 || !inbox.desktop) fail('RC8 messages entry is unavailable.');
     ok(true, 'checked the RC8 pin, messages entry and release notes');
+  }
+  if (metadata.rc13Commit) {
+    if (!/^[a-f0-9]{40}$/.test(metadata.rc13Commit)) fail('Wrong source pin for staged RC13.');
+    const changelog=await hit('/changelog');
+    if (changelog.status!==200 || !changelog.body.includes('id="rc13"')) fail('RC13 release notes not served.');
+    const activities=await hit('/app/home/activities');
+    if (activities.status!==200 || !activities.desktop) fail('Activities does not open the app shell.');
+    ok(true, 'checked the RC13 tag, changelog and Activities entry');
   }
   if (metadata.rc12Commit) {
     if (!/^[a-f0-9]{40}$/.test(metadata.rc12Commit)) fail('Wrong source pin for staged RC12.');
