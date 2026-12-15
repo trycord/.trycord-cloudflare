@@ -1657,8 +1657,17 @@ body {
 .site-footer .footer-col a:not(.btn):is(:hover,:focus-visible) { color: var(--public-ember); }
 .site-footer .footer-bottom { border-block-start: 1px solid var(--public-line); color: var(--public-dim); }
 
-/* Keep the landing chrome neutral; use the canonical flame orange for the
-   decorative mark and the brighter existing Ember token for readable links. */
+/* Canonical Trycord Ember on the homepage. Its dark text contrast permits
+   the exact color on dark surfaces; light body links keep a darker ink. */
+body.workbench-page {
+  --home-ember: #FF4D24;
+  --home-ember-edge: #E87359;
+  --home-ember-soft: #E3907D;
+  --public-fill: var(--home-ember);
+  --public-fill-ink: #201008;
+  --home-flame-strength: .38;
+}
+:root[data-theme="light"] body.workbench-page { --home-flame-strength: .18; }
 :root:not([data-theme="light"]) body.workbench-page {
   --public-canvas: #101013;
   --public-panel: #18181d;
@@ -1668,6 +1677,7 @@ body {
   --public-dim: #a9a9b3;
   --public-line: #36363f;
   --public-wash: #24242b;
+  --public-ember: var(--home-ember);
   --public-rule: color-mix(in srgb, var(--public-ember) 28%, var(--public-line));
 }
 :root:not([data-theme="light"]) .workbench-page .ember-workbench {
@@ -1675,9 +1685,55 @@ body {
   --landing-edge: #18181d;
   --landing-glass: var(--public-panel);
   --landing-specular: #ffffff10;
-  --landing-edge-active: #ff4d24;
+  --landing-edge-active: var(--home-ember);
 }
-.workbench-page :is(.site-header, .site-footer) .brand .mark { color: #ff4d24; }
+.workbench-page :is(.site-header, .site-footer) .brand .mark { color: var(--home-ember); }
+
+.workbench-page .zero-home-grid .workbench-stage {
+  border-color: color-mix(in srgb, var(--home-ember-edge) 36%, var(--public-line));
+}
+.workbench-page .public-tour-tabs {
+  border-block-end-color: color-mix(in srgb, var(--home-ember-edge) 32%, var(--public-line));
+}
+:root:not([data-theme="light"]) .workbench-page .zero-home-grid .workbench-label {
+  color: var(--home-ember-soft);
+}
+
+/* Two soft, tapered tongues behind the hero. The charcoal/paper base is
+   untouched outside this clipped layer, and the original mark stays intact. */
+.workbench-page .ember-workbench { position: relative; isolation: isolate; }
+.home-ember-glow {
+  position: absolute; z-index: -1; inset: 0 0 auto; height: clamp(350px, 67vw, 710px);
+  pointer-events: none; overflow: hidden; contain: paint;
+  mask-image: linear-gradient(#000 0 54%, transparent 100%);
+}
+.home-ember-glow::before, .home-ember-glow::after {
+  content: ""; position: absolute; inset: auto auto 6% 3%;
+  width: min(72%, 56rem); height: 96%;
+  transform-origin: 50% 91%;
+  opacity: var(--home-flame-strength);
+  background: radial-gradient(ellipse at 48% 76%, #ff4d2470, #ff4d242b 31%, #ff4d2410 49%, transparent 70%);
+  transform: rotate(14deg);
+}
+.home-ember-glow::after {
+  inset: auto auto 11% 22%; width: min(44%, 34rem); height: 91%;
+  background: radial-gradient(ellipse at 52% 70%, #ff4d2463, #ff4d2426 30%, #ff4d240d 45%, transparent 67%);
+  transform: rotate(-17deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-ember-glow::before { animation: home-ember-breathe 8s ease-in-out infinite alternate; }
+  .home-ember-glow::after { animation: home-ember-lick 11s ease-in-out infinite alternate; }
+}
+@keyframes home-ember-breathe {
+  to { transform: translate(4%, -5%) rotate(9deg) scale(1.09, 1.07); opacity: calc(var(--home-flame-strength) * .74); }
+}
+@keyframes home-ember-lick {
+  to { transform: translate(-5%, -4%) rotate(-24deg) scale(.93, 1.1); opacity: calc(var(--home-flame-strength) * .68); }
+}
+@media (max-width: 710px) {
+  .home-ember-glow::before { width: 92%; inset-inline-start: -8%; }
+  .home-ember-glow::after { width: 70%; }
+}
 
 /* Product: let the real product shot carry the hero rather than hiding it
    below a centered headline. Keep the two entry paths equal weight. */
@@ -1730,7 +1786,7 @@ body {
 }
 .zero-screen-rail > span:first-child { display: flex; gap: 5px; }
 .zero-screen-rail i { width: 5px; height: 5px; border-radius: 50%; background: var(--public-dim); }
-.zero-screen-rail i:first-child { background: var(--public-ember); }
+.zero-screen-rail i:first-child { background: var(--home-ember); }
 .workbench-page .workbench-demos { margin-block: 0 clamp(56px, 8vw, 112px); padding-block-start: clamp(32px, 5vw, 64px); border-top: 1px solid var(--public-line); }
 .workbench-page .workbench-demo-media { border-radius: 8px; }
 .workbench-page .workbench-section { padding-block-start: 28px; border-top: 1px solid var(--public-line); }
@@ -1941,7 +1997,7 @@ body {
 .public-tour-tabs button:focus-visible, .public-tour-panel:focus-visible {
   outline: 2px solid var(--public-ember); outline-offset: 3px;
 }
-.public-tour-tabs button[aria-selected="true"] { border-color: #ff4d24; color: var(--public-ember); }
+.public-tour-tabs button[aria-selected="true"] { border-color: var(--home-ember); color: var(--public-ember); }
 .public-tour-panel {
   /* This is the content row, not one cell of the heading-and-tabs grid. */
   grid-column: 1 / -1;
