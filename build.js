@@ -35,7 +35,7 @@ const REPO = /^(https?:|git@|ssh:|file:)/.test(repository) ? repository : path.r
 
 // Update the pin deliberately when promoting a new product build.
 const COMPATIBLE_REF = '70e278f6cf76a13ccf6bf3aa5baea4b8a7c35815';
-const DEPLOY_REF = '63decded99430bc99f92195bc0a7673603ea30e5';
+const DEPLOY_REF = '86528cc937dd7a563fa571a5516779bfb6a4b29b';
 const REF = process.env.TRYCORD_REF || DEPLOY_REF;
 const AUTH_STYLE_REF = '9755509bb19d2d439e6fd9335ad594fe631dc5ba';
 const AUTH_MOTION_REF = '001e10e001634de1939a3dfbf5ceef32013ba68c';
