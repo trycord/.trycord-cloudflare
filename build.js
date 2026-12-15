@@ -97,7 +97,7 @@ const RC11_REF = process.env.TRYCORD_RC11_REF || '3e0ff1f34ebac0e9eeca649b81c26f
 if (!/^[a-f0-9]{40}$/.test(RC11_REF)) throw new Error('TRYCORD_RC11_REF must be an exact product commit.');
 const RC12_REF = process.env.TRYCORD_RC12_REF || '87cb98449365217f2500766f4799a2cdc07acfc6';
 if (!/^[a-f0-9]{40}$/.test(RC12_REF)) throw new Error('TRYCORD_RC12_REF must be an exact product commit.');
-const RC13_REF = process.env.TRYCORD_RC13_REF || 'ccfd26b0efd1c9de36006cd72ed3fc9a9d327df5';
+const RC13_REF = process.env.TRYCORD_RC13_REF || 'f6f2eb23177150b106e3d69ae0104a2715224e73';
 if (!/^[a-f0-9]{40}$/.test(RC13_REF)) throw new Error('TRYCORD_RC13_REF must be an exact product commit.');
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
