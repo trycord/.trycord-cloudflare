@@ -1657,6 +1657,28 @@ body {
 .site-footer .footer-col a:not(.btn):is(:hover,:focus-visible) { color: var(--public-ember); }
 .site-footer .footer-bottom { border-block-start: 1px solid var(--public-line); color: var(--public-dim); }
 
+/* Keep the landing chrome neutral; use the canonical flame orange for the
+   decorative mark and the brighter existing Ember token for readable links. */
+:root:not([data-theme="light"]) body.workbench-page {
+  --public-canvas: #101013;
+  --public-panel: #18181d;
+  --public-panel-raised: #202026;
+  --public-ink: #f5f5f6;
+  --public-secondary: #c3c3ca;
+  --public-dim: #a9a9b3;
+  --public-line: #36363f;
+  --public-wash: #24242b;
+  --public-rule: color-mix(in srgb, var(--public-ember) 28%, var(--public-line));
+}
+:root:not([data-theme="light"]) .workbench-page .ember-workbench {
+  --landing-floor: #101013;
+  --landing-edge: #18181d;
+  --landing-glass: var(--public-panel);
+  --landing-specular: #ffffff10;
+  --landing-edge-active: #ff4d24;
+}
+.workbench-page :is(.site-header, .site-footer) .brand .mark { color: #ff4d24; }
+
 /* Product: let the real product shot carry the hero rather than hiding it
    below a centered headline. Keep the two entry paths equal weight. */
 .zero-home-grid {
@@ -1896,6 +1918,9 @@ body {
 
 /* Product tour: show the real interface, with all chapters accessible without JS. */
 .workbench-page .public-tour {
+  align-items: end;
+  column-gap: clamp(24px, 5vw, 72px);
+  row-gap: clamp(16px, 2.4vw, 30px);
   margin-block-end: clamp(36px, 6vw, 88px);
   scroll-margin-block-start: calc(80px + var(--public-safe-top));
 }
@@ -1904,7 +1929,7 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-block-end: 1px solid var(--public-rule);
-  margin-block: 20px 10px;
+  margin: 0;
 }
 .public-tour-tabs[hidden], .public-tour-panel[hidden] { display: none; }
 .public-tour-tabs button {
@@ -1913,8 +1938,13 @@ body {
   background: transparent; color: var(--public-secondary); font: inherit; font-weight: 720;
 }
 .public-tour-tabs button:is(:hover, :focus-visible) { background: var(--public-wash); }
-.public-tour-tabs button[aria-selected="true"] { border-color: var(--public-ember); color: var(--public-ember); }
+.public-tour-tabs button:focus-visible, .public-tour-panel:focus-visible {
+  outline: 2px solid var(--public-ember); outline-offset: 3px;
+}
+.public-tour-tabs button[aria-selected="true"] { border-color: #ff4d24; color: var(--public-ember); }
 .public-tour-panel {
+  /* This is the content row, not one cell of the heading-and-tabs grid. */
+  grid-column: 1 / -1;
   display: grid; align-items: center;
   grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
   gap: clamp(18px, 4vw, 60px); padding: clamp(14px, 3vw, 40px);
@@ -1930,7 +1960,8 @@ body {
 }
 .public-tour-visual img { display: block; width: min(100%, 700px); height: auto; border-radius: 6px; }
 .public-tour-visual[data-tour-visual="phone"] img { width: min(100%, 228px); }
-@media (max-width: 700px), (horizontal-viewport-segments: 2) {
+@media (max-width: 710px), (horizontal-viewport-segments: 2) {
+  .workbench-page .public-tour { grid-template-columns: minmax(0, 1fr); }
   .public-tour-panel { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
 }
 
