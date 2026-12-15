@@ -152,7 +152,7 @@
 .ember-legal .page-head { border-inline-start: 3px solid var(--color-accent); padding-inline-start: clamp(12px, 2.5vw, 24px); }
 .ember-legal .page-head h1 { letter-spacing: -.045em; }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (horizontal-viewport-segments: 2) {
   .ember-hero { grid-template-columns: 1fr; min-height: 0; gap: 2.2rem; }
   .ember-hero h1 { font-size: clamp(2.6rem, 9.5vw, 5.3rem); }
   .ember-product { max-width: 48rem; }
@@ -160,7 +160,7 @@
   .ember-doc-nav { position: static; grid-template-columns: repeat(2,minmax(0,1fr)); padding: .75rem; border: 1px solid var(--ember-line); border-radius: 8px; background: var(--ember-panel); }
   .ember-doc-nav p { grid-column: 1 / -1; margin: 0 0 .1rem .25rem; }
 }
-@media (max-width: 530px) {
+@media (max-width: 530px), (horizontal-viewport-segments: 2) {
   .ember-grid { grid-template-columns: 1fr; }
   .ember-door { padding-inline: .62rem; }
   .ember-door > span { font-size: .82rem; }
@@ -194,6 +194,6 @@
 @media (min-width: 861px) {
   .ember-docs .cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 530px) {
+@media (max-width: 530px), (horizontal-viewport-segments: 2) {
   .ember-docs[data-next] .pager { grid-template-columns: minmax(0, 1fr); }
 }

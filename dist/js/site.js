@@ -205,7 +205,7 @@
         if (header.getAttribute('data-menu-open') === 'true' && e.target.closest && e.target.closest('a')) setMenu(false);
       });
     }
-    var compact = window.matchMedia && window.matchMedia('(max-width: 980px)');
+    var compact = window.matchMedia && window.matchMedia('(max-width: 980px), (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2)');
     if (compact && compact.addEventListener) compact.addEventListener('change', function (e) {
       if (!e.matches) setMenu(false);
     });
@@ -371,7 +371,7 @@
       var legalSidebar = toc.closest('.legal-sidebar');
       if (legalSidebar) {
         legalSidebar.hidden = false;
-        if (window.matchMedia && window.matchMedia('(max-width: 800px)').matches) {
+        if (window.matchMedia && window.matchMedia('(max-width: 800px), (horizontal-viewport-segments: 2)').matches) {
           legalSidebar.open = false;
         }
       }

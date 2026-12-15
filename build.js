@@ -35,7 +35,8 @@ const REPO = /^(https?:|git@|ssh:|file:)/.test(repository) ? repository : path.r
 
 // Update the pin deliberately when promoting a new product build.
 const COMPATIBLE_REF = '70e278f6cf76a13ccf6bf3aa5baea4b8a7c35815';
-const REF = process.env.TRYCORD_REF || COMPATIBLE_REF;
+const DEPLOY_REF = '8f2ef4d2586b2083a3288af41a1925b0a069ae03';
+const REF = process.env.TRYCORD_REF || DEPLOY_REF;
 const AUTH_STYLE_REF = '9755509bb19d2d439e6fd9335ad594fe631dc5ba';
 const AUTH_MOTION_REF = '001e10e001634de1939a3dfbf5ceef32013ba68c';
 const STARTUP_REF = '5a84c8011daadb2198ce3f0b4e8d3a28b08ad29b';
@@ -397,6 +398,8 @@ function fingerprintHomeAssets(home) {
     return '<style data-home-style="' + path.basename(url) + '">\n' + css + '\n</style>';
   });
   const embedded = styled.replace(/"(\/media\/[\w./-]+\.(?:png|webp))"/g, (_, url) => {
+    // Only the selected chapter needs its screenshot; keep tour images lazy.
+    if (url.startsWith('/media/tour/')) return '"' + url + '"';
     const compact = path.join(DIST, 'media', 'ember-workspace-preview.webp');
     const file = url.startsWith('/media/ember-workspace-preview.') && fs.existsSync(compact)
       ? compact : path.join(DIST, url.slice(1));
@@ -597,7 +600,7 @@ fs.rmSync(DIST, { recursive: true, force: true });
 const head = fetchSource();
 try {
   build();
-  if (REF === COMPATIBLE_REF) {
+  if (REF === DEPLOY_REF || REF === COMPATIBLE_REF) {
     const retained = protectRollout(ROOT);
     process.stdout.write('retained ' + retained + ' chunks for open tabs\n');
   }

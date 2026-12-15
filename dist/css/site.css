@@ -519,7 +519,7 @@ button { cursor: pointer; }
 
 /* --- responsive ----------------------------------------------------------- */
 
-@media (max-width: 980px) {
+@media (max-width: 980px), (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2) {
   .hero-grid, .editorial, .dir-layout, .prose-layout { grid-template-columns: minmax(0, 1fr); }
   .hero { padding-top: 64px; }
   .editorial__type, .toc { position: static; }

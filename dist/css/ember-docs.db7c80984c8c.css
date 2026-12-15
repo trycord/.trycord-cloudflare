@@ -1,0 +1,199 @@
+/* Trycord public Ember design. Shared by the showcase and written guides. */
+.ember-showcase,
+.ember-docs {
+  --ember-paper: var(--color-background);
+  --ember-panel: var(--color-surface);
+  --ember-ink: var(--color-text-primary);
+  --ember-muted: var(--color-text-secondary);
+  --ember-accent: var(--color-accent-text);
+  --ember-line: var(--color-border);
+  color: var(--ember-ink);
+}
+.ember-eyebrow {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  font: 600 .68rem/1.5 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ember-accent);
+  margin: 0 0 .9rem;
+}
+.ember-eyebrow > span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 2px;
+  background: currentColor;
+  rotate: 45deg;
+}
+.ember-showcase {
+  background: radial-gradient(ellipse at 32% 5%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 38%),
+    var(--ember-paper);
+}
+.ember-hero {
+  display: grid;
+  min-height: min(620px, calc(100svh - 68px));
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(24px, 6vw, 90px);
+  padding-block: clamp(54px, 8vw, 125px);
+}
+.ember-hero h1,
+.ember-doc-head h1 {
+  font-size: clamp(2.6rem, 6vw, 5.85rem);
+  line-height: .96;
+  letter-spacing: -.075em;
+  margin: 0;
+  font-weight: 850;
+  color: var(--ember-ink);
+}
+.ember-hero h1 { font-size: clamp(2.3rem, 4vw, 4.25rem); }
+.ember-hero h1 em { color: var(--ember-accent); font-style: normal; }
+.ember-lede {
+  max-width: 52ch;
+  font-size: clamp(.95rem, 1.3vw, 1.16rem);
+  line-height: 1.7;
+  margin: 1.3rem 0 0;
+  color: var(--ember-muted);
+}
+.ember-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-top: 1.7rem;
+  max-width: 32rem;
+}
+.ember-door {
+  display: grid;
+  min-width: 0;
+  place-content: stretch;
+  gap: .25rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 61%, var(--ember-line));
+  border-radius: 9px;
+  padding: .8rem 1rem;
+  background: color-mix(in srgb, var(--color-accent) 11%, var(--ember-panel));
+  text-decoration: none;
+  color: var(--ember-ink);
+}
+.ember-door > span { display: flex; justify-content: space-between; gap: .25rem; font-weight: 800; }
+.ember-door svg { width: .92em; height: .92em; align-self: center; flex: none; color: var(--ember-accent); }
+.ember-door small { color: var(--ember-muted); font: .71rem/1.45 var(--font-mono); }
+.ember-door:hover { border-color: var(--ember-accent); background: color-mix(in srgb, var(--color-accent) 18%, var(--ember-panel)); color: var(--ember-ink); }
+.ember-product {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 13px;
+  border: 1px solid var(--ember-line);
+  background: var(--ember-panel);
+  box-shadow: 0 23px 65px #0005;
+}
+.ember-product-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: .35rem; padding: .65rem .8rem; align-items: center; border-bottom: 1px solid var(--ember-line); font: 500 .62rem/1.25 var(--font-mono); letter-spacing: .07em; color: var(--ember-muted); }
+.ember-product-head > :last-child { text-align: right; }
+.ember-window-dots { display: flex; gap: 4px; }
+.ember-window-dots i { background: var(--ember-muted); opacity: .7; width: 5px; height: 5px; border-radius: 50%; }
+.ember-window-dots i:first-child { background: var(--ember-accent); }
+.ember-product img { display: block; width: 100%; height: auto; }
+.ember-product figcaption { margin: 0; padding: .6rem .8rem; font-size: .73rem; color: var(--ember-muted); text-align: center; }
+.ember-strip { border-block: 1px solid var(--ember-line); background: var(--ember-panel); }
+.ember-strip .wrap { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; text-align: center; }
+.ember-strip a { font: 600 .7rem/1.45 var(--font-mono); color: var(--ember-muted); letter-spacing: .08em; text-transform: uppercase; padding: .9rem 0; text-decoration: none; }
+.ember-strip a:hover { color: var(--ember-accent); }
+.ember-section { display: grid; gap: clamp(20px, 4vw, 48px); padding-block: clamp(42px, 7vw, 97px); }
+.ember-section h2, .ember-doc-body h2 { font-size: clamp(1.7rem, 3.8vw, 3.1rem); line-height: 1.12; letter-spacing: -.048em; margin: 0; }
+.ember-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.ember-grid--two { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ember-card { display: grid; align-content: start; gap: .6rem; padding: clamp(15px, 2vw, 24px); border: 1px solid var(--ember-line); background: var(--ember-panel); border-radius: 10px; text-decoration: none; color: var(--ember-ink); }
+.ember-card .ember-eyebrow,
+.ember-card h3,
+.ember-card p { margin: 0; }
+.ember-card h3 { font-size: 1.13rem; }
+.ember-card p:not(.ember-eyebrow) { color: var(--ember-muted); line-height: 1.6; }
+.ember-card a, .ember-card--link span { color: var(--ember-accent); font-weight: 700; }
+.ember-card--link:hover { border-color: var(--ember-accent); color: var(--ember-ink); }
+.ember-closing { border-top: 1px solid var(--ember-line); }
+
+.ember-docs { padding-block-start: 0; }
+.ember-doc-head { border-bottom: 1px solid var(--ember-line); padding: clamp(44px, 7vw, 88px) 0 clamp(32px, 5vw, 56px); }
+.ember-doc-head h1 { font-size: clamp(2.3rem, 6vw, 4.9rem); }
+.ember-doc-layout { display: grid; grid-template-columns: minmax(132px, 220px) minmax(0, 750px); gap: clamp(22px, 6vw, 90px); padding-block: 2.1rem 4.2rem; }
+.ember-doc-nav { align-self: start; position: sticky; top: 5.5rem; border-inline-start: 1px solid var(--ember-line); display: grid; gap: .28rem; padding-inline-start: .9rem; }
+.ember-doc-nav p { color: var(--ember-accent); font: 600 .68rem/1.3 var(--font-mono); letter-spacing: .1em; margin: 0 0 .4rem; }
+.ember-doc-nav a { color: var(--ember-muted); text-decoration: none; padding: .26rem .3rem; }
+.ember-doc-nav a:hover { color: var(--ember-ink); text-decoration: underline; }
+.ember-doc-body { min-width: 0; line-height: 1.73; }
+.ember-doc-body section { padding-bottom: 2rem; border-bottom: 1px solid var(--ember-line); scroll-margin-top: 6rem; }
+.ember-doc-body section + section { padding-top: 2rem; }
+.ember-doc-body section:last-child { border-bottom: 0; }
+.ember-doc-body h2 { font-size: clamp(1.55rem, 3.2vw, 2.25rem); }
+.ember-doc-body h3 { margin-top: 1.25rem; }
+.ember-doc-body li + li { margin-top: .5rem; }
+.ember-doc-body a { color: var(--ember-accent); text-underline-offset: .17em; }
+.ember-doc-body pre { position: relative; overflow: auto; background: var(--ember-panel); border: 1px solid var(--ember-line); border-radius: 8px; padding: .9rem; white-space: pre; }
+.ember-doc-body code { font-size: .84em; }
+.ember-doc-body :not(pre) > code { overflow-wrap: anywhere; }
+.ember-doc-body .ember-copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: .25rem .4rem .1rem;
+  color: var(--ember-muted);
+  font-size: .7rem;
+}
+.ember-doc-body .ember-copy > button {
+  justify-self: end; border: 1px solid var(--ember-line); background: var(--ember-panel);
+  color: var(--ember-ink); border-radius: 6px; padding: .4rem .65rem;
+  font: 600 .73rem/1.2 var(--font-sans); cursor: pointer;
+}
+.ember-doc-body .ember-copy > button:hover { border-color: var(--ember-accent); }
+.ember-doc-body .ember-copy + pre { margin-top: .25rem; }
+.ember-link-row { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
+.ember-legal .page-head { border-inline-start: 3px solid var(--color-accent); padding-inline-start: clamp(12px, 2.5vw, 24px); }
+.ember-legal .page-head h1 { letter-spacing: -.045em; }
+
+@media (max-width: 860px), (horizontal-viewport-segments: 2) {
+  .ember-hero { grid-template-columns: 1fr; min-height: 0; gap: 2.2rem; }
+  .ember-hero h1 { font-size: clamp(2.6rem, 9.5vw, 5.3rem); }
+  .ember-product { max-width: 48rem; }
+  .ember-doc-layout { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .ember-doc-nav { position: static; grid-template-columns: repeat(2,minmax(0,1fr)); padding: .75rem; border: 1px solid var(--ember-line); border-radius: 8px; background: var(--ember-panel); }
+  .ember-doc-nav p { grid-column: 1 / -1; margin: 0 0 .1rem .25rem; }
+}
+@media (max-width: 530px), (horizontal-viewport-segments: 2) {
+  .ember-grid { grid-template-columns: 1fr; }
+  .ember-door { padding-inline: .62rem; }
+  .ember-door > span { font-size: .82rem; }
+  .ember-door small { font-size: .62rem; }
+  .ember-product-head { font-size: .53rem; }
+}
+
+/* Product guides keep paired cards balanced and make the page links whole touch targets. */
+.ember-docs[data-next] .pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: clamp(24px, 5vw, 56px);
+}
+.ember-docs[data-next] .pager__link {
+  display: grid;
+  gap: .22rem;
+  min-width: 0;
+  padding: .8rem 1rem;
+  border-radius: 12px;
+  background: var(--ember-panel);
+  overflow-wrap: anywhere;
+}
+.ember-docs[data-next] .pager__link:only-child { grid-column: 1 / -1; }
+.ember-docs[data-next] .pager__link:is(:hover, :focus-visible) { border-color: var(--ember-accent); }
+.ember-docs[data-next] .pager__link .pager__label {
+  display: block;
+  padding: 0;
+  font-size: .75rem;
+}
+@media (min-width: 861px) {
+  .ember-docs .cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 530px), (horizontal-viewport-segments: 2) {
+  .ember-docs[data-next] .pager { grid-template-columns: minmax(0, 1fr); }
+}

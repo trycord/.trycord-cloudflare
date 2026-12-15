@@ -323,7 +323,18 @@ console.log('\n--- the homepage has self-contained styling and preview images --
   if (!home.body.includes('<title>Trycord | Community chat</title>') ||
       !home.body.includes('rel="icon" href="data:image/svg+xml;base64,')) fail('Homepage title or embedded icon is missing.');
   const styles = [...home.body.matchAll(/<style data-home-style="([^"]+)">([\s\S]*?)<\/style>/g)];
-  if (styles.length !== 4) fail('The homepage did not include its four stylesheets.');
+  const expectedStyles = ['design-tokens', 'site', 'ember-docs', 'workbench'];
+  if (home.body.includes('data-public-tour')) expectedStyles.push('public-ground');
+  const actualStyles = styles.map(([, file]) => file.replace(/\.[a-f0-9]{12}\.css$/, ''));
+  if (expectedStyles.some(style => !actualStyles.includes(style))) fail('The homepage is missing required embedded styles.');
+  if (home.body.includes('data-public-tour')) {
+    for (const chapter of ['group-chat', 'voice', 'self-host']) {
+      const match = home.body.match(new RegExp('/media/tour/' + chapter + '\\.[a-f0-9]{12}\\.webp'));
+      if (!match) { fail('Missing lazy tour image for ' + chapter + '.'); continue; }
+      const media = await hit(match[0]);
+      if (media.status !== 200 || media.type !== 'image/webp' || !media.body.length) fail('Invalid tour image ' + chapter + '.');
+    }
+  }
   for (const [, file, inline] of styles) {
     const css = await hit('/css/' + file);
     if (css.status !== 200 || !/^text\/css\b/i.test(css.type) || css.body.trim() !== inline.trim()) {
