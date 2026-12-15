@@ -99,6 +99,8 @@ const RC12_REF = process.env.TRYCORD_RC12_REF || '67e0e3b5c0bc4b6117795a3c3394c0
 if (!/^[a-f0-9]{40}$/.test(RC12_REF)) throw new Error('TRYCORD_RC12_REF must be an exact product commit.');
 const RC13_REF = process.env.TRYCORD_RC13_REF || 'e0a75fc116d2c55e0b33b8857fbc571098253c11';
 if (!/^[a-f0-9]{40}$/.test(RC13_REF)) throw new Error('TRYCORD_RC13_REF must be an exact product commit.');
+const RC14_REF = process.env.TRYCORD_RC14_REF || '80a6b478da23eb7d812331a87b5352b5b294cc3d';
+if (!/^[a-f0-9]{40}$/.test(RC14_REF)) throw new Error('TRYCORD_RC14_REF must be an exact product commit.');
 const EXPANSION_PATHS = [
   "frontend/packages/voiceSession.js",
   "frontend/src/app/App.tsx",
@@ -353,6 +355,15 @@ function buildClient() {
       'backend/src/services/voice/relay-projectiles.mjs', 'backend/src/services/voice/relay-projectiles.d.mts',
       'public/changelog.html',
     ]);
+    stageSnapshot('RC14 Tempered Signal', RC13_REF, RC14_REF, [
+      'frontend', 'backend/package.json', 'public/changelog.html',
+      ...['andromeda/campaign','andromeda/galaxy','blackout/scenario','bridge/simulation',
+        'containment/scenario','sovereign/scenario','velocity/race'].flatMap(engine =>
+        ['.mjs','.d.mts'].map(ext => 'backend/src/services/activities/' + engine + ext)),
+      'backend/src/services/activities/bridge/sessions.d.mts',
+      'backend/src/services/voice/relay-loadouts.json',
+      'backend/src/services/voice/relay-projectiles.mjs', 'backend/src/services/voice/relay-projectiles.d.mts',
+    ]);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -605,7 +616,7 @@ try {
 // deploy can say it out loud.
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
-  JSON.stringify({ ref: REF, commit: head, releaseVersion: JSON.parse(fs.readFileSync(path.join(SRC, 'backend', 'package.json'), 'utf8')).version, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, parityRestoreCommit: PARITY_RESTORE_REF, glassRangeCommit: GLASS_RANGE_REF, encryptionContinuationCommit: ENCRYPTION_CONTINUATION_REF, canonicalAdminCommit: CANONICAL_ADMIN_REF, fullBleedDmCommit: FULL_BLEED_DM_REF, adminRemakeCommit: ADMIN_REMAKE_REF, loadingAdminEntryCommit: LOADING_AND_ADMIN_ENTRY_REF, voiceEntryCommit: VOICE_ENTRY_REF, mobilePolishCommit: MOBILE_POLISH_REF, adminAccessCommit: ADMIN_ACCESS_REF, adminVisualCommit: ADMIN_VISUAL_REF, sketchCommit: SKETCH_REF, templatesCommit: TEMPLATES_REF, profileAmbienceCommit: PROFILE_AMBIENCE_REF, appearancePresetsCommit: APPEARANCE_PRESETS_REF, visualControlsCommit: VISUAL_CONTROLS_REF, typedHeadlineCommit: TYPED_HEADLINE_REF, editorialSiteCommit: EDITORIAL_SITE_REF, recoveryCommit: RECOVERY_REF, glassRefinementCommit: GLASS_REFINEMENT_REF, connectionReviewCommit: CONNECTION_REVIEW_REF, demoPolishCommit: DEMO_POLISH_REF, standalonePortalCommit: STANDALONE_PORTAL_REF, rc3Commit: RC3_REF, rc4Commit: RC4_REF, rc5Commit: RC5_REF, rc6Commit: RC6_REF, rc7Commit: RC7_REF, rc8Commit: RC8_REF, ...(RC9_REF ? { rc9Commit: RC9_REF } : {}), rc10Commit: RC10_REF, rc11Commit: RC11_REF, rc12Commit: RC12_REF, rc13Commit: RC13_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
+  JSON.stringify({ ref: REF, commit: head, releaseVersion: JSON.parse(fs.readFileSync(path.join(SRC, 'backend', 'package.json'), 'utf8')).version, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, parityRestoreCommit: PARITY_RESTORE_REF, glassRangeCommit: GLASS_RANGE_REF, encryptionContinuationCommit: ENCRYPTION_CONTINUATION_REF, canonicalAdminCommit: CANONICAL_ADMIN_REF, fullBleedDmCommit: FULL_BLEED_DM_REF, adminRemakeCommit: ADMIN_REMAKE_REF, loadingAdminEntryCommit: LOADING_AND_ADMIN_ENTRY_REF, voiceEntryCommit: VOICE_ENTRY_REF, mobilePolishCommit: MOBILE_POLISH_REF, adminAccessCommit: ADMIN_ACCESS_REF, adminVisualCommit: ADMIN_VISUAL_REF, sketchCommit: SKETCH_REF, templatesCommit: TEMPLATES_REF, profileAmbienceCommit: PROFILE_AMBIENCE_REF, appearancePresetsCommit: APPEARANCE_PRESETS_REF, visualControlsCommit: VISUAL_CONTROLS_REF, typedHeadlineCommit: TYPED_HEADLINE_REF, editorialSiteCommit: EDITORIAL_SITE_REF, recoveryCommit: RECOVERY_REF, glassRefinementCommit: GLASS_REFINEMENT_REF, connectionReviewCommit: CONNECTION_REVIEW_REF, demoPolishCommit: DEMO_POLISH_REF, standalonePortalCommit: STANDALONE_PORTAL_REF, rc3Commit: RC3_REF, rc4Commit: RC4_REF, rc5Commit: RC5_REF, rc6Commit: RC6_REF, rc7Commit: RC7_REF, rc8Commit: RC8_REF, ...(RC9_REF ? { rc9Commit: RC9_REF } : {}), rc10Commit: RC10_REF, rc11Commit: RC11_REF, rc12Commit: RC12_REF, rc13Commit: RC13_REF, rc14Commit: RC14_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 
