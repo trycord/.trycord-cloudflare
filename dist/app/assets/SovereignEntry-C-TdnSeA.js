@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./SovereignActivity-DqkwxQUI.js","./client-C3rn3MjW.js","./client-DMqD0vze.css","./SovereignActivity-CUSE_IvY.css"])))=>i.map(i=>d[i]);
+import{an as e,p as t,pn as n}from"./client-C3rn3MjW.js";import{t as r}from"./SoloActivityEntry-BTeAs2uL.js";var i=n(),a=e(),o={id:`sovereign`,mode:`scenario`,title:`Sovereign`,summary:`Civic strategy`,Game:(0,i.lazy)(()=>t(()=>import(`./SovereignActivity-DqkwxQUI.js`),__vite__mapDeps([0,1,2,3]),import.meta.url))};function s(){return(0,a.jsx)(r,{config:o})}export{s as default};
