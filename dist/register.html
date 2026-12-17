@@ -1827,6 +1827,64 @@ body {
   .public-tour-panel { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
 }
 
+/* Homepage: editorial typography and a single edge around the actual app. */
+[data-home-experience] .zero-home-grid .workbench-lead h1 {
+  font-weight: 720;
+  letter-spacing: -.057em;
+  text-wrap: balance;
+  max-width: 13ch;
+}
+[data-home-experience] .zero-home-grid .workbench-stage {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-home-experience] .zero-home-grid .workbench-screen { border-radius: 16px; }
+[data-home-experience] .zero-home-grid .workbench-paths .ember-door {
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+}
+[data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { justify-content: center; }
+[data-home-experience] .home-ember-glow { opacity: .58; }
+
+/* Frost is scoped to the landing workspace, not a change to the user's theme. */
+[data-home-edition="frost"] {
+  --public-ember: #9cddff;
+  --public-rule: #3b647e;
+  --public-wash: #1c344b;
+  --color-accent-text: var(--public-ember);
+  background: radial-gradient(ellipse at 70% 8%, #172f49 0%, transparent 57%), #101822;
+  color: #f0f8ff;
+}
+[data-theme="light"] [data-home-edition="frost"] {
+  --public-ember: #16517a;
+  --public-rule: #88adc7;
+  --public-wash: #e0f0fb;
+  background: radial-gradient(ellipse at 70% 8%, #d2eafb 0%, transparent 57%), #f3f9ff;
+  color: #182b3d;
+}
+[data-home-edition="frost"] .home-ember-glow { display: none; }
+[data-home-edition="frost"] .zero-home-grid { padding-block-start: clamp(24px, 5vw, 72px); }
+[data-home-edition="frost"] .workbench-screen { border-color: var(--public-rule); }
+.home-frost-note:not([hidden]) {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--public-rule);
+}
+.home-frost-note p { margin: 0; }
+.home-frost-note strong { color: var(--public-ember); }
+.home-frost-note button { min-height: 44px; }
+@media (max-width: 570px) {
+  [data-home-experience] .zero-home-grid .workbench-lead h1 { margin-inline: 0; }
+  [data-home-experience] .zero-home-grid .workbench-paths .ember-door { padding-inline: .5rem; }
+  [data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { font-size: .82rem; gap: .35rem; }
+}
+
 </style>
 </head>
 

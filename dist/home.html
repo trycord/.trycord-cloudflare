@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Trycord">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/trycord-assets/app/trycord-touch-180.png">
   <title>Trycord | Community chat</title>
-  <meta name="description" content="Open-source chat, voice and shared workspaces. Join an existing Trycord instance or run one under your own domain.">
+  <meta name="description" content="Chat, voice and shared workspaces. Join an existing Trycord instance or run one under your own domain.">
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KPHRpdGxlPlRyeWNvcmQgZmF2aWNvbjwvdGl0bGU+CjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjEzIiBmaWxsPSIjRkY0RDI0Ii8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDggOCkgc2NhbGUoLjQ4KSIgY29sb3I9IiMxODE5MUQiPgoKICA8cGF0aCBkPSJNNTAgOSBMODggNzggUTkwIDgyIDg1IDgyIEw2NSA4MiBMNTAgNTYgTDM1IDgyIEwxNSA4MiBRMTAgODIgMTIgNzggWiIgZmlsbD0iY3VycmVudENvbG9yIi8+CiAgPHBhdGggZD0iTTM5IDcwIEw1MCA1MSBMNjEgNzAgWiIgZmlsbD0idmFyKC0tY3V0b3V0LCAjRkY0RDI0KSIvPgogIDxwYXRoIGQ9Ik00OSAzMSBMNjcgMzEgTDY3IDQwIEw1OCA0MCBMNTggNDkgTDQ5IDQ5IFoiIGZpbGw9InZhcigtLWN1dG91dCwgI0ZGNEQyNCkiLz4KICA8Y2lyY2xlIGN4PSI3MiIgY3k9IjU4IiByPSI3IiBmaWxsPSJ2YXIoLS1jdXRvdXQsICNGRjREMjQpIi8+Cgo8L2c+PC9zdmc+" type="image/svg+xml">
   <style data-home-style="design-tokens.a94e1c714941.css">
 /*
@@ -1993,7 +1993,7 @@ button { cursor: pointer; }
 
 </style>
   <script src="/js/theme.73a715b76a02.js"></script>
-  <style data-home-style="public-ground.515b9fed11f4.css">
+  <style data-home-style="public-ground.ba221e151cf8.css">
 /* Public identity: a graphite canvas, a warm paper alternative, and one Ember
    accent. Shared markup, app behavior, and instance policy data stay outside. */
 :root {
@@ -2445,6 +2445,64 @@ body {
   .public-tour-panel { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
 }
 
+/* Homepage: editorial typography and a single edge around the actual app. */
+[data-home-experience] .zero-home-grid .workbench-lead h1 {
+  font-weight: 720;
+  letter-spacing: -.057em;
+  text-wrap: balance;
+  max-width: 13ch;
+}
+[data-home-experience] .zero-home-grid .workbench-stage {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-home-experience] .zero-home-grid .workbench-screen { border-radius: 16px; }
+[data-home-experience] .zero-home-grid .workbench-paths .ember-door {
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+}
+[data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { justify-content: center; }
+[data-home-experience] .home-ember-glow { opacity: .58; }
+
+/* Frost is scoped to the landing workspace, not a change to the user's theme. */
+[data-home-edition="frost"] {
+  --public-ember: #9cddff;
+  --public-rule: #3b647e;
+  --public-wash: #1c344b;
+  --color-accent-text: var(--public-ember);
+  background: radial-gradient(ellipse at 70% 8%, #172f49 0%, transparent 57%), #101822;
+  color: #f0f8ff;
+}
+[data-theme="light"] [data-home-edition="frost"] {
+  --public-ember: #16517a;
+  --public-rule: #88adc7;
+  --public-wash: #e0f0fb;
+  background: radial-gradient(ellipse at 70% 8%, #d2eafb 0%, transparent 57%), #f3f9ff;
+  color: #182b3d;
+}
+[data-home-edition="frost"] .home-ember-glow { display: none; }
+[data-home-edition="frost"] .zero-home-grid { padding-block-start: clamp(24px, 5vw, 72px); }
+[data-home-edition="frost"] .workbench-screen { border-color: var(--public-rule); }
+.home-frost-note:not([hidden]) {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--public-rule);
+}
+.home-frost-note p { margin: 0; }
+.home-frost-note strong { color: var(--public-ember); }
+.home-frost-note button { min-height: 44px; }
+@media (max-width: 570px) {
+  [data-home-experience] .zero-home-grid .workbench-lead h1 { margin-inline: 0; }
+  [data-home-experience] .zero-home-grid .workbench-paths .ember-door { padding-inline: .5rem; }
+  [data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { font-size: .82rem; gap: .35rem; }
+}
+
 </style>
 </head>
 <body class="workbench-page">
@@ -2547,12 +2605,15 @@ body {
     </div>
   </header>
 
-  <main id="main" class="ember-showcase ember-workbench">
+  <main id="main" class="ember-showcase ember-workbench" data-home-experience>
     <div class="home-ember-glow" aria-hidden="true"></div>
+    <aside class="wrap home-frost-note" data-home-frost-note hidden aria-label="Secret edition">
+      <p><strong>You found Frost.</strong> One in 20,000. Even embers need a night off.</p>
+      <button type="button" class="btn btn-ghost btn-sm" data-home-frost-revert>Back to Ember</button>
+    </aside>
     <div class="wrap zero-home-grid">
     <section class="workbench-lead wrap" aria-labelledby="ember-title">
-      <p class="workbench-label">Open-source community chat</p>
-      <h1 id="ember-title" data-rotating-headline>A community you can host.</h1>
+      <h1 id="ember-title" data-rotating-headline>Good chat. Your own domain.</h1>
       <p class="workbench-intro">Chat, voice and shared workspaces. Join an existing server or host your own.</p>
       <div class="workbench-paths" role="group" aria-label="Start with Trycord">
         <a class="ember-door" href="/app/" data-app-link><span>Try Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
@@ -2732,7 +2793,7 @@ body {
   </footer>
 
   <script src="/js/public-api.24bc332ffae3.js"></script>
-  <script src="/js/site.b037ae8f8031.js"></script>
+  <script src="/js/site.c17482e017ff.js"></script>
   <script defer src="/js/live-demos.f762953c841a.js"></script>
   <script defer src="/js/public-tour.5eafa75849d8.js"></script>
 </body>

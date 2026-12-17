@@ -12,11 +12,10 @@
       'A server for your people.',
       'Make it your own server.',
       'Start a community. Keep the keys.',
-      'Good chat. Your own domain.',
+      'A community you can host.',
       'Come for the chat. Stay for the people.',
       'A home for your community.',
       'Your server, down to the details.',
-      'Open source. Open invite.',
       'Keep the chat close.',
       'Host a place worth coming back to.',
     ];
@@ -75,6 +74,40 @@
     frame = window.requestAnimationFrame(tick);
   }
 
+  function initHomeFrost() {
+    var home = document.querySelector('[data-home-experience]');
+    if (!home) return;
+    var note = home.querySelector('[data-home-frost-note]');
+    var revert = home.querySelector('[data-home-frost-revert]');
+    if (!note || !revert) return;
+
+    // One visitor-local roll per tab session. No tracking, URL switch, or
+    // dependence on the account, theme preference, or production API.
+    var key = 'trycord.homeEdition.v1';
+    var edition;
+    try {
+      edition = window.sessionStorage.getItem(key);
+      if (edition !== 'frost' && edition !== 'ember') {
+        edition = Math.random() < 0.00005 ? 'frost' : 'ember';
+        window.sessionStorage.setItem(key, edition);
+      }
+    } catch (_) { return; } // Without storage the standard experience wins.
+    if (edition !== 'frost') return;
+    home.setAttribute('data-home-edition', 'frost');
+    note.hidden = false;
+    revert.addEventListener('click', function () {
+      try { window.sessionStorage.setItem(key, 'ember'); } catch (_) {}
+      home.removeAttribute('data-home-edition');
+      note.hidden = true;
+      var headline = home.querySelector('[data-rotating-headline]');
+      if (headline) {
+        headline.tabIndex = -1;
+        headline.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  initHomeFrost();
   rotateHomeHeadline();
 
   var groups = Array.prototype.slice.call(document.querySelectorAll('[data-nav-group]'));
