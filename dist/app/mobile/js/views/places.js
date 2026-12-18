@@ -60,7 +60,7 @@ export function renderPlaces(ctx) {
   }
 
   function placeCard(server) {
-    const where = server.kind === 'federated' || server.federated ? 'A far place' : 'Here';
+    const where = server.is_public && server.federated === true ? 'Here · Federated' : 'Here';
     const card = el('button', {
       class: 'm-place', type: 'button',
       onClick: () => navigate(path('/server/' + server.id)),

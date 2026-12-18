@@ -67,7 +67,7 @@ export function overviewSection(ctx) {
   };
 
   const paint = (community, settings, settingsProblem) => {
-    const federated = community.federated !== false;
+    const federated = !!community.is_public && community.federated === true;
 
     // -- identity ------------------------------------------------------------
     const name = el('input', {
@@ -220,14 +220,18 @@ export function overviewSection(ctx) {
 
     // -- reach ---------------------------------------------------------------
     const publicToggle = switchControl(!!community.is_public, (on) => {
-      form.set('isPublic', on); refreshDirty();
+      form.set('isPublic', on);
+      federatedToggle.disabled = !on;
+      if (!on) { form.set('federated', false); federatedToggle.setAttribute('aria-checked', 'false'); }
+      refreshDirty();
     }, 'Public');
     const discoverToggle = switchControl(!!community.is_discoverable, (on) => {
       form.set('isDiscoverable', on); refreshDirty();
     }, 'Discoverable');
     const federatedToggle = switchControl(federated, (on) => {
       form.set('federated', on); refreshDirty();
-    }, 'Federated with other instances');
+    }, 'Federate this community');
+    federatedToggle.disabled = !community.is_public;
     form.load({
       isPublic: !!community.is_public,
       isDiscoverable: !!community.is_discoverable,
@@ -429,8 +433,8 @@ export function overviewSection(ctx) {
         body: fold([
           fieldRow('Public', 'Anyone with the address can read it.', publicToggle),
           fieldRow('Discoverable', 'Listed on Discover.', discoverToggle),
-          fieldRow('Federated',
-            'Other instances are told about this community and relay it. Turning this off means the community is not listed to other instances, and nothing is relayed from it.',
+          fieldRow('Federate this community',
+            'Only public communities can federate. Off keeps new activity local but does not erase copies already received by other instances.',
             federatedToggle),
           el('button', {
             class: 'btn btn--primary btn--sm', type: 'button', onClick: saveReach,
