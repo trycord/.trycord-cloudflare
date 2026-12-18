@@ -1,0 +1,508 @@
+/* Public identity: a graphite canvas, a warm paper alternative, and one Ember
+   accent. Shared markup, app behavior, and instance policy data stay outside. */
+:root {
+  --public-canvas: #101013;
+  --public-panel: #18181d;
+  --public-panel-raised: #202026;
+  --public-ink: #f5f0ec;
+  --public-secondary: #c3b9b5;
+  --public-dim: #ad9f9e;
+  --public-line: #383238;
+  --public-ember: var(--tc-brand);
+  --public-fill: var(--tc-brand);
+  --public-fill-ink: #201008;
+  --public-wash: #261919;
+  --public-rule: color-mix(in srgb, var(--public-ember) 28%, var(--public-line));
+  --public-measure: 69ch;
+  --public-gutter: clamp(16px, 5vw, 72px);
+}
+:root[data-theme="light"] {
+  --public-canvas: #faf6f0;
+  --public-panel: #fffbf6;
+  --public-panel-raised: #f3ece4;
+  --public-ink: #261d1e;
+  --public-secondary: #554746;
+  --public-dim: #635250;
+  --public-line: #d3c4bd;
+  --public-ember: #a6321a;
+  --public-fill: #aa371e;
+  --public-fill-ink: #fffaf5;
+  --public-wash: #f9e8dd;
+}
+body {
+  --color-background: var(--public-canvas);
+  --color-surface: var(--public-panel);
+  --color-text-primary: var(--public-ink);
+  --color-text-secondary: var(--public-secondary);
+  --color-text-muted: var(--public-dim);
+  --color-border: var(--public-line);
+  --color-border-subtle: var(--public-line);
+  --color-accent: var(--public-ember);
+  --color-accent-text: var(--public-ember);
+  --color-accent-subtle: var(--public-wash);
+  --ember-paper: var(--public-canvas);
+  --cutout: var(--public-canvas);
+  color: var(--public-ink);
+  background: var(--public-canvas);
+}
+.wrap { width: min(100% - var(--public-gutter) * 2, 1280px); }
+:focus-visible { outline: 2px solid var(--public-ember); outline-offset: 4px; }
+.site-header, body.workbench-page .site-header, body.ember-legal .site-header {
+  --masthead-height: 64px;
+  background: var(--public-canvas);
+  border-block-end: 1px solid var(--public-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.site-header .brand { gap: .55rem; }
+.site-header .brand .mark, .site-footer .brand .mark { color: var(--public-ember); }
+.brand-word { color: var(--public-ink); font-weight: 800; letter-spacing: -.037em; }
+.site-header .nav-trigger { color: var(--public-secondary); font-weight: 700; }
+.site-header .nav-menu {
+  border: 1px solid var(--public-line); background: var(--public-panel);
+  border-radius: 10px; box-shadow: 0 16px 38px #0003;
+}
+.site-header .nav-menu a:focus-visible { outline-offset: -2px; }
+.site-header :is(.theme-toggle, .menu-toggle) { border-radius: 8px; }
+.btn.btn-primary {
+  color: var(--public-fill-ink); border-color: var(--public-fill); background: var(--public-fill);
+  box-shadow: none;
+}
+.btn.btn-primary:is(:hover, :focus-visible) {
+  color: var(--public-fill-ink);
+  background: color-mix(in srgb, var(--public-fill) 90%, var(--public-fill-ink));
+}
+:is(.site-header, .site-footer) .btn { border-radius: 8px; }
+.site-footer {
+  border-top: 1px solid var(--public-line);
+  background: var(--public-panel);
+  padding-block: 36px 22px;
+}
+.site-footer .footer-heading { color: var(--public-ink); font: 750 .9rem/1.35 var(--font-sans); letter-spacing: -.015em; text-transform: none; }
+.site-footer .footer-grid { gap: 30px clamp(14px, 2.5vw, 32px); }
+.site-footer .footer-col a:not(.btn) { color: var(--public-secondary); }
+.site-footer .footer-col a:not(.btn):is(:hover,:focus-visible) { color: var(--public-ember); }
+.site-footer .footer-bottom { border-block-start: 1px solid var(--public-line); color: var(--public-dim); }
+
+/* Canonical Trycord Ember on the homepage. Its dark text contrast permits
+   the exact color on dark surfaces; light body links keep a darker ink. */
+body.workbench-page {
+  --home-ember: #FF4D24;
+  --home-ember-edge: #E87359;
+  --home-ember-soft: #E3907D;
+  --public-fill: var(--home-ember);
+  --public-fill-ink: #201008;
+  --home-flame-strength: .38;
+}
+:root[data-theme="light"] body.workbench-page { --home-flame-strength: .18; }
+:root:not([data-theme="light"]) body.workbench-page {
+  --public-canvas: #101013;
+  --public-panel: #18181d;
+  --public-panel-raised: #202026;
+  --public-ink: #f5f5f6;
+  --public-secondary: #c3c3ca;
+  --public-dim: #a9a9b3;
+  --public-line: #36363f;
+  --public-wash: #24242b;
+  --public-ember: var(--home-ember);
+  --public-rule: color-mix(in srgb, var(--public-ember) 28%, var(--public-line));
+}
+:root:not([data-theme="light"]) .workbench-page .ember-workbench {
+  --landing-floor: #101013;
+  --landing-edge: #18181d;
+  --landing-glass: var(--public-panel);
+  --landing-specular: #ffffff10;
+  --landing-edge-active: var(--home-ember);
+}
+.workbench-page :is(.site-header, .site-footer) .brand .mark { color: var(--home-ember); }
+
+.workbench-page .zero-home-grid .workbench-stage {
+  border-color: color-mix(in srgb, var(--home-ember-edge) 36%, var(--public-line));
+}
+.workbench-page .public-tour-tabs {
+  border-block-end-color: color-mix(in srgb, var(--home-ember-edge) 32%, var(--public-line));
+}
+:root:not([data-theme="light"]) .workbench-page .zero-home-grid .workbench-label {
+  color: var(--home-ember-soft);
+}
+
+/* Two soft, tapered tongues behind the hero. The charcoal/paper base is
+   untouched outside this clipped layer, and the original mark stays intact. */
+.workbench-page .ember-workbench { position: relative; isolation: isolate; }
+.home-ember-glow {
+  position: absolute; z-index: -1; inset: 0 0 auto; height: clamp(350px, 67vw, 710px);
+  pointer-events: none; overflow: hidden; contain: paint;
+  mask-image: linear-gradient(#000 0 54%, transparent 100%);
+}
+.home-ember-glow::before, .home-ember-glow::after {
+  content: ""; position: absolute; inset: auto auto 6% 3%;
+  width: min(72%, 56rem); height: 96%;
+  transform-origin: 50% 91%;
+  opacity: var(--home-flame-strength);
+  background: radial-gradient(ellipse at 48% 76%, #ff4d2470, #ff4d242b 31%, #ff4d2410 49%, transparent 70%);
+  transform: rotate(14deg);
+}
+.home-ember-glow::after {
+  inset: auto auto 11% 22%; width: min(44%, 34rem); height: 91%;
+  background: radial-gradient(ellipse at 52% 70%, #ff4d2463, #ff4d2426 30%, #ff4d240d 45%, transparent 67%);
+  transform: rotate(-17deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-ember-glow::before { animation: home-ember-breathe 8s ease-in-out infinite alternate; }
+  .home-ember-glow::after { animation: home-ember-lick 11s ease-in-out infinite alternate; }
+}
+@keyframes home-ember-breathe {
+  to { transform: translate(4%, -5%) rotate(9deg) scale(1.09, 1.07); opacity: calc(var(--home-flame-strength) * .74); }
+}
+@keyframes home-ember-lick {
+  to { transform: translate(-5%, -4%) rotate(-24deg) scale(.93, 1.1); opacity: calc(var(--home-flame-strength) * .68); }
+}
+@media (max-width: 710px) {
+  .home-ember-glow::before { width: 92%; inset-inline-start: -8%; }
+  .home-ember-glow::after { width: 70%; }
+}
+
+/* Product: let the real product shot carry the hero rather than hiding it
+   below a centered headline. Keep the two entry paths equal weight. */
+.zero-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  column-gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(44px, 8vw, 120px);
+}
+.zero-home-grid > .wrap { width: 100%; min-width: 0; }
+.zero-home-grid .workbench-lead { text-align: start; padding: 0; }
+.zero-home-grid :is(.workbench-label, h1, .workbench-intro, .workbench-paths, .workbench-screen) { animation: none; }
+.zero-home-grid .workbench-label,
+.ember-docs[data-editorial-guide] .ember-doc-head .ember-eyebrow {
+  color: var(--public-ember);
+  font: 650 .71rem/1.45 var(--font-mono);
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+.zero-home-grid .workbench-lead h1 {
+  font-size: clamp(2.6rem, 5.2vw, 5rem); letter-spacing: -.065em;
+  line-height: 1.01; max-width: 12ch; font-weight: 780; text-wrap: initial;
+}
+.zero-home-grid .workbench-lead > p:not(.workbench-label) { margin: 20px 0 0; max-width: 37ch; }
+.zero-home-grid .workbench-paths { width: min(100%, 28rem); margin: 24px 0 0; }
+.zero-home-grid .workbench-paths .ember-door {
+  min-height: 48px; border: 1px solid var(--public-rule); border-radius: 8px;
+  background: var(--public-panel); color: var(--public-ink); align-content: center;
+}
+.zero-home-grid .workbench-paths .ember-door > span { justify-content: space-between; }
+.zero-home-grid .workbench-paths .ember-door:is(:hover, :focus-visible) { background: var(--public-wash); border-color: var(--public-ember); }
+.zero-home-grid .workbench-stage {
+  padding: clamp(8px, 1.3vw, 16px); border: 1px solid var(--public-rule);
+  border-radius: 15px; background: var(--public-panel);
+}
+.zero-home-grid .workbench-stage::before { display: none; }
+.zero-home-grid .workbench-screen {
+  padding: 0; background: var(--public-canvas); box-shadow: none;
+  border: 1px solid var(--public-line); border-radius: 8px;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.zero-home-grid .workbench-image { aspect-ratio: auto; border-radius: 0; }
+.zero-home-grid .workbench-image img { width: 100%; height: auto; }
+.zero-screen-rail {
+  display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+  padding: .6rem .8rem; color: var(--public-dim); background: var(--public-panel);
+  border-block-end: 1px solid var(--public-line); font: .61rem/1.2 var(--font-mono);
+  letter-spacing: .07em;
+}
+.zero-screen-rail > span:first-child { display: flex; gap: 5px; }
+.zero-screen-rail i { width: 5px; height: 5px; border-radius: 50%; background: var(--public-dim); }
+.zero-screen-rail i:first-child { background: var(--home-ember); }
+.workbench-page .workbench-demos { margin-block: 0 clamp(56px, 8vw, 112px); padding-block-start: clamp(32px, 5vw, 64px); border-top: 1px solid var(--public-line); }
+.workbench-page .workbench-demo-media { border-radius: 8px; }
+.workbench-page .workbench-section { padding-block-start: 28px; border-top: 1px solid var(--public-line); }
+
+/* Guides and tools: a common type scale and quiet structural dividers. */
+.ember-docs .ember-doc-head, .ember-legal .legal-page .page-head {
+  position: relative; border-inline-start: 0;
+  border-block-end: 1px solid var(--public-rule);
+  padding-block: clamp(36px, 7vw, 88px) clamp(24px, 5vw, 52px);
+}
+.ember-docs .ember-doc-head h1, .ember-legal .page-head h1 {
+  max-width: 23ch; color: var(--public-ink);
+  font-size: clamp(2.45rem, 6vw, 5.2rem); line-height: 1.05;
+  letter-spacing: -.061em; font-weight: 780; overflow-wrap: anywhere;
+}
+.ember-docs .ember-doc-head .ember-lede, .ember-legal .page-head .lede { color: var(--public-secondary); }
+.ember-docs .ember-actions .ember-door { border-radius: 8px; background: var(--public-panel); border-color: var(--public-line); }
+.ember-docs .ember-actions .ember-door:hover { background: var(--public-wash); border-color: var(--public-ember); }
+.ember-docs :is(.card, .ember-card, .utility-card, pre, .cta) {
+  border-color: var(--public-line);
+  border-radius: 10px;
+  background: var(--public-panel);
+  box-shadow: none;
+}
+.ember-docs :is(h2,h3) { color: var(--public-ink); }
+.ember-docs .ember-doc-body :is(p, li) { max-width: var(--public-measure); }
+.ember-docs .ember-doc-nav { background: var(--public-panel); border-color: var(--public-line); border-radius: 8px; backdrop-filter: none; }
+.ember-docs .section-head h2, .ember-docs .ember-doc-body h2 { font-size: clamp(1.6rem, 3.6vw, 2.65rem); line-height: 1.14; }
+.ember-docs pre, .legal-article pre { overflow: auto; }
+
+/* Policies read like documents, not product pages. The index is before the
+   document on narrow screens and to its left at reading widths. */
+.ember-legal .legal-page { padding-block-start: 0; }
+.ember-legal .legal-page .page-head { padding-inline: 0; background: transparent; }
+.legal-page .legal-layout { gap: clamp(24px, 5vw, 72px); }
+.legal-sidebar {
+  background: var(--public-panel);
+  border: 1px solid var(--public-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.legal-sidebar .toc a { color: var(--public-secondary); }
+.legal-sidebar .toc a[aria-current] { color: var(--public-ember); background: var(--public-wash); }
+.legal-article { color: var(--public-secondary); max-width: var(--public-measure); }
+.legal-article :is(h2,h3,strong) { color: var(--public-ink); }
+.legal-article h2 { border-color: var(--public-rule); }
+.legal-article .draft-note {
+  background: var(--public-wash);
+  border: 1px solid var(--public-rule); border-inline-start: 3px solid var(--public-ember);
+  border-radius: 8px; padding: .9rem 1rem; color: var(--public-secondary);
+}
+.legal-article .op-field, .utility-page .op-field {
+  color: var(--public-ink); background: var(--public-panel-raised);
+  padding: .09em .25em; font-style: normal; border: 0; border-radius: 3px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.legal-related { border-color: var(--public-rule); }
+@media (min-width: 801px) {
+  .legal-page .legal-layout {
+    grid-template-areas: 'contents document';
+    grid-template-columns: minmax(0, clamp(12rem, 22vw, 17rem)) minmax(0, 1fr);
+  }
+  .legal-sidebar[hidden] + .legal-article { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .site-header .site-nav { background: var(--public-panel); border-color: var(--public-line); }
+  .site-header .site-nav .nav-menu { box-shadow: none; }
+  .zero-home-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .zero-home-grid .workbench-lead h1 { font-size: clamp(2.6rem, 9.2vw, 4.65rem); }
+  .zero-home-grid .workbench-stage-wrap { max-width: 46rem; justify-self: center; }
+}
+@media (max-width: 570px) {
+  .zero-home-grid .workbench-stage-wrap { max-width: 20rem; }
+  .zero-home-grid .workbench-stage { padding: 8px; }
+  .zero-screen-rail { font-size: .56rem; }
+  .legal-sidebar summary { min-height: 44px; }
+}
+@media (max-width: 350px) {
+  .zero-home-grid .workbench-paths { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+@media (forced-colors: active) {
+  .zero-screen-rail, .legal-article .draft-note, .legal-sidebar { border-color: CanvasText; }
+}
+@media print {
+  .ember-legal, .legal-article { color: black; background: white; }
+  .legal-article :is(h2,h3,strong,a) { color: black; }
+  .legal-article .draft-note { color: black; background: white; border-color: black; }
+  .legal-article .op-field { color: black; background: white; }
+}
+
+/* Fallback sign-in and recovery share the public system. Auth routes in the
+   React client are separate and do not load this file. */
+body.login-body:has(.auth-workbench) {
+  background: linear-gradient(90deg, var(--public-panel) 0%, var(--public-canvas) 66%);
+}
+.auth-workbench { padding-inline: var(--public-gutter); }
+.auth-workbench .login-brand h1 { color: var(--public-ink); line-height: 1.03; font-weight: 780; }
+.auth-workbench .login-card {
+  background: var(--public-panel); border: 1px solid var(--public-line);
+  border-radius: 12px; box-shadow: none;
+}
+.auth-workbench .login-card .login-submit {
+  color: var(--public-fill-ink); background: var(--public-fill); border-color: var(--public-fill); box-shadow: none;
+}
+.auth-workbench .login-card .login-submit:hover {
+  background: color-mix(in srgb, var(--public-fill) 90%, var(--public-fill-ink));
+}
+.auth-workbench .login-input { border-color: var(--public-line); }
+@media (max-width: 760px) {
+  body.login-body:has(.auth-workbench) { background: var(--public-canvas); }
+}
+
+/* Continuous displays use their actual viewport, not a device name. Insets
+   keep the edge-to-edge shell clear of cutouts and the home indicator. */
+:root {
+  --public-safe-top: env(safe-area-inset-top, 0px);
+  --public-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --public-menu-room: 100dvh;
+}
+body {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-block-end: var(--public-safe-bottom);
+}
+.site-header { padding-block-start: var(--public-safe-top); }
+.legal-article :is(h2,h3) { scroll-margin-block-start: calc(96px + var(--public-safe-top)); }
+.legal-sidebar { top: calc(86px + var(--public-safe-top)); }
+.legal-sidebar { max-height: calc(100dvh - 120px - var(--public-safe-top) - var(--public-safe-bottom)); }
+
+@media (max-width: 980px), (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2) {
+  .site-header .site-nav {
+    inset-inline: clamp(8px, 3vw, 18px); top: calc(100% + 6px);
+    max-height: calc(var(--public-menu-room) - var(--masthead-height) - var(--public-safe-top) - var(--public-safe-bottom) - 16px);
+    background: var(--public-panel); border-color: var(--public-line);
+  }
+  .site-header .nav-menu { box-shadow: none; }
+}
+@media (max-width: 800px), (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2) {
+  .legal-sidebar { position: static; max-height: none; }
+}
+@media (max-width: 600px) and (max-height: 640px) {
+  .zero-home-grid { padding-block: 28px 36px; gap: 20px; }
+  .zero-home-grid .workbench-lead h1 { font-size: clamp(2.2rem, 8.5vw, 3.2rem); }
+  .zero-home-grid .workbench-paths { margin-block-start: 16px; }
+}
+@media (min-width: 1600px) {
+  /* Grow the visual surfaces on wide monitors, not the reading measure. */
+  .workbench-page :is(.masthead, .zero-home-grid, .workbench-demos, .workbench-section) {
+    width: min(100% - var(--public-gutter) * 2, clamp(1280px, 75vw, 1600px));
+  }
+  .zero-home-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .zero-home-grid .workbench-lead h1 { font-size: clamp(5rem, 4.65vw, 6.4rem); }
+}
+@media (horizontal-viewport-segments: 2) {
+  /* Keep the scrollable public page on one continuous pane instead of
+     putting a heading, field or navigation target under the book hinge. */
+  body { max-width: env(viewport-segment-right 0 0, 100%); margin-right: auto; }
+  .zero-home-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 36px; }
+  .zero-home-grid .workbench-lead h1 { font-size: clamp(2.3rem, 6vw, 3.5rem); margin-inline: 0; }
+  .zero-home-grid .workbench-stage-wrap { max-width: 42rem; }
+  .workbench-page :is(.workbench-demo-list, .workbench-demo:first-child),
+  .legal-page .legal-layout,
+  .auth-workbench .login-grid { grid-template-columns: minmax(0, 1fr); }
+  .legal-page .legal-layout { grid-template-areas: 'contents' 'document'; }
+  .legal-sidebar summary, .legal-sidebar .toc a { min-height: 44px; }
+  .auth-workbench { padding-block: 2rem 3rem; }
+}
+@media (vertical-viewport-segments: 2) {
+  /* In tabletop mode let the document scroll across the fold, but keep
+     the interactive menu within the upper pane. */
+  :root { --public-menu-room: env(viewport-segment-height 0 0, 100dvh); }
+}
+@media print {
+  body { max-width: none; padding: 0; }
+}
+@media (horizontal-viewport-segments: 2) {
+  .ember-docs .ember-doc-head h1, .ember-legal .page-head h1 {
+    font-size: clamp(2.15rem, 5vw, 3.2rem);
+  }
+  .ember-docs .ember-doc-nav { top: auto; overflow-wrap: anywhere; }
+}
+
+/* Product tour: show the real interface, with all chapters accessible without JS. */
+.workbench-page .public-tour {
+  align-items: end;
+  column-gap: clamp(24px, 5vw, 72px);
+  row-gap: clamp(16px, 2.4vw, 30px);
+  margin-block-end: clamp(36px, 6vw, 88px);
+  scroll-margin-block-start: calc(80px + var(--public-safe-top));
+}
+.public-tour h2 { font-size: clamp(2rem, 5vw, 4.1rem); }
+.public-tour-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block-end: 1px solid var(--public-rule);
+  margin: 0;
+}
+.public-tour-tabs[hidden], .public-tour-panel[hidden] { display: none; }
+.public-tour-tabs button {
+  min-width: 0; min-height: 48px; padding: 8px 4px; overflow-wrap: anywhere;
+  border: 0; border-block-end: 2px solid transparent;
+  background: transparent; color: var(--public-secondary); font: inherit; font-weight: 720;
+}
+.public-tour-tabs button:is(:hover, :focus-visible) { background: var(--public-wash); }
+.public-tour-tabs button:focus-visible, .public-tour-panel:focus-visible {
+  outline: 2px solid var(--public-ember); outline-offset: 3px;
+}
+.public-tour-tabs button[aria-selected="true"] { border-color: var(--home-ember); color: var(--public-ember); }
+.public-tour-panel {
+  /* This is the content row, not one cell of the heading-and-tabs grid. */
+  grid-column: 1 / -1;
+  display: grid; align-items: center;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  gap: clamp(18px, 4vw, 60px); padding: clamp(14px, 3vw, 40px);
+  border-block-end: 1px solid var(--public-line);
+}
+.public-tour-copy h3 { font-size: clamp(1.45rem, 3.2vw, 2.85rem); line-height: 1.12; }
+.public-tour-copy p { margin-block: .65rem .5rem; color: var(--public-secondary); max-width: 36ch; }
+.public-tour-copy a { display: inline-flex; gap: .5rem; align-items: center; min-height: 44px; }
+.public-tour-visual {
+  margin: 0; display: grid; place-items: center; min-width: 0;
+  background: var(--public-panel); border: 1px solid var(--public-line); border-radius: 12px;
+  padding: clamp(8px, 1vw, 14px);
+}
+.public-tour-visual img { display: block; width: min(100%, 700px); height: auto; border-radius: 6px; }
+.public-tour-visual[data-tour-visual="phone"] img { width: min(100%, 228px); }
+@media (max-width: 710px), (horizontal-viewport-segments: 2) {
+  .workbench-page .public-tour { grid-template-columns: minmax(0, 1fr); }
+  .public-tour-panel { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+}
+
+/* Homepage: editorial typography and a single edge around the actual app. */
+[data-home-experience] .zero-home-grid .workbench-lead h1 {
+  font-weight: 720;
+  letter-spacing: -.057em;
+  text-wrap: balance;
+  max-width: 13ch;
+}
+[data-home-experience] .zero-home-grid .workbench-stage {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-home-experience] .zero-home-grid .workbench-screen { border-radius: 16px; }
+[data-home-experience] .zero-home-grid .workbench-paths .ember-door {
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+}
+[data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { justify-content: center; }
+[data-home-experience] .home-ember-glow { opacity: .58; }
+
+/* Frost is scoped to the landing workspace, not a change to the user's theme. */
+[data-home-edition="frost"] {
+  --public-ember: #9cddff;
+  --public-rule: #3b647e;
+  --public-wash: #1c344b;
+  --color-accent-text: var(--public-ember);
+  background: radial-gradient(ellipse at 70% 8%, #172f49 0%, transparent 57%), #101822;
+  color: #f0f8ff;
+}
+[data-theme="light"] [data-home-edition="frost"] {
+  --public-ember: #16517a;
+  --public-rule: #88adc7;
+  --public-wash: #e0f0fb;
+  background: radial-gradient(ellipse at 70% 8%, #d2eafb 0%, transparent 57%), #f3f9ff;
+  color: #182b3d;
+}
+[data-home-edition="frost"] .home-ember-glow { display: none; }
+[data-home-edition="frost"] .zero-home-grid { padding-block-start: clamp(24px, 5vw, 72px); }
+[data-home-edition="frost"] .workbench-screen { border-color: var(--public-rule); }
+.home-frost-note:not([hidden]) {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--public-rule);
+}
+.home-frost-note p { margin: 0; }
+.home-frost-note strong { color: var(--public-ember); }
+.home-frost-note button { min-height: 44px; }
+@media (max-width: 570px) {
+  [data-home-experience] .zero-home-grid .workbench-lead h1 { margin-inline: 0; }
+  [data-home-experience] .zero-home-grid .workbench-paths .ember-door { padding-inline: .5rem; }
+  [data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { font-size: .82rem; gap: .35rem; }
+}

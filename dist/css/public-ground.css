@@ -8,8 +8,8 @@
   --public-secondary: #c3b9b5;
   --public-dim: #ad9f9e;
   --public-line: #383238;
-  --public-ember: #ff916a;
-  --public-fill: #ff6d43;
+  --public-ember: var(--tc-brand);
+  --public-fill: var(--tc-brand);
   --public-fill-ink: #201008;
   --public-wash: #261919;
   --public-rule: color-mix(in srgb, var(--public-ember) 28%, var(--public-line));

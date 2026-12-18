@@ -1003,6 +1003,7 @@ async function endSeat({ removed = false } = {}) {
   state.provider = null;
   state.connection = 'idle';
   state.participants = [];
+  visualLevel = 0;
   state.muted = false;
   state.deafened = false;
   state.listenOnly = false;
@@ -1022,6 +1023,7 @@ async function endSeat({ removed = false } = {}) {
 export function setMuted(muted) {
   if (!state.joined) return state;
   state.muted = !!muted;
+  if (state.muted) visualLevel = 0;
   if (localStream) {
     for (const track of localStream.getAudioTracks()) track.enabled = !state.muted;
   }
@@ -1035,6 +1037,7 @@ export function setMuted(muted) {
 export function setDeafened(deafened) {
   if (!state.joined) return state;
   state.deafened = !!deafened;
+  if (state.deafened) visualLevel = 0;
   for (const peer of peers.values()) attachAudio(peer.audio, state.deafened);
   emit();
   return state;
@@ -1045,25 +1048,37 @@ export function enableMic() {
   return setInputDevice(state.inputDeviceId);
 }
 
+// Decorative room energy, derived from the existing voice meter. It is
+// never transmitted and reading it cannot start audio capture or playback.
+let visualLevel = 0;
+export function callVisualLevel(channelId) {
+  return state.joined && !leaving && String(state.channel?.id) === String(channelId)
+    ? visualLevel : 0;
+}
+
 export function pulse() {
   if (audioContext && audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+  let strongest = 0;
   for (const row of state.participants) {
-    if (String(row.userId) === myId()) {
-      row.speaking = !!(selfWatch && levelOf(selfWatch)) && !state.muted;
-      continue;
+    const own = String(row.userId) === myId();
+    const peer = own ? null : peers.get(String(row.userId));
+    const level = levelOf(own ? selfWatch : peer?.watch);
+    row.speaking = level > 12 && !(own ? state.muted : row.muted);
+    if (own ? !state.muted && !state.listenOnly
+      : !state.deafened && !row.muted && peer?.audio && !peer.audio.paused && !peer.audio.muted) {
+      strongest = Math.max(strongest, level);
     }
-    const peer = peers.get(String(row.userId));
-    row.speaking = !!(peer && peer.watch && levelOf(peer.watch));
   }
+  visualLevel = Math.min(1, Math.max(0, (strongest - 8) / 42));
   emit();
 }
 
 function levelOf(watch) {
-  if (!watch || !watch.analyser) return false;
+  if (!watch || !watch.analyser) return 0;
   watch.analyser.getByteFrequencyData(watch.data);
   let sum = 0;
   for (const v of watch.data) sum += v;
-  return (sum / watch.data.length) > 12;
+  return sum / watch.data.length;
 }
 
 export default {

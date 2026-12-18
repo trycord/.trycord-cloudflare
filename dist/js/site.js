@@ -22,14 +22,37 @@
     var key = 'trycord.homeHeadline';
     var previous;
     try { previous = window.sessionStorage.getItem(key); } catch (_) {}
-    var options = lines.filter(function (line) { return line !== previous; });
-    var next = options[Math.floor(Math.random() * options.length)];
+    function choose(exclude) {
+      var options = lines.filter(function (line) { return line !== exclude; });
+      return options[Math.floor(Math.random() * options.length)];
+    }
+    function remember(line) {
+      try { window.sessionStorage.setItem(key, line); } catch (_) {}
+    }
+    var next = choose(previous);
     headline.textContent = next;
-    try { window.sessionStorage.setItem(key, next); } catch (_) {}
+    remember(next);
     if (typeof window.matchMedia !== 'function' || typeof window.requestAnimationFrame !== 'function') return;
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduced.matches || document.hidden) return;
-    typeHomeHeadline(headline, next, reduced);
+    if (reduced.matches) return;
+    function begin() {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', begin);
+      if (reduced.matches) return;
+      typeHomeHeadline(headline, next, reduced);
+      // A single visible change after the opening beat. Don't loop forever, and
+      // don't spend the animation while the tab or hero is out of view.
+      window.setTimeout(function () {
+        var bounds = headline.getBoundingClientRect();
+        if (document.hidden || reduced.matches || bounds.bottom <= 0 ||
+            bounds.top >= window.innerHeight || document.activeElement === headline) return;
+        var alternate = choose(next);
+        remember(alternate);
+        typeHomeHeadline(headline, alternate, reduced);
+      }, 2400);
+    }
+    if (document.hidden) document.addEventListener('visibilitychange', begin);
+    else begin();
   }
 
   function typeHomeHeadline(headline, line, reduced) {

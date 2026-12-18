@@ -421,7 +421,7 @@ button.m-me:hover { border-color: var(--m-brand-line); }
   --gate-wash: #a64b333d;
   --gate-ink: #fff4ed;
   --gate-muted: #d3bfb7;
-  --gate-accent: #ff9a76;
+  --gate-accent: var(--brand-hover);
   --gate-ember: #ff4d24;
   --gate-shadow: #0c080e5c;
   position: relative; isolation: isolate; min-height: 100%; padding: 18px max(16px, env(safe-area-inset-right)) 28px max(16px, env(safe-area-inset-left));

@@ -393,50 +393,49 @@
   --overlay-scrim-strong: rgba(8, 8, 15, 0.92);
 }
 
-/* Ember: the same warm family as Trycord, pushed. More saturated accent, more
-   warmth in the surfaces, for people who want the accent louder. */
+/* Ember: graphite surfaces and the shared flame accent. */
 :root[data-theme='ember'] {
-  --color-background: #100a06;
-  --color-surface: #1a110b;
-  --color-surface-elevated: #241710;
-  --color-surface-hover: #2e1e14;
-  --color-surface-active: #38251a;
-  --color-surface-sunken: #0b0604;
+  --color-background: #101114;
+  --color-surface: #1c1e23;
+  --color-surface-elevated: #24262c;
+  --color-surface-hover: #292c33;
+  --color-surface-active: #30343c;
+  --color-surface-sunken: #0b0c0f;
 
-  --color-border: #352217;
-  --color-border-strong: #4b3020;
-  --color-border-subtle: #26180f;
+  --color-border: #363942;
+  --color-border-strong: #4d515b;
+  --color-border-subtle: #272a30;
 
-  --color-text-primary: #fdf3ea;
-  --color-text-secondary: #c7ac98;
-  --color-text-muted: #a68c74;
+  --color-text-primary: #e9e9ec;
+  --color-text-secondary: #b8bac2;
+  --color-text-muted: #93959f;
 
-  --color-accent: #ff8c1a;
-  --color-accent-hover: #ffa347;
-  --color-accent-active: #e0720c;
-  --color-accent-text: #ff8c1a;
-  --color-accent-muted: #59290a;
-  --color-accent-subtle: #331707;
+  --color-accent: var(--tc-brand);
+  --color-accent-hover: var(--tc-brand-hover);
+  --color-accent-active: var(--tc-brand-strong);
+  --color-accent-text: var(--tc-brand-hover);
+  --color-accent-muted: color-mix(in srgb, var(--tc-brand) 27%, var(--color-surface));
+  --color-accent-subtle: color-mix(in srgb, var(--tc-brand) 12%, var(--color-background));
   --color-on-accent: #1a0c02;
 
   --color-success: #7bc45f;
   --color-warning: #f0bb3c;
   --color-danger: #ef6a3c;
   --color-danger-text: #ef6a3c;
-  --color-info: #e0a878;
+  --color-info: var(--tc-info);
   --color-success-muted: #1f2c16;
   --color-warning-muted: #33280f;
   --color-danger-muted: #33190f;
-  --color-info-muted: #2c1e14;
+  --color-info-muted: color-mix(in srgb, var(--tc-info) 12%, var(--color-background));
 
-  --shadow-sm: 0 1px 2px rgba(8, 3, 0, 0.5);
-  --shadow-md: 0 4px 12px rgba(8, 3, 0, 0.55);
-  --shadow-lg: 0 12px 32px rgba(8, 3, 0, 0.62);
-  --shadow-pop: 0 16px 48px rgba(8, 3, 0, 0.7);
-  --glow-accent: 0 0 0 1px rgba(255, 140, 26, 0.38), 0 0 20px rgba(255, 140, 26, 0.2);
-  --overlay-scrim: rgba(16, 10, 6, 0.72);
-  --overlay-scrim-soft: rgba(16, 10, 6, 0.6);
-  --overlay-scrim-strong: rgba(16, 10, 6, 0.9);
+  --shadow-sm: 0 1px 2px rgba(8, 9, 12, 0.5);
+  --shadow-md: 0 4px 12px rgba(8, 9, 12, 0.55);
+  --shadow-lg: 0 12px 32px rgba(8, 9, 12, 0.62);
+  --shadow-pop: 0 16px 48px rgba(8, 9, 12, 0.7);
+  --glow-accent: 0 0 0 1px color-mix(in srgb, var(--tc-brand) 38%, transparent), 0 0 20px color-mix(in srgb, var(--tc-brand) 20%, transparent);
+  --overlay-scrim: rgba(16, 17, 20, 0.72);
+  --overlay-scrim-soft: rgba(16, 17, 20, 0.6);
+  --overlay-scrim-strong: rgba(16, 17, 20, 0.9);
 }
 
 /* High contrast: near-black on white text, borders everywhere, nothing
@@ -1679,8 +1678,8 @@ button { cursor: pointer; }
   --public-secondary: #c3b9b5;
   --public-dim: #ad9f9e;
   --public-line: #383238;
-  --public-ember: #ff916a;
-  --public-fill: #ff6d43;
+  --public-ember: var(--tc-brand);
+  --public-fill: var(--tc-brand);
   --public-fill-ink: #201008;
   --public-wash: #261919;
   --public-rule: color-mix(in srgb, var(--public-ember) 28%, var(--public-line));

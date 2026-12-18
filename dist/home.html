@@ -12,7 +12,7 @@
   <title>Trycord | Community chat</title>
   <meta name="description" content="Chat, voice and shared workspaces. Join an existing Trycord instance or run one under your own domain.">
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KPHRpdGxlPlRyeWNvcmQgZmF2aWNvbjwvdGl0bGU+CjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjEzIiBmaWxsPSIjRkY0RDI0Ii8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDggOCkgc2NhbGUoLjQ4KSIgY29sb3I9IiMxODE5MUQiPgoKICA8cGF0aCBkPSJNNTAgOSBMODggNzggUTkwIDgyIDg1IDgyIEw2NSA4MiBMNTAgNTYgTDM1IDgyIEwxNSA4MiBRMTAgODIgMTIgNzggWiIgZmlsbD0iY3VycmVudENvbG9yIi8+CiAgPHBhdGggZD0iTTM5IDcwIEw1MCA1MSBMNjEgNzAgWiIgZmlsbD0idmFyKC0tY3V0b3V0LCAjRkY0RDI0KSIvPgogIDxwYXRoIGQ9Ik00OSAzMSBMNjcgMzEgTDY3IDQwIEw1OCA0MCBMNTggNDkgTDQ5IDQ5IFoiIGZpbGw9InZhcigtLWN1dG91dCwgI0ZGNEQyNCkiLz4KICA8Y2lyY2xlIGN4PSI3MiIgY3k9IjU4IiByPSI3IiBmaWxsPSJ2YXIoLS1jdXRvdXQsICNGRjREMjQpIi8+Cgo8L2c+PC9zdmc+" type="image/svg+xml">
-  <style data-home-style="design-tokens.a94e1c714941.css">
+  <style data-home-style="design-tokens.849b8ad4c9e6.css">
 /*
  * The design tokens, on their own. Generated - run npm run css.
  *
@@ -399,50 +399,49 @@
   --overlay-scrim-strong: rgba(8, 8, 15, 0.92);
 }
 
-/* Ember: the same warm family as Trycord, pushed. More saturated accent, more
-   warmth in the surfaces, for people who want the accent louder. */
+/* Ember: graphite surfaces and the shared flame accent. */
 :root[data-theme='ember'] {
-  --color-background: #100a06;
-  --color-surface: #1a110b;
-  --color-surface-elevated: #241710;
-  --color-surface-hover: #2e1e14;
-  --color-surface-active: #38251a;
-  --color-surface-sunken: #0b0604;
+  --color-background: #101114;
+  --color-surface: #1c1e23;
+  --color-surface-elevated: #24262c;
+  --color-surface-hover: #292c33;
+  --color-surface-active: #30343c;
+  --color-surface-sunken: #0b0c0f;
 
-  --color-border: #352217;
-  --color-border-strong: #4b3020;
-  --color-border-subtle: #26180f;
+  --color-border: #363942;
+  --color-border-strong: #4d515b;
+  --color-border-subtle: #272a30;
 
-  --color-text-primary: #fdf3ea;
-  --color-text-secondary: #c7ac98;
-  --color-text-muted: #a68c74;
+  --color-text-primary: #e9e9ec;
+  --color-text-secondary: #b8bac2;
+  --color-text-muted: #93959f;
 
-  --color-accent: #ff8c1a;
-  --color-accent-hover: #ffa347;
-  --color-accent-active: #e0720c;
-  --color-accent-text: #ff8c1a;
-  --color-accent-muted: #59290a;
-  --color-accent-subtle: #331707;
+  --color-accent: var(--tc-brand);
+  --color-accent-hover: var(--tc-brand-hover);
+  --color-accent-active: var(--tc-brand-strong);
+  --color-accent-text: var(--tc-brand-hover);
+  --color-accent-muted: color-mix(in srgb, var(--tc-brand) 27%, var(--color-surface));
+  --color-accent-subtle: color-mix(in srgb, var(--tc-brand) 12%, var(--color-background));
   --color-on-accent: #1a0c02;
 
   --color-success: #7bc45f;
   --color-warning: #f0bb3c;
   --color-danger: #ef6a3c;
   --color-danger-text: #ef6a3c;
-  --color-info: #e0a878;
+  --color-info: var(--tc-info);
   --color-success-muted: #1f2c16;
   --color-warning-muted: #33280f;
   --color-danger-muted: #33190f;
-  --color-info-muted: #2c1e14;
+  --color-info-muted: color-mix(in srgb, var(--tc-info) 12%, var(--color-background));
 
-  --shadow-sm: 0 1px 2px rgba(8, 3, 0, 0.5);
-  --shadow-md: 0 4px 12px rgba(8, 3, 0, 0.55);
-  --shadow-lg: 0 12px 32px rgba(8, 3, 0, 0.62);
-  --shadow-pop: 0 16px 48px rgba(8, 3, 0, 0.7);
-  --glow-accent: 0 0 0 1px rgba(255, 140, 26, 0.38), 0 0 20px rgba(255, 140, 26, 0.2);
-  --overlay-scrim: rgba(16, 10, 6, 0.72);
-  --overlay-scrim-soft: rgba(16, 10, 6, 0.6);
-  --overlay-scrim-strong: rgba(16, 10, 6, 0.9);
+  --shadow-sm: 0 1px 2px rgba(8, 9, 12, 0.5);
+  --shadow-md: 0 4px 12px rgba(8, 9, 12, 0.55);
+  --shadow-lg: 0 12px 32px rgba(8, 9, 12, 0.62);
+  --shadow-pop: 0 16px 48px rgba(8, 9, 12, 0.7);
+  --glow-accent: 0 0 0 1px color-mix(in srgb, var(--tc-brand) 38%, transparent), 0 0 20px color-mix(in srgb, var(--tc-brand) 20%, transparent);
+  --overlay-scrim: rgba(16, 17, 20, 0.72);
+  --overlay-scrim-soft: rgba(16, 17, 20, 0.6);
+  --overlay-scrim-strong: rgba(16, 17, 20, 0.9);
 }
 
 /* High contrast: near-black on white text, borders everywhere, nothing
@@ -1993,7 +1992,7 @@ button { cursor: pointer; }
 
 </style>
   <script src="/js/theme.73a715b76a02.js"></script>
-  <style data-home-style="public-ground.ba221e151cf8.css">
+  <style data-home-style="public-ground.7c71d3c966d4.css">
 /* Public identity: a graphite canvas, a warm paper alternative, and one Ember
    accent. Shared markup, app behavior, and instance policy data stay outside. */
 :root {
@@ -2004,8 +2003,8 @@ button { cursor: pointer; }
   --public-secondary: #c3b9b5;
   --public-dim: #ad9f9e;
   --public-line: #383238;
-  --public-ember: #ff916a;
-  --public-fill: #ff6d43;
+  --public-ember: var(--tc-brand);
+  --public-fill: var(--tc-brand);
   --public-fill-ink: #201008;
   --public-wash: #261919;
   --public-rule: color-mix(in srgb, var(--public-ember) 28%, var(--public-line));
@@ -2793,7 +2792,7 @@ body {
   </footer>
 
   <script src="/js/public-api.24bc332ffae3.js"></script>
-  <script src="/js/site.c17482e017ff.js"></script>
+  <script src="/js/site.cbec5df9877d.js"></script>
   <script defer src="/js/live-demos.f762953c841a.js"></script>
   <script defer src="/js/public-tour.5eafa75849d8.js"></script>
 </body>
