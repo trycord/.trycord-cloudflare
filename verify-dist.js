@@ -6,6 +6,7 @@
 //   2. Wrangler is pointed at a directory and entry point that exist
 //   3. the WAC's module graph is intact, so the app cannot boot into a blank
 //      page from a dangling import
+const { readWranglerConfig, workerOwnsNavigation } = require('./wrangler-config');
 const fs = require('fs');
 const path = require('path');
 const { checkPublishedTree } = require('./publish-tree');
@@ -131,14 +132,14 @@ if (!fs.existsSync(wrangler)) {
   ok('wrangler.jsonc exists', false, 'missing');
 } else {
   ok('wrangler.jsonc exists', true);
-  const text = fs.readFileSync(wrangler, 'utf8');
-  const dir = /"directory"\s*:\s*"([^"]+)"/.exec(text);
-  const main = /"main"\s*:\s*"([^"]+)"/.exec(text);
-  ok('assets.directory is ./dist', !!dir && dir[1].replace(/^\.\//, '') === 'dist', dir ? dir[1] : 'not set');
-  ok('Worker owns canonical URLs before assets load', /"run_worker_first"\s*:\s*true/.test(text), 'asset-first routing would bypass redirects');
-  ok('assets.directory exists on disk', !!dir && isDir(path.join(ROOT, dir[1].replace(/^\.\//, ''))), 'missing');
+  const config = readWranglerConfig(wrangler);
+  const dir = typeof config.assets?.directory === 'string' ? config.assets.directory : null;
+  const main = typeof config.main === 'string' ? config.main : null;
+  ok('assets.directory is ./dist', !!dir && dir.replace(/^\.\//, '') === 'dist', dir || 'not set');
+  ok('Worker owns canonical URLs before assets load', workerOwnsNavigation(config.assets?.run_worker_first), 'asset-first routing would bypass redirects');
+  ok('assets.directory exists on disk', !!dir && isDir(path.join(ROOT, dir.replace(/^\.\//, ''))), 'missing');
   if (main) {
-    ok('wrangler main target exists: ' + main[1], fs.existsSync(path.join(ROOT, main[1])), 'MISSING - wrangler would fail');
+    ok('wrangler main target exists: ' + main, fs.existsSync(path.join(ROOT, main)), 'MISSING - wrangler would fail');
   } else {
     ok('wrangler.jsonc parses as JSONC', true, 'no main entry (worker-style config)');
   }

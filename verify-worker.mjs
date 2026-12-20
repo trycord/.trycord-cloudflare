@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import http from 'http';
 import { fileURLToPath } from 'url';
+import config from './wrangler-config.js';
 
 // The tree this repository holds, wherever the repository is.
 //
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'url';
 // there - and the build failed everywhere else with a missing directory.
 const ROOT = process.env.CF_STAGE || path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
-const { assets } = JSON.parse(fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8'));
+const { assets } = config.readWranglerConfig(path.join(ROOT, 'wrangler.jsonc'));
 const autoHtml = assets.html_handling !== 'none';
 const PORT = 9988;
 const MIME = {
