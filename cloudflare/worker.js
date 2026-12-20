@@ -104,7 +104,17 @@ async function withPageMeta(request, response) {
     meta.push('<meta property="og:description" content="' + esc(descM[1]) + '">');
     meta.push('<meta name="twitter:description" content="' + esc(descM[1]) + '">');
   }
-  const head = html.replace('</head>', '  ' + meta.join('\n  ') + '\n</head>');
+  let head = html.replace('</head>', '  ' + meta.join('\n  ') + '\n</head>');
+  if (request.method === 'GET' && path === '/') {
+    // Keep the visible disclosure in the footer and retain normal site layout.
+    const footer = '<div class="wrap footer-bottom">';
+    if (head.includes(footer)) head = head.replace(footer, footer + HOME_ANALYTICS_DISCLOSURE);
+    else if (head.includes('</footer>')) head = head.replace('</footer>', HOME_ANALYTICS_DISCLOSURE + '</footer>');
+    else head = head.replace('</body>', HOME_ANALYTICS_DISCLOSURE + '</body>');
+    if (origin === 'https://trycord.dev' && request.headers.get('Sec-GPC') !== '1' && request.headers.get('DNT') !== '1') {
+      head = head.replace('</body>', HOME_ANALYTICS_EMBED + '</body>');
+    }
+  }
   const headers = new Headers(response.headers);
   headers.set('content-type', 'text/html; charset=utf-8');
   headers.delete('content-length');
@@ -141,10 +151,52 @@ function redirect(request, from, to) {
   return Response.redirect(destination, 302);
 }
 
+// Keep vendor JavaScript off documents with access to Trycord's session storage.
+const HOME_ANALYTICS_FRAME = '/_analytics/home';
+const PRIVATUS_ORIGIN = 'https://privatusstats.com';
+const HOME_ANALYTICS_DISCLOSURE =
+  '<p>Privatus Analytics tracks visits to this homepage. It is the only analytics tracker installed here.</p>';
+const HOME_ANALYTICS_EMBED =
+  '<iframe title="Homepage visit analytics" src="' + HOME_ANALYTICS_FRAME +
+  '" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden aria-hidden="true"></iframe>';
+
+function homepageAnalytics() {
+  // The frame has its own opaque origin: it cannot read the parent DOM, app tokens,
+  // cookies, or local storage. Do not add allow-same-origin.
+  return new Response(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Homepage visit analytics</title>
+<link rel="canonical" href="https://trycord.dev/">
+<script defer src="${PRIVATUS_ORIGIN}/js/pa.js" data-site="pa_V0D7SAVB3B" data-modules="engage,auto,vitals,clicks,ask" data-canonical="true"></script>
+</head><body></body></html>`, { headers: {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'X-Robots-Tag': 'noindex',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': [
+      'sandbox allow-scripts',
+      "default-src 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'self'",
+      'script-src ' + PRIVATUS_ORIGIN,
+      'connect-src ' + PRIVATUS_ORIGIN,
+      'img-src ' + PRIVATUS_ORIGIN,
+    ].join('; '),
+  } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path === HOME_ANALYTICS_FRAME) {
+      // Only a same-origin embedded visit should run the tracker.
+      if (url.origin !== 'https://trycord.dev' || request.method !== 'GET' ||
+          request.headers.get('Sec-GPC') === '1' || request.headers.get('DNT') === '1' || request.headers.get('Sec-Fetch-Dest') !== 'iframe' ||
+          request.headers.get('Sec-Fetch-Site') !== 'same-origin') return notFound(request, env);
+      return homepageAnalytics();
+    }
     if (path === ERROR_DOCUMENT) return notFound(request, env);
     if (PORTAL_PATH.test(path)) return appShell(request, env, '/app/');
     if (/^\/applications\/?$/.test(path)) {
