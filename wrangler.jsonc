@@ -8,7 +8,28 @@
     "binding": "ASSETS",
     "not_found_handling": "none",
     "html_handling": "none",
-    "run_worker_first": true
+    // Keep HTML, auth, app chunks, and analytics in the Worker. Only public
+    // static file types use asset-first routing; no account quota changes.
+    "run_worker_first": [
+      "/*",
+      "!/assets/*.jpg",
+      "!/assets/*.jpeg",
+      "!/assets/*.png",
+      "!/assets/*.webp",
+      "!/assets/*.gif",
+      "!/assets/*.svg",
+      "!/assets/*.ico",
+      "!/assets/*.woff2",
+      "!/assets/*.mp3",
+      "!/assets/*.css",
+      "!/css/*.css",
+      "!/js/*.js",
+      "!/media/*.webp",
+      "!/media/*.png",
+      "!/media/*.mp4",
+      "!/apple-touch-icon.png",
+      "!/favicon.ico"
+    ]
   },
   "observability": {
     "enabled": true
