@@ -40,6 +40,7 @@ const ACTIVITY_TITLE_PLATES_REF = '76645f37db443aeb81e087732db105598375ca5e';
 const APP_WINTER_REF = '589268765a7c6c07651daf94cbb451787c5a840f';
 const EARLY_WINTER_REF = '5ffd3c50e9c25f46a691670649104ba0e2fce297';
 const WINTER_GARLAND_REF = '40901f7c60ea5b34c51ac7d66c2965a4faa0ac0d';
+const SIGNIN_INSTANCE_REF = '27093bd79877496f8c00ccc15b7ea8b97ee3a7af';
 const CLIENT_TOAST_REF = 'ff5ddc356c7ab27f4aa30086dc3357c3f30c0881';
 const MARKETPLACE_BUILDER_REF = 'aac20e1d2445f7f8f13adaf3f6cf27350bc4f71b';
 const ADMIN_FEATURE_SWITCHES_REF = 'da68822452cacb6ee383c4ac44339e8ebb36ead3';
@@ -414,6 +415,11 @@ function buildClient() {
     stagePatch('dashboard feature switches', ADMIN_FEATURE_SWITCHES_REF + '^', ADMIN_FEATURE_SWITCHES_REF, [
       'frontend/src/screens/AdminConfiguration.tsx',
       'frontend/src/screens/admin-configuration.css',
+    ]);
+    stagePatch('sign-in instance picker', SIGNIN_INSTANCE_REF + '^', SIGNIN_INSTANCE_REF, [
+      'frontend/src/features/connection/ConnectionSelector.tsx',
+      'frontend/src/features/connection/connection-selector.css',
+      'frontend/src/screens/SignIn.tsx',
     ]);
   }
   const cwd = path.join(SRC, 'frontend');
