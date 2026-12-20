@@ -24,7 +24,8 @@ import { TrycordConfig } from '../../packages/config.js';
 import { State } from '../../packages/store.js';
 import { el } from '../../packages/dom.js';
 import { icon } from '../../packages/icons.js';
-import { confirmDialog, errorToast, toast } from './overlays.js';
+import { errorToast, toast } from './overlays.js';
+import { confirmEncryptionSend, dismissEncryptionSendToast } from './encryption-send-toast.js';
 import { E2eeClient, createE2eeApi, openStore } from '../../packages/e2ee/index.js';
 
 /** What this module knows. */
@@ -132,6 +133,7 @@ export async function ready() {
 
 /** Forget everything this module holds. Used when the reader signs out. */
 export function reset() {
+  dismissEncryptionSendToast();
   state.client = null;
   state.opening = null;
   state.ready = null;
@@ -213,17 +215,19 @@ export function keyChanged(event) {
  * @param {function} post posts the body and answers with the message
  */
 export async function send(conversationId, payload, post) {
+  const composer = globalThis.document?.activeElement?.closest?.('.tb-message-composer');
   const open = await ready();
   if (!open) return post(payload);
   const prepared = await open.prepareMessage(conversationId, payload);
   if (prepared.warn) {
-    const yes = await confirmDialog({
-      title: 'This conversation is not fully encrypted',
-      body: prepared.warn,
-      confirmLabel: 'Send in the clear',
-      danger: true,
+    const owner = State.user?.id;
+    const origin = TrycordConfig.backendUrl();
+    const yes = await confirmEncryptionSend({
+      warning: prepared.warn,
+      composer,
+      preference: JSON.stringify([origin, owner, conversationId]),
     });
-    if (!yes) return null;
+    if (!yes || State.user?.id !== owner || TrycordConfig.backendUrl() !== origin) return null;
     return open.sendPrepared(prepared, post, {
       acknowledged: true,
       onWarning: (error) => errorToast(error),

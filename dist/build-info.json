@@ -2,5 +2,6 @@
   "ref": "00e47f50318038b2f4f6b1ca94b4c7d23a0b82fc",
   "commit": "00e47f50318038b2f4f6b1ca94b4c7d23a0b82fc",
   "releaseVersion": "1.0.0-rc16",
-  "builtAt": "2026-12-19T15:52:39.503Z"
+  "webRefinementsCommit": "45a275a5f7e7fb49b8b8d10cb5b6dbbaa3a981d5",
+  "builtAt": "2026-12-20T21:50:07.356Z"
 }
