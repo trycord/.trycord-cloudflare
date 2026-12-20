@@ -39,6 +39,7 @@ const DEPLOY_REF = '00e47f50318038b2f4f6b1ca94b4c7d23a0b82fc';
 const ACTIVITY_TITLE_PLATES_REF = '76645f37db443aeb81e087732db105598375ca5e';
 const APP_WINTER_REF = '589268765a7c6c07651daf94cbb451787c5a840f';
 const CLIENT_TOAST_REF = 'ff5ddc356c7ab27f4aa30086dc3357c3f30c0881';
+const MARKETPLACE_BUILDER_REF = 'aac20e1d2445f7f8f13adaf3f6cf27350bc4f71b';
 const REF = process.env.TRYCORD_REF || DEPLOY_REF;
 const AUTH_STYLE_REF = '9755509bb19d2d439e6fd9335ad594fe631dc5ba';
 const AUTH_MOTION_REF = '001e10e001634de1939a3dfbf5ceef32013ba68c';
@@ -390,6 +391,12 @@ function buildClient() {
       'frontend/js/ui/encryption-send-toast.js',
       'frontend/src/styles/base.css',
       'frontend/tests/parity/encryption-send-toast.test.tsx',
+    ]);
+    stagePatch('private Marketplace layout builder', MARKETPLACE_BUILDER_REF + '^', MARKETPLACE_BUILDER_REF, [
+      'frontend/src/features/community/CommunityTemplateBuilder.tsx',
+      'frontend/src/features/community/CommunityTemplateLayoutPreview.tsx',
+      'frontend/src/features/community/CommunityTemplateMarket.tsx',
+      'frontend/src/features/community/community-template-builder.css',
     ]);
   }
   const cwd = path.join(SRC, 'frontend');
