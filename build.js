@@ -41,6 +41,7 @@ const APP_WINTER_REF = '589268765a7c6c07651daf94cbb451787c5a840f';
 const EARLY_WINTER_REF = '5ffd3c50e9c25f46a691670649104ba0e2fce297';
 const WINTER_GARLAND_REF = '40901f7c60ea5b34c51ac7d66c2965a4faa0ac0d';
 const SIGNIN_INSTANCE_REF = '27093bd79877496f8c00ccc15b7ea8b97ee3a7af';
+const IPHONE_HOME_SCREEN_REF = 'f7b511c5a5e13983a0f608b65b581ef095674db9';
 const CLIENT_TOAST_REF = 'ff5ddc356c7ab27f4aa30086dc3357c3f30c0881';
 const MARKETPLACE_BUILDER_REF = 'aac20e1d2445f7f8f13adaf3f6cf27350bc4f71b';
 const ADMIN_FEATURE_SWITCHES_REF = 'da68822452cacb6ee383c4ac44339e8ebb36ead3';
@@ -421,6 +422,28 @@ function buildClient() {
       'frontend/src/features/connection/connection-selector.css',
       'frontend/src/screens/SignIn.tsx',
     ]);
+    stagePatch('iPhone Home Screen presentation', IPHONE_HOME_SCREEN_REF + '^', IPHONE_HOME_SCREEN_REF, [
+      'frontend/src/app/iphone-communities.css',
+      'frontend/src/app/iphone-web-app.css',
+      'frontend/src/features/dms/iphone-installed-messages.css',
+      'frontend/src/features/settings/IPhoneHomeScreenGuide.tsx',
+      'frontend/src/features/settings/SettingsSurface.tsx',
+      'frontend/src/features/settings/settings-iphone.css',
+      'frontend/src/platform/iphoneWebApp.ts',
+      'frontend/src/screens/AppearanceSettings.tsx',
+      'frontend/src/screens/ChannelPages.tsx',
+      'frontend/src/screens/CommunityOverview.tsx',
+      'frontend/src/screens/DirectMessages.tsx',
+      'frontend/src/screens/DmConversation.tsx',
+      'frontend/src/screens/NotificationSettings.tsx',
+      'frontend/src/screens/PageDirectory.tsx',
+      'frontend/src/screens/SettingsIndex.tsx',
+    ]);
+    // This compatibility pin predates the product localization rewrite of Shell.
+    // Apply the equivalent navigation changes without bringing new language APIs.
+    const hostedShell = fs.readFileSync(path.join(ROOT, 'patches', 'iphone-home-screen-shell.patch'));
+    execFileSync('git', ['-C', SRC, 'apply', '--check', '--index'], { input: hostedShell });
+    execFileSync('git', ['-C', SRC, 'apply', '--index'], { input: hostedShell });
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
