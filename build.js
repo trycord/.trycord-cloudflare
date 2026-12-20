@@ -40,6 +40,7 @@ const ACTIVITY_TITLE_PLATES_REF = '76645f37db443aeb81e087732db105598375ca5e';
 const APP_WINTER_REF = '589268765a7c6c07651daf94cbb451787c5a840f';
 const CLIENT_TOAST_REF = 'ff5ddc356c7ab27f4aa30086dc3357c3f30c0881';
 const MARKETPLACE_BUILDER_REF = 'aac20e1d2445f7f8f13adaf3f6cf27350bc4f71b';
+const ADMIN_FEATURE_SWITCHES_REF = 'da68822452cacb6ee383c4ac44339e8ebb36ead3';
 const REF = process.env.TRYCORD_REF || DEPLOY_REF;
 const AUTH_STYLE_REF = '9755509bb19d2d439e6fd9335ad594fe631dc5ba';
 const AUTH_MOTION_REF = '001e10e001634de1939a3dfbf5ceef32013ba68c';
@@ -397,6 +398,10 @@ function buildClient() {
       'frontend/src/features/community/CommunityTemplateLayoutPreview.tsx',
       'frontend/src/features/community/CommunityTemplateMarket.tsx',
       'frontend/src/features/community/community-template-builder.css',
+    ]);
+    stagePatch('dashboard feature switches', ADMIN_FEATURE_SWITCHES_REF + '^', ADMIN_FEATURE_SWITCHES_REF, [
+      'frontend/src/screens/AdminConfiguration.tsx',
+      'frontend/src/screens/admin-configuration.css',
     ]);
   }
   const cwd = path.join(SRC, 'frontend');
