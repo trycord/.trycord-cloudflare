@@ -3,5 +3,6 @@
   "commit": "00e47f50318038b2f4f6b1ca94b4c7d23a0b82fc",
   "releaseVersion": "1.0.0-rc16",
   "webRefinementsCommit": "45a275a5f7e7fb49b8b8d10cb5b6dbbaa3a981d5",
-  "builtAt": "2026-12-20T21:50:07.356Z"
+  "appPortalCommit": "7ee08e62b14658cbe95163d882a4a24d60f50edf",
+  "builtAt": "2026-12-20T22:42:24.338Z"
 }

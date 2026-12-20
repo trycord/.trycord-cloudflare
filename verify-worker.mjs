@@ -119,13 +119,14 @@ const fail = (m) => { ok(false, m); bad++; };
 
 console.log('\n--- standalone developer portal ---');
 {
-  const paths = ['/developers/console','/developers/console/applications','/developers/console/keys','/developers/console/webhooks'];
+  const paths = ['/developers/','/developers/console','/developers/console/applications','/developers/console/keys','/developers/console/webhooks'];
   for (const route of paths) {
     const response = await hit(route);
     if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">' ||
         response.cache !== 'no-store' || response.robots !== 'noindex') fail('Standalone portal entry did not serve its app document: ' + route);
   }
   for (const [oldPath, nextPath] of [
+    ['/developers', '/developers/'],
     ['/applications', '/developers/console/applications'],
     ['/app/developer', '/developers/console/applications'],
     ['/developer', '/developers/console/applications'],
@@ -264,6 +265,7 @@ console.log('\n--- every page in the tree, by its clean address ---');
   const pages = [...files.keys()]
     .filter((p) => /^\/[^/]+\.html$/.test(p) && p !== '/index.html' && p !== '/404.html')
     .map((p) => p.replace(/\.html$/, ''))
+    .map((p) => p === '/developers' ? '/developers/docs' : p)
     .filter((p) => APPLICATION_ADDRESSES.indexOf(p) === -1);
   let n = 0;
   for (const p of pages) {
@@ -371,7 +373,7 @@ console.log('\n--- every public document includes its own styles ---');
     }
   };
   for (const page of staticHtml) checkPublicStyles(fs.readFileSync(files.get(page), 'utf8'), page);
-  for (const route of ['/communities','/docs','/developers','/status','/privacy','/support']) {
+  for (const route of ['/communities','/docs','/developers/docs','/status','/privacy','/support']) {
     const page = await hit(route);
     checkPublicStyles(page.body, route);
     if (page.status !== 200 || page.desktop || page.cache !== 'no-store') fail(route + ' has unexpected routing or caching.');

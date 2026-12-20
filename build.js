@@ -41,6 +41,7 @@ const APP_WINTER_REF = '589268765a7c6c07651daf94cbb451787c5a840f';
 const EARLY_WINTER_REF = '5ffd3c50e9c25f46a691670649104ba0e2fce297';
 const WINTER_GARLAND_REF = '40901f7c60ea5b34c51ac7d66c2965a4faa0ac0d';
 const SIGNIN_INSTANCE_REF = '27093bd79877496f8c00ccc15b7ea8b97ee3a7af';
+const STANDALONE_APP_PORTAL_REF = '7ee08e62b14658cbe95163d882a4a24d60f50edf';
 const WEB_REFINEMENTS_REF = '45a275a5f7e7fb49b8b8d10cb5b6dbbaa3a981d5';
 const IPHONE_HOME_SCREEN_REF = 'f7b511c5a5e13983a0f608b65b581ef095674db9';
 const CLIENT_TOAST_REF = 'ff5ddc356c7ab27f4aa30086dc3357c3f30c0881';
@@ -457,6 +458,13 @@ function buildClient() {
       'frontend/src/features/voice/iphone-voice-pill.css',
       'frontend/src/screens/DirectMessages.tsx',
     ]);
+    stagePatch('standalone App Portal at /developers/', STANDALONE_APP_PORTAL_REF + '^', STANDALONE_APP_PORTAL_REF, [
+      'frontend/scripts/stage-web.mjs',
+      'frontend/src/app/App.tsx',
+      'frontend/src/platform/router.ts',
+      'frontend/src/screens/DeveloperConsole.tsx',
+      'frontend/src/screens/developer-console.css',
+    ]);
   }
   const cwd = path.join(SRC, 'frontend');
   // Invoke npm through the platform shell only where npm is a .cmd shim.
@@ -712,7 +720,7 @@ try {
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
   JSON.stringify({ ref: REF, commit: head, releaseVersion: JSON.parse(fs.readFileSync(path.join(SRC, 'backend', 'package.json'), 'utf8')).version, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, parityRestoreCommit: PARITY_RESTORE_REF, glassRangeCommit: GLASS_RANGE_REF, encryptionContinuationCommit: ENCRYPTION_CONTINUATION_REF, canonicalAdminCommit: CANONICAL_ADMIN_REF, fullBleedDmCommit: FULL_BLEED_DM_REF, adminRemakeCommit: ADMIN_REMAKE_REF, loadingAdminEntryCommit: LOADING_AND_ADMIN_ENTRY_REF, voiceEntryCommit: VOICE_ENTRY_REF, mobilePolishCommit: MOBILE_POLISH_REF, adminAccessCommit: ADMIN_ACCESS_REF, adminVisualCommit: ADMIN_VISUAL_REF, sketchCommit: SKETCH_REF, templatesCommit: TEMPLATES_REF, profileAmbienceCommit: PROFILE_AMBIENCE_REF, appearancePresetsCommit: APPEARANCE_PRESETS_REF, visualControlsCommit: VISUAL_CONTROLS_REF, typedHeadlineCommit: TYPED_HEADLINE_REF, editorialSiteCommit: EDITORIAL_SITE_REF, recoveryCommit: RECOVERY_REF, glassRefinementCommit: GLASS_REFINEMENT_REF, connectionReviewCommit: CONNECTION_REVIEW_REF, demoPolishCommit: DEMO_POLISH_REF, standalonePortalCommit: STANDALONE_PORTAL_REF, rc3Commit: RC3_REF, rc4Commit: RC4_REF, rc5Commit: RC5_REF, rc6Commit: RC6_REF, rc7Commit: RC7_REF, rc8Commit: RC8_REF, ...(RC9_REF ? { rc9Commit: RC9_REF } : {}), rc10Commit: RC10_REF, rc11Commit: RC11_REF, rc12Commit: RC12_REF, rc13Commit: RC13_REF, rc14Commit: RC14_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
-    ...(REF === DEPLOY_REF ? { webRefinementsCommit: WEB_REFINEMENTS_REF } : {}),
+    ...(REF === DEPLOY_REF ? { webRefinementsCommit: WEB_REFINEMENTS_REF, appPortalCommit: STANDALONE_APP_PORTAL_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

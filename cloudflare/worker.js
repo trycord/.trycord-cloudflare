@@ -17,7 +17,7 @@
 // error a long way from the cause, instead of a 404 at the address that is wrong.
 const ASSET_PATH = /\.[a-z0-9]+$/i;
 const APP_CHUNK = /^\/app\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/;
-const PORTAL_PATH = /^\/developers\/console(?:\/(?:applications|keys|webhooks))?\/?$/;
+const PORTAL_PATH = /^\/developers\/(?:console(?:\/(?:applications|keys|webhooks))?\/?)?$/;
 
 // Vite puts content hashes in these filenames. Documents and backend.json
 // must revalidate independently; neither is part of this asset class.
@@ -214,6 +214,7 @@ export default {
       return homepageAnalytics(url);
     }
     if (path === ERROR_DOCUMENT) return notFound(request, env);
+    if (path === '/developers') return redirect(request, url, '/developers/');
     if (PORTAL_PATH.test(path)) return appShell(request, env, '/app/');
     if (/^\/applications\/?$/.test(path)) {
       return redirect(request, url, '/developers/console/applications');
@@ -287,7 +288,7 @@ export default {
       '/welcome': '/index.html',
       '/features': '/features.html',
       '/docs': '/docs.html',
-      '/developers': '/developers.html',
+      '/developers/docs': '/developers.html',
       '/download': '/download.html',
       '/about': '/about.html',
       '/support': '/support.html',
