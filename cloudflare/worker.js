@@ -112,7 +112,7 @@ async function withPageMeta(request, response) {
     else if (head.includes('</footer>')) head = head.replace('</footer>', HOME_ANALYTICS_DISCLOSURE + '</footer>');
     else head = head.replace('</body>', HOME_ANALYTICS_DISCLOSURE + '</body>');
     if (origin === 'https://trycord.dev' && request.headers.get('Sec-GPC') !== '1' && request.headers.get('DNT') !== '1') {
-      head = head.replace('</body>', HOME_ANALYTICS_EMBED + '</body>');
+      head = head.replace('</body>', homepageAnalyticsEmbed(new URL(request.url)) + '</body>');
     }
   }
   const headers = new Headers(response.headers);
@@ -156,16 +156,32 @@ const HOME_ANALYTICS_FRAME = '/_analytics/home';
 const PRIVATUS_ORIGIN = 'https://privatusstats.com';
 const HOME_ANALYTICS_DISCLOSURE =
   '<p>Privatus Analytics tracks visits to this homepage. It is the only analytics tracker installed here.</p>';
-const HOME_ANALYTICS_EMBED =
-  '<iframe title="Homepage visit analytics" src="' + HOME_ANALYTICS_FRAME +
-  '" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden aria-hidden="true"></iframe>';
+// The sandbox cannot read the parent URL. Forward campaign labels only, not the
+// raw query, click IDs, or referral/reset tokens, and validate both hops.
+function homepageCampaignQuery(url) {
+  const safe = new URLSearchParams();
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    const values = url.searchParams.getAll(key);
+    if (values.length !== 1) continue;
+    const value = values[0].toLowerCase();
+    if (/^[a-z0-9][a-z0-9_-]{0,63}$/.test(value) &&
+        !/^[0-9]{7,}$/.test(value) && !/^[0-9a-f]{24,}$/.test(value) &&
+        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value)) safe.set(key, value);
+  }
+  const query = safe.toString();
+  return query ? '?' + query.replace(/&/g, '&amp;') : '';
+}
+function homepageAnalyticsEmbed(url) {
+  return '<iframe title="Homepage visit analytics" src="' + HOME_ANALYTICS_FRAME +
+    homepageCampaignQuery(url) + '" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden aria-hidden="true"></iframe>';
+}
 
-function homepageAnalytics() {
+function homepageAnalytics(url) {
   // The frame has its own opaque origin: it cannot read the parent DOM, app tokens,
   // cookies, or local storage. Do not add allow-same-origin.
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Homepage visit analytics</title>
-<link rel="canonical" href="https://trycord.dev/">
+<link rel="canonical" href="https://trycord.dev/${homepageCampaignQuery(url)}">
 <script defer src="${PRIVATUS_ORIGIN}/js/pa.js" data-site="pa_V0D7SAVB3B" data-modules="engage,auto,vitals,clicks,ask" data-canonical="true"></script>
 </head><body></body></html>`, { headers: {
     'Content-Type': 'text/html; charset=utf-8',
@@ -195,7 +211,7 @@ export default {
       if (url.origin !== 'https://trycord.dev' || request.method !== 'GET' ||
           request.headers.get('Sec-GPC') === '1' || request.headers.get('DNT') === '1' || request.headers.get('Sec-Fetch-Dest') !== 'iframe' ||
           request.headers.get('Sec-Fetch-Site') !== 'same-origin') return notFound(request, env);
-      return homepageAnalytics();
+      return homepageAnalytics(url);
     }
     if (path === ERROR_DOCUMENT) return notFound(request, env);
     if (PORTAL_PATH.test(path)) return appShell(request, env, '/app/');
