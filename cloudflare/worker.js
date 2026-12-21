@@ -17,6 +17,9 @@
 // error a long way from the cause, instead of a 404 at the address that is wrong.
 const ASSET_PATH = /\.[a-z0-9]+$/i;
 const APP_CHUNK = /^\/app\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/;
+const INSTALL_CODE = '(?:(?:tcbi|tcba)_)?[A-Za-z0-9_-]{43}';
+const APP_INSTALL_PATH = new RegExp('^/app/bot-install/' + INSTALL_CODE + '/?$');
+const PUBLIC_INSTALL_PATH = new RegExp('^/bot-install/' + INSTALL_CODE + '/?$');
 const PORTAL_PATH = /^\/developers\/(?:console(?:\/(?:applications|keys|webhooks))?\/?)?$/;
 
 // Vite puts content hashes in these filenames. Documents and backend.json
@@ -226,7 +229,9 @@ export default {
     }
 
 
-    if (/^\/bot-install\/[A-Za-z0-9_-]{43}\/?$/.test(path)) {
+    if (APP_INSTALL_PATH.test(path)) return appShell(request, env, '/install-runtime/', 'install-only.html');
+    if (path === '/install-runtime/install-only.html') return notFound(request, env);
+    if (PUBLIC_INSTALL_PATH.test(path)) {
       const destination = new URL('/app' + path, url);
       return new Response(null, { status: 302, headers: {
         Location: destination.href,

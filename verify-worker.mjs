@@ -117,6 +117,15 @@ const fail = (m) => { ok(false, m); bad++; };
   else ok(true, 'error response template is not an indexable page');
 }
 
+console.log('\n--- reusable bot install pages ---');
+for (const code of ['a'.repeat(43), 'tcbi_' + 'b'.repeat(43), 'tcba_' + 'c'.repeat(43)]) {
+  const route = '/app/bot-install/' + code;
+  const install = await hit(route);
+  const script = install.body.match(/src="(\/install-runtime\/assets\/[^"]+\.js)"/)?.[1];
+  if (install.status !== 200 || !script || install.robots !== 'noindex' || install.referrer !== 'no-referrer' ||
+      (await hit(script)).status !== 200 || (await hit('/bot-install/' + code)).location !== 'https://trycord.dev' + route)
+    fail('Bot install page or alias failed.');
+}
 console.log('\n--- standalone developer portal ---');
 {
   const paths = ['/developers/','/developers/console','/developers/console/applications','/developers/console/keys','/developers/console/webhooks'];
@@ -365,7 +374,7 @@ console.log('\n--- the homepage has self-contained styling and preview images --
 
 console.log('\n--- every public document includes its own styles ---');
 {
-  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && file !== '/portal-runtime/portal-only.html' && file !== '/_errors/unavailable.html');
+  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html'].includes(file) && file !== '/_errors/unavailable.html');
   const checkPublicStyles = (body, label) => {
     const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
     if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {
