@@ -704,6 +704,8 @@ try {
     const retained = protectRollout(ROOT);
     process.stdout.write('retained ' + retained + ' chunks for open tabs\n');
   }
+  // Release the independently built Developer Portal without rebuilding chat assets for portal-only changes.
+  fs.cpSync(path.join(ROOT, 'portal-runtime'), path.join(DIST, 'portal-runtime'), { recursive: true });
   checkPublishedTree(DIST);
 } catch (error) {
   fs.rmSync(DIST, { recursive: true, force: true });

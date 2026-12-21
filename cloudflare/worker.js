@@ -127,10 +127,10 @@ async function withPageMeta(request, response) {
 
 // App documents always come from the same build as their assets. Wispbyte
 // is the API, never a fallback UI (the compiled backend.json names it).
-async function appShell(request, env, route) {
+async function appShell(request, env, route, documentName = 'index.html') {
   let response;
   try {
-    response = await env.ASSETS.fetch(new Request(new URL(route + 'index.html', request.url), request));
+    response = await env.ASSETS.fetch(new Request(new URL(route + documentName, request.url), request));
   } catch {
     return unavailable(request, env);
   }
@@ -215,7 +215,8 @@ export default {
     }
     if (path === ERROR_DOCUMENT) return notFound(request, env);
     if (path === '/developers') return redirect(request, url, '/developers/');
-    if (PORTAL_PATH.test(path)) return appShell(request, env, '/app/');
+    if (PORTAL_PATH.test(path)) return appShell(request, env, '/portal-runtime/', 'portal-only.html');
+    if (path === '/portal-runtime/portal-only.html') return redirect(request, url, '/developers/');
     if (/^\/applications\/?$/.test(path)) {
       return redirect(request, url, '/developers/console/applications');
     }

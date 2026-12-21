@@ -116,3 +116,15 @@ both entry points run it.
 4 dynamic imports, and that every module is reachable from the `app.js` entry
 either by import or by a `<script>` tag. A dangling import renders a blank app
 with no other signal, and neither the build nor a Wrangler deploy would notice.
+
+### Standalone Developer Portal
+
+The Worker serves `/developers/` and `/developers/console/*` from the
+independently built `portal-runtime/portal-only.html`. This intentionally
+does not rebuild or load the main app or Activities bundles. The portal uses
+the existing `/app/backend.json` setting and makes API calls directly to
+that backend. Account-owned controls are shown only on supporting servers.
+
+To update the isolated runtime, run `npm run build:portal` in the product
+frontend and copy the output from `dist-portal/` into both `portal-runtime/`
+and `dist/portal-runtime/`. Before publishing, run both verifiers.

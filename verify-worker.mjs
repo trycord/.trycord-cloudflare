@@ -122,9 +122,14 @@ console.log('\n--- standalone developer portal ---');
   const paths = ['/developers/','/developers/console','/developers/console/applications','/developers/console/keys','/developers/console/webhooks'];
   for (const route of paths) {
     const response = await hit(route);
-    if (response.status !== 200 || !response.desktop || response.base !== '<base href="/app/">' ||
-        response.cache !== 'no-store' || response.robots !== 'noindex') fail('Standalone portal entry did not serve its app document: ' + route);
+    const script = response.body.match(/src="(\/portal-runtime\/assets\/[^"]+\.js)"/)?.[1];
+    if (response.status !== 200 || !script || response.base !== '<base href="/app/">' ||
+        response.cache !== 'no-store' || response.robots !== 'noindex' || response.referrer !== 'no-referrer' ||
+        /src="[^"]*\/app\/assets\//.test(response.body) || (await hit(script)).status !== 200)
+      fail('Standalone portal entry did not serve its isolated assets: ' + route);
   }
+  const mainApp = await hit('/app/');
+  if (!mainApp.desktop || mainApp.body.includes('/portal-runtime/assets/')) fail('Portal bundles must not alter /app.');
   for (const [oldPath, nextPath] of [
     ['/developers', '/developers/'],
     ['/applications', '/developers/console/applications'],
@@ -360,7 +365,7 @@ console.log('\n--- the homepage has self-contained styling and preview images --
 
 console.log('\n--- every public document includes its own styles ---');
 {
-  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && file !== '/_errors/unavailable.html');
+  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && file !== '/portal-runtime/portal-only.html' && file !== '/_errors/unavailable.html');
   const checkPublicStyles = (body, label) => {
     const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
     if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {
