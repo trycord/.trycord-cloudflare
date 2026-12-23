@@ -2503,10 +2503,26 @@ body {
 }
 
 </style>
+  <style data-home-style="home-announcements.b2f9d6d6dcb4.css">
+#public-announcements[hidden]{display:none!important}
+#public-announcements{display:grid;max-height:30dvh;overflow:auto;background:var(--public-panel,#18181d)}
+#public-announcements .tc-system-banner{--notice-accent:var(--public-ember,#ff4d24);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem .8rem;padding:.7rem max(1.25rem,env(safe-area-inset-left));border-block-end:1px solid color-mix(in srgb,var(--notice-accent) 48%,var(--public-line,#454750));background:color-mix(in srgb,var(--notice-accent) 12%,var(--public-panel,#18181d));color:var(--public-ink,#f7f7f7);font-size:.875rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+#public-announcements .tc-system-banner[data-level="warning"]{--notice-accent:#e5ad56}
+#public-announcements .tc-system-banner[data-level="critical"]{--notice-accent:#ff8a84}
+#public-announcements .tc-system-banner strong{color:var(--notice-accent)}
+#public-announcements a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+:root[data-theme="light"] #public-announcements .tc-system-banner[data-level="warning"]{--notice-accent:#835300}
+:root[data-theme="light"] #public-announcements .tc-system-banner[data-level="critical"]{--notice-accent:#aa2424}
+:root[data-theme="light"] #public-announcements .tc-system-banner[data-level="info"]{--notice-accent:#ad3017}
+@media(max-width:600px){#public-announcements .tc-system-banner{justify-content:flex-start;padding-inline:max(.75rem,env(safe-area-inset-left))}}
+@media(forced-colors:active){#public-announcements .tc-system-banner{border:1px solid CanvasText;background:Canvas;color:CanvasText}#public-announcements .tc-system-banner strong{color:CanvasText}}
+
+</style>
 </head>
 <body class="workbench-page">
   <a class="skip-link" href="#main">Skip to main content</a>
 
+  <section id="public-announcements" aria-label="Public announcements" hidden></section>
   <header class="site-header">
     <div class="wrap masthead">
       <a class="brand" href="/">
@@ -2792,6 +2808,7 @@ body {
   </footer>
 
   <script src="/js/public-api.24bc332ffae3.js"></script>
+  <script type="module" src="/js/home-announcements.cc962fc7bc2d.js"></script>
   <script src="/js/site.cbec5df9877d.js"></script>
   <script defer src="/js/live-demos.f762953c841a.js"></script>
   <script defer src="/js/public-tour.5eafa75849d8.js"></script>

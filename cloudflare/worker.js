@@ -20,6 +20,7 @@ const APP_CHUNK = /^\/app\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/;
 const INSTALL_CODE = '(?:(?:tcbi|tcba)_)?[A-Za-z0-9_-]{43}';
 const APP_INSTALL_PATH = new RegExp('^/app/bot-install/' + INSTALL_CODE + '/?$');
 const PUBLIC_INSTALL_PATH = new RegExp('^/bot-install/' + INSTALL_CODE + '/?$');
+const ANNOUNCEMENT_PATH = /^\/app(?:\/mobile)?\/admin\/announcements\/?$/;
 const OBSERVATORY_PATH = /^\/app(?:\/mobile)?\/admin\/observatory\/?$/;
 const PORTAL_PATH = /^\/developers\/(?:console(?:\/(?:applications|keys|webhooks))?\/?)?$/;
 
@@ -142,7 +143,7 @@ async function appShell(request, env, route, documentName = 'index.html') {
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store');
   const appPath = new URL(request.url).pathname;
-  if (OBSERVATORY_PATH.test(appPath)) {
+  if (OBSERVATORY_PATH.test(appPath) || ANNOUNCEMENT_PATH.test(appPath)) {
     headers.set('Referrer-Policy', 'no-referrer');
     headers.set('X-Robots-Tag', 'noindex, nofollow');
     headers.set('X-Frame-Options', 'DENY');
@@ -224,6 +225,8 @@ export default {
           request.headers.get('Sec-Fetch-Site') !== 'same-origin') return notFound(request, env);
       return homepageAnalytics(url);
     }
+    if (ANNOUNCEMENT_PATH.test(path)) return appShell(request, env, '/announcement-runtime/', 'manager.html');
+    if (path === '/announcement-runtime/manager.html') return notFound(request, env);
     if (OBSERVATORY_PATH.test(path)) return appShell(request, env, '/observatory-runtime/', 'observatory-only.html');
     if (path === '/observatory-runtime/observatory-only.html') return notFound(request, env);
     if (path === ERROR_DOCUMENT) return notFound(request, env);

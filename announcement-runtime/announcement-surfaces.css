@@ -1,0 +1,38 @@
+/* Shared isolated announcement surfaces. Colors follow the host's semantic
+   Emberglass/phone tokens; no unrelated layout or game styles are loaded. */
+.tc-system-banners[hidden] {display:none!important}
+.tc-system-banners {display:grid;max-height:30dvh;overflow:auto;overscroll-behavior:contain;flex:none;min-width:0;background:var(--canvas-deep,var(--m-deep,#121316));z-index:25;position:relative}
+.tc-system-banner {--notice-accent:var(--brand,var(--m-brand,#ff4d24));display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem .7rem;padding:.55rem .9rem;border-block-end:1px solid color-mix(in srgb,var(--notice-accent) 48%,var(--edge,var(--m-line,#454750)));background:color-mix(in srgb,var(--notice-accent) 12%,var(--canvas-deep,var(--m-deep,#121316)));color:var(--text,var(--m-ink,#f7f7f7));font-size:.875rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.tc-system-banner[data-level="warning"] {--notice-accent:var(--warn,var(--m-warn,#f5b94e))}
+.tc-system-banner[data-level="critical"] {--notice-accent:var(--bad,var(--m-danger,#ff8a84))}
+.tc-system-banner strong {color:var(--notice-accent)}
+.tc-system-banner a {color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+.tc-announcement-manager{display:grid;gap:14px;min-width:0}
+.tc-announcement-heading h2,.tc-announcement-heading p,.tc-announcement-form h3{margin:0}
+.tc-announcement-heading p,.tc-announcement-meta,.tc-announcement-form small{color:var(--text-dim,var(--m-ink-2,#a8adb6));font-size:.875rem}
+.tc-announcement-status{margin:0;font-size:.875rem}
+.tc-announcement-list,.tc-announcement-form,.tc-announcement-card{display:grid;gap:10px;min-width:0}
+.tc-announcement-card,.tc-announcement-form{background:var(--surface,var(--m-card,#22242b));border:1px solid var(--edge,var(--m-line,#34363d));border-radius:14px;padding:14px}
+.tc-announcement-card-top,.tc-announcement-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.tc-announcement-controls{justify-content:flex-start}
+.tc-announcement-body,.tc-announcement-meta{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tc-announcement-field{display:grid;gap:4px;font-size:.875rem}
+.tc-announcement-field :is(input,textarea,select){min-width:0;width:100%;padding:10px;color:inherit;font:inherit;background:var(--canvas-deep,var(--m-deep,#121316));border:1px solid var(--edge,var(--m-line,#34363d));border-radius:9px}
+.tc-announcement-field textarea{resize:vertical}
+.tc-announcement-audience{display:flex;align-items:center;gap:9px;font-weight:700;min-height:44px}
+.tc-announcement-audience input{width:20px;height:20px;accent-color:var(--brand,var(--m-brand,#ff4d24));flex:none}
+.tc-announcement-action{padding:9px 13px;border:1px solid var(--edge,var(--m-line,#34363d));border-radius:9px;background:var(--surface,var(--m-card,#22242b));color:inherit;min-height:40px;font:inherit;cursor:pointer}
+.tc-announcement-primary{background:var(--brand,var(--m-brand,#ff4d24));color:#160e0a;font-weight:750}
+.tc-announcement-danger{color:var(--bad,var(--m-danger,#ff8a84))}
+.tc-announcement-action:disabled{opacity:.55;cursor:not-allowed}
+.tc-announcement-action:focus-visible,.tc-announcement-field :focus-visible{outline:2px solid var(--brand,var(--m-brand,#ff4d24));outline-offset:2px}
+.tc-announcement-confirm{border-top:1px solid var(--edge,var(--m-line,#34363d));padding-block-start:8px}
+@media(max-width:600px){.tc-system-banner{justify-content:flex-start;padding-inline:max(.75rem,env(safe-area-inset-left))}.tc-announcement-action{min-height:44px}}
+@media(forced-colors:active){.tc-system-banner{border:1px solid CanvasText;background:Canvas;color:CanvasText}.tc-system-banner strong{color:CanvasText}}
+/* Approved severity colors remain legible on Paper/light and do not sit
+   underneath a physical phone's safe area. */
+:root[data-theme="light"] .tc-system-banner {--notice-accent:#ad3017}
+:root[data-theme="light"] .tc-system-banner[data-level="warning"] {--notice-accent:#835300}
+:root[data-theme="light"] .tc-system-banner[data-level="critical"] {--notice-accent:#aa2424}
+.m-chrome__top > .tc-system-banners:not([hidden]) {padding-block-start:env(safe-area-inset-top,0px)}
+.m-chrome__top:has(> .tc-system-banners:not([hidden])) > .m-bar {padding-block-start:0}

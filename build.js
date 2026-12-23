@@ -572,6 +572,18 @@ function build() {
   if (!homeFrom) {
     throw new Error('FATAL: no homepage found (looked for dist/welcome.html and dist/home.html)');
   }
+  // Scope this new homepage feature to static banner assets. The pinned app
+  // and Activities chunks remain unchanged.
+  for (const name of ['announcement-banner.js', 'home-announcements.js']) {
+    fs.copyFileSync(path.join(ROOT, 'announcement-public', name), path.join(DIST, 'js', name));
+  }
+  fs.copyFileSync(path.join(ROOT, 'announcement-public', 'home-announcements.css'), path.join(DIST, 'css', 'home-announcements.css'));
+  const homepage = path.join(DIST, homeFrom);
+  const originalHome = fs.readFileSync(homepage, 'utf8');
+  if (!originalHome.includes('<header class="site-header">') || !originalHome.includes('/js/public-api.js') || !originalHome.includes('</head>')) throw new Error('Review announcement banner insertion for the changed homepage.');
+  fs.writeFileSync(homepage, originalHome.replace('</head>', '  <link rel="stylesheet" href="/css/home-announcements.css">\n</head>')
+    .replace('<header class="site-header">', '<section id="public-announcements" aria-label="Public announcements" hidden></section>\n  <header class="site-header">')
+    .replace('<script src="/js/public-api.js"></script>', '<script src="/js/public-api.js"></script>\n  <script type="module" src="/js/home-announcements.js"></script>'));
   fingerprintHomeAssets(path.join(DIST, homeFrom));
   fs.copyFileSync(path.join(DIST, homeFrom), path.join(DIST, 'index.html'));
   process.stdout.write(`  index.html <- ${homeFrom}\n`);
@@ -729,6 +741,14 @@ try {
     throw new Error('Review the mobile admin Observatory link against the changed mobile module before deployment.');
   }
   fs.writeFileSync(mobileAdmin, overlay);
+  fs.cpSync(path.join(ROOT, 'announcement-runtime'), path.join(DIST, 'announcement-runtime'), { recursive: true });
+  for (const name of ['app/index.html','app/mobile/index.html']) {
+    const file = path.join(DIST,name);
+    const html = fs.readFileSync(file,'utf8');
+    const tags = '<link rel="stylesheet" href="/announcement-runtime/announcement-surfaces.css">\n<link rel="stylesheet" href="/announcement-runtime/app-banner.css">\n<script type="module" src="/announcement-runtime/app-entry.js"></script>';
+    if (!html.includes('</head>')) throw new Error('Missing app head for announcement banners');
+    fs.writeFileSync(file,html.replace('</head>',tags+'\n</head>'));
+  }
   checkPublishedTree(DIST);
 } catch (error) {
   fs.rmSync(DIST, { recursive: true, force: true });

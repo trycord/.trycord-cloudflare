@@ -311,6 +311,26 @@ console.log('\n--- standalone developer portal ---');
   }
 
 }
+console.log('\n--- system-wide announcement surfaces ---');
+{
+  const before = bad;
+  const homepage = await hit('/');
+  const homeModule = homepage.body.match(/src="(\/js\/home-announcements(?:\.[a-f0-9]+)?\.js)"/)?.[1];
+  if (!homepage.body.includes('id="public-announcements" aria-label="Public announcements" hidden') || !homeModule || !(await hit(homeModule)).type.includes('javascript')) fail('Public homepage banner or script missing.');
+  if (homepage.body.indexOf('id="public-announcements"') > homepage.body.indexOf('<header class="site-header">')) fail('Public banner is not at the top.');
+  for (const route of ['/app/admin/announcements','/app/admin/announcements/','/app/mobile/admin/announcements','/app/mobile/admin/announcements/']) {
+    const page = await hit(route);
+    if (page.status !== 200 || !page.body.includes('id="manager-root"') || page.cache !== 'no-store' || page.frame !== 'DENY' || page.referrer !== 'no-referrer' || !page.robots.includes('noindex') || !page.csp.includes("script-src 'self'")) fail('Announcement manager route or security headers incorrect: ' + route);
+  }
+  for (const route of ['/app/','/app/mobile/']) if (!(await hit(route)).body.includes('src="/announcement-runtime/app-entry.js"')) fail('Missing system-wide app entry: ' + route);
+  for (const name of ['app-entry.js','manager-entry.js','session.js','announcement-banner.js','announcement-manager.js','announcement-surfaces.css','app-banner.css','manager.css']) {
+    const asset = await hit('/announcement-runtime/'+name);
+    if (asset.status !== 200 || !/javascript|text\/css/.test(asset.type)) fail('Missing announcement asset: '+name);
+  }
+  if ((await hit('/announcement-runtime/manager.html')).status !== 404 || (await hit('/announcement-runtime/missing.js')).status !== 404) fail('Raw manager document or missing asset must not resolve.');
+  ok(bad === before,'Public top banner, four isolated manager routes, desktop/mobile app entry and privacy headers');
+}
+
 console.log('\n--- public site must be untouched ---');
 {
   let n = 0;
@@ -439,7 +459,7 @@ console.log('\n--- the homepage has self-contained styling and preview images --
 
 console.log('\n--- every public document includes its own styles ---');
 {
-  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html','/observatory-runtime/observatory-only.html'].includes(file) && file !== '/_errors/unavailable.html');
+  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html','/observatory-runtime/observatory-only.html','/announcement-runtime/manager.html'].includes(file) && file !== '/_errors/unavailable.html');
   const checkPublicStyles = (body, label) => {
     const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
     if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {

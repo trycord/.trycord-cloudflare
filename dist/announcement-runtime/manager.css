@@ -1,0 +1,14 @@
+@font-face{font-family:Manrope;src:url('/assets/trycord-assets/fonts/manrope-latin-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{color-scheme:dark;--canvas-deep:#101114;--surface:#22242b;--edge:#393c45;--text:#e9e9ec;--text-dim:#abb0b8;--brand:#ff4d24;--bad:#ff8a84}
+:root[data-theme=light]{color-scheme:light;--canvas-deep:#f4f4f7;--surface:#fff;--edge:#d4d7de;--text:#1b1c21;--text-dim:#636670;--brand:#c93618;--bad:#a52727}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;padding:max(18px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 30% 0%,color-mix(in srgb,var(--brand) 13%,transparent),transparent 40%),var(--canvas-deep);color:var(--text);font:500 14px/1.5 Manrope,system-ui,sans-serif}
+.tc-manager{width:min(900px,100%);margin:auto;display:grid;gap:14px}
+.tc-manager-heading{display:grid;gap:4px;padding:12px 0}
+.tc-manager-heading h1,.tc-manager-heading p{margin:0}
+.tc-manager-heading h1{font-size:clamp(25px,4vw,36px);line-height:1.2}
+.tc-manager-heading p{font-size:.875rem;overflow-wrap:anywhere;color:var(--text-dim)}
+.tc-manager-heading a{color:inherit;text-decoration:underline;text-underline-offset:.2em;justify-self:start;padding:8px 0}
+.tc-announcement-manager{background:color-mix(in srgb,var(--surface) 78%,transparent);border:1px solid var(--edge);border-radius:16px;padding:clamp(12px,3vw,24px);backdrop-filter:blur(16px)}
+@media(prefers-reduced-motion:reduce),(max-width:600px){.tc-announcement-manager{backdrop-filter:none}}
+@media(forced-colors:active){:root{--surface:Canvas;--canvas-deep:Canvas;--text:CanvasText;--edge:CanvasText;--text-dim:CanvasText;--brand:Highlight;--bad:CanvasText}}
