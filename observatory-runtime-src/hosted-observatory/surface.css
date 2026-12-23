@@ -23,3 +23,18 @@ html,body,#root{min-height:100%;height:auto;}
 .observatory-intro h1{font-size:clamp(1.7rem,3vw,2.4rem);margin:0;line-height:1.04;}
 .observatory-intro p.observatory-origin{font-size:.72rem;margin:0;max-width:100%;text-align:right;}
 @media(max-width:650px){.observatory-shell{padding-top:8px;}.observatory-top{min-height:34px}.observatory-intro{grid-template-columns:1fr;margin:.65rem 0 .75rem;gap:.22rem;}.observatory-intro h1{font-size:1.65rem;}.observatory-intro p.observatory-origin{text-align:start;font-size:.67rem;}}
+
+/* Match the app's charcoal / frost / paper shell and its quiet ambient edge. */
+.observatory-shell{position:relative;z-index:1;}
+.observatory-ambient{z-index:0;pointer-events:none;}
+.observatory-top{padding:.3rem .6rem;border:1px solid var(--eg-edge,var(--edge));border-radius:var(--radius-xl);background:var(--eg-smoked,var(--surface));box-shadow:inset 0 1px var(--eg-rim,transparent);min-height:44px;}
+.observatory-brand{display:inline-flex;align-items:center;gap:.45rem;min-height:38px;}
+.observatory-brand img{display:block;flex:none;border-radius:var(--radius-sm);}
+.observatory-brand span{margin:0;}
+.observatory-intro{padding:.2rem .25rem;}
+.observatory-gate{background:var(--eg-frosted,var(--surface));border-color:var(--eg-edge,var(--edge));}
+.observatory-shell :is(.ta-runtime-dashboard,.ta-observatory-workspace){--obs-panel:var(--glass-tile,var(--surface));}
+body:has(.tc-app-winter) .observatory-shell{padding-top:calc(30px + env(safe-area-inset-top,0px));}
+:root:is([data-visual-effects="minimal"],[data-visual-contrast="high"]) body:has(.tc-app-winter) .observatory-shell{padding-top:12px;}
+@media(max-width:650px){.observatory-top{padding:.2rem .4rem;gap:.35rem;}.observatory-top-label{font-size:.65rem;}.observatory-brand{gap:.3rem;font-size:.81rem;}.observatory-brand img{width:20px;height:20px;}.observatory-shell{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}}
+:root:is([data-theme="light"],[data-personal-palette="light"],[data-visual-contrast="high"]) .observatory-intro .tb-kicker{color:var(--text);}

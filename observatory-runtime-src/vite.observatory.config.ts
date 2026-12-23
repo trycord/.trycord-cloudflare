@@ -25,7 +25,7 @@ export default defineConfig({
   moduleParsed(module){
     if(/[/\\](?:activities|games|aether|relay|three)[/\\]/i.test(module.id)||/[/\\]src[/\\]app[/\\]App\.tsx$/.test(module.id))
       this.error('Non-Observatory module: '+module.id);
-    if(/[/\\]packages[/\\]/.test(module.id)&&! /[/\\]packages[/\\](?:icons|dom)\.js$/.test(module.id))this.error('Non-Observatory shared adapter: '+module.id);
+    if(/[/\\]packages[/\\]/.test(module.id)&&! /[/\\]packages[/\\](?:icons|dom|theme)\.js$/.test(module.id))this.error('Non-Observatory shared adapter: '+module.id);
   },
   generateBundle(_options,bundle){
     const paths=new Set<string>();

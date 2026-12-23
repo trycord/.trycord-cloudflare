@@ -14,7 +14,7 @@ if(!product||!qa)throw Error('Set fixture-only product and QA paths');
 const {startInstance,registerUser}=require(path.join(product,'backend/tests/helpers/instance'));
 const {chromium,devices}=require(path.join(qa,'node_modules/playwright-core'));
 const legacy = process.env.TRYCORD_LEGACY_FIXTURE;
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2'};
 (async()=>{
   const workerCode=await fs.readFile(path.join(root,'cloudflare/worker.js'),'utf8');
   const worker=(await import('data:text/javascript;base64,'+Buffer.from(workerCode).toString('base64'))).default;
@@ -79,7 +79,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
         localStorage.setItem('trycord.backendUrl',selected);
         if(token)localStorage.setItem('trycord.token.'+origin,token);
       },{token,origin,selected});
-      const page=await session.newPage();page.on('request',req=>requests.push(req.url()));
+      const page=await session.newPage();await page.clock.setFixedTime(new Date('2026-12-23T21:55:00Z'));page.on('request',req=>requests.push(req.url()));
       await page.goto(route);
       return {page,session,requests};
     }
@@ -96,6 +96,35 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     const page=desk.page;
     await page.getByRole('region',{name:'Live resource graphs'}).waitFor();
     assert.equal(await page.getByRole('region',{name:'Live utilization charts'}).getByRole('img').count(),4);
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.appearancePreset),'frost');
+    assert.ok(await page.locator('.tc-app-winter').isVisible());
+    await page.locator('.observatory-brand img').evaluate(img=>img.decode());
+    if(process.env.TRYCORD_CAPTURE)await page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'frost-overview.png')});
+    assert.equal(await page.evaluate(()=>localStorage.getItem('trycord.appearance.visual.v2')),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('trycord.appearance.theme')),null);
+    const expand=page.getByRole('button',{name:'Expand CPU utilization'});
+    await expand.click();
+    assert.equal(await page.getByRole('button',{name:'Collapse CPU utilization'}).getAttribute('aria-pressed'),'true');
+    await page.getByRole('button',{name:'Collapse CPU utilization'}).click();
+    // Same preference keys and same actual app implementation, no writes by the console.
+    await page.evaluate(()=>{
+      localStorage.setItem('trycord.appearance.preset','paper');
+      localStorage.setItem('trycord.appearance.visual.v2',JSON.stringify({panels:'solid',motion:'reduced',effects:'minimal',contrast:'high'}));
+      window.dispatchEvent(new StorageEvent('storage',{key:'trycord.appearance.preset'}));
+    });
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='light'&&document.documentElement.dataset.visualPanels==='solid');
+    assert.equal(await page.locator('.observatory-ambient').isVisible(),false);
+    assert.equal(await page.locator('.tc-app-winter').isVisible(),false);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('trycord.appearance.visual.v2')).panels),'solid');
+    if(process.env.TRYCORD_CAPTURE)await page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'paper-high-contrast.png')});
+    await page.evaluate(()=>{
+      localStorage.setItem('trycord.appearance.preset','ember');
+      localStorage.removeItem('trycord.appearance.visual.v2');
+      window.dispatchEvent(new StorageEvent('storage',{key:'trycord.appearance.preset'}));
+    });
+    await page.waitForFunction(()=>document.documentElement.dataset.appearancePreset==='ember'&&document.documentElement.dataset.visualPanels==='soft');
+    if(process.env.TRYCORD_CAPTURE)await page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'ember-overview.png')});
+
     await page.getByRole('button',{name:'Maintenance',exact:true}).click();
     assert.ok(await page.getByRole('heading',{name:'Backend maintenance'}).isVisible());
     assert.equal(await page.getByRole('button',{name:'Restart backend',exact:true}).isEnabled(),false);
@@ -111,6 +140,11 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await page.waitForTimeout(2500);assert.equal(await page.getByRole('region',{name:'Live resource graphs'}).getByRole('img').count(),6);
     const mobile=await open(devices['iPhone 13'],owner.token,origin,origin+'/app/mobile/admin/observatory/');
     await mobile.page.getByRole('region',{name:'Live resource graphs'}).waitFor();
+    assert.equal(await mobile.page.evaluate(()=>document.documentElement.dataset.appearancePreset),'frost');
+    assert.ok(await mobile.page.locator('.tc-app-winter').isVisible());
+    const mobileFilter=await mobile.page.locator('.observatory-top').evaluate(el=>getComputedStyle(el).backdropFilter);
+    assert.equal(mobileFilter,'none');
+
     assert.equal(await mobile.page.getByRole('link',{name:'Trycord Admin'}).getAttribute('href'),'/app/mobile/admin');
     assert.equal(await desk.page.getByRole('link',{name:'Trycord Admin'}).getAttribute('href'),'/app/admin');
     await mobile.page.getByRole('button',{name:'Performance settings',exact:true}).click();
