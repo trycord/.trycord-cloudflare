@@ -5,6 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import http from 'http';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'url';
 import config from './wrangler-config.js';
 
@@ -93,6 +94,8 @@ async function hit(pathname) {
     cache: res.headers.get('cache-control') || '',
     referrer: res.headers.get('referrer-policy') || '',
     robots: res.headers.get('x-robots-tag') || '',
+    csp: res.headers.get('content-security-policy') || '',
+    frame: res.headers.get('x-frame-options') || '',
   };
 }
 
@@ -125,6 +128,68 @@ for (const code of ['a'.repeat(43), 'tcbi_' + 'b'.repeat(43), 'tcba_' + 'c'.repe
   if (install.status !== 200 || !script || install.robots !== 'noindex' || install.referrer !== 'no-referrer' ||
       (await hit(script)).status !== 200 || (await hit('/bot-install/' + code)).location !== 'https://trycord.dev' + route)
     fail('Bot install page or alias failed.');
+}
+console.log('\n--- isolated Observatory administration runtime ---');
+{
+  const before = bad;
+  const runtime = '/observatory-runtime/';
+  const raw = runtime + 'observatory-only.html';
+  const marker = await hit(runtime + 'build-info.json');
+  let hashes = {};
+  try {
+    const metadata = JSON.parse(marker.body);
+    hashes = metadata.sha256 || {};
+    if (marker.status !== 200 || !/^[a-f0-9]{40}$/.test(metadata.productCommit) ||
+        !/^[a-f0-9]{40}$/.test(metadata.navigationProductCommit)) fail('Observatory build marker missing or invalid.');
+  } catch {
+    fail('Observatory build marker is not valid JSON.');
+  }
+  const exactHtml = files.get(raw);
+  if (!exactHtml || !hashes['observatory-only.html']) fail('Observatory document or checksum missing.');
+  for (const [file, hash] of Object.entries(hashes)) {
+    const pathname = runtime + file;
+    const asset = files.get(pathname);
+    if (!asset || !/^[a-f0-9]{64}$/.test(hash) ||
+        createHash('sha256').update(fs.readFileSync(asset)).digest('hex') !== hash) {
+      fail('Observatory staged checksum mismatch: ' + pathname);
+    }
+  }
+  for (const route of ['/app/admin/observatory', '/app/admin/observatory/',
+                       '/app/mobile/admin/observatory', '/app/mobile/admin/observatory/']) {
+    const page = await hit(route);
+    const script = page.body.match(/src="(\/observatory-runtime\/assets\/[^"]+\.js)"/)?.[1];
+    const css = page.body.match(/href="(\/observatory-runtime\/assets\/[^"]+\.css)"/)?.[1];
+    if (page.status !== 200 || !exactHtml || page.body !== fs.readFileSync(exactHtml, 'utf8') ||
+        !script || !css || !hashes[script.slice(runtime.length)] || !hashes[css.slice(runtime.length)] ||
+        !page.type.includes('text/html') || page.cache !== 'no-store' ||
+        page.robots !== 'noindex, nofollow' || page.referrer !== 'no-referrer' || page.frame !== 'DENY' ||
+        !page.csp.includes("script-src 'self'") || !page.csp.includes("frame-ancestors 'none'") ||
+        /src="[^"]*\/app\/assets\//.test(page.body)) {
+      fail('Observatory document, assets or privacy headers invalid: ' + route);
+      continue;
+    }
+    const js = await hit(script), style = await hit(css);
+    if (js.status !== 200 || !js.type.includes('javascript') ||
+        style.status !== 200 || !style.type.includes('text/css') ||
+        createHash('sha256').update(js.body).digest('hex') !== hashes[script.slice(runtime.length)] ||
+        createHash('sha256').update(style.body).digest('hex') !== hashes[css.slice(runtime.length)]) {
+      fail('Observatory served script or stylesheet invalid: ' + route);
+    }
+  }
+  if ((await hit(raw)).status !== 404 ||
+      (await hit(runtime + 'assets/missing-observatory.js')).status !== 404) {
+    fail('Observatory raw document and missing assets must not return a shell.');
+  }
+  for (const route of ['/app/', '/app/mobile/']) {
+    if (!(await hit(route)).body.includes('src="' + runtime + 'admin-entry.js"')) fail('Missing Observatory navigation script: ' + route);
+  }
+  const entry = await hit(runtime + 'admin-entry.js');
+  const native = await hit('/app/mobile/js/views/admin.js');
+  if (entry.status !== 200 || !entry.type.includes('javascript') ||
+      createHash('sha256').update(entry.body).digest('hex') !== hashes['admin-entry.js'] ||
+      native.status !== 200 || !native.body.includes('observatoryCard') ||
+      !native.body.includes('platform.admin') || !native.body.includes('/admin/observatory/')) fail('Missing or invalid Observatory navigation assets.');
+  ok(bad === before, 'four Observatory routes, isolated asset checksums, privacy headers and desktop/mobile navigation');
 }
 console.log('\n--- standalone developer portal ---');
 {
@@ -374,7 +439,7 @@ console.log('\n--- the homepage has self-contained styling and preview images --
 
 console.log('\n--- every public document includes its own styles ---');
 {
-  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html'].includes(file) && file !== '/_errors/unavailable.html');
+  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html','/observatory-runtime/observatory-only.html'].includes(file) && file !== '/_errors/unavailable.html');
   const checkPublicStyles = (body, label) => {
     const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
     if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {
