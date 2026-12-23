@@ -127,7 +127,9 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 
     await page.getByRole('button',{name:'Maintenance',exact:true}).click();
     assert.ok(await page.getByRole('heading',{name:'Backend maintenance'}).isVisible());
-    assert.equal(await page.getByRole('button',{name:'Restart backend',exact:true}).isEnabled(),false);
+    await page.getByRole('switch',{name:'Enable supervised restarts'}).waitFor();
+    assert.equal(await page.getByRole('switch',{name:'Enable supervised restarts'}).isEnabled(),false);
+    assert.equal(await page.getByRole('button',{name:'Restart backend',exact:true}).count(),0);
     await page.getByRole('button',{name:'Performance settings',exact:true}).click();
     assert.ok(await page.getByRole('region',{name:'CPU execution',exact:true}).isVisible());
     assert.equal(await page.getByRole('combobox',{name:'Configuration area'}).count(),0);

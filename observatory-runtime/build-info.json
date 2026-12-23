@@ -1,6 +1,6 @@
 {
-  "productCommit": "36181d7ca6fbab5c44f1a90caede0daecba035e1",
-  "scope": "Observatory admin only; shared Emberglass appearance, winter decor, responsive telemetry and expandable graphs",
+  "productCommit": "5aeeb9f80bc02700a976f766b481511b00afadfc",
+  "scope": "Observatory admin only; dashboard-managed supervised restart policy, shared appearance and telemetry",
   "sha256": {
     "admin-entry.js": "7327eef04a15b5af23aa2f4bc52618c783d3d04b8d58b8b6892cdbe8e87afe56",
     "assets/observatory-only-C6bI5LFm.js": "af1cca3f519734ff97edeac49e57861b1170b76dc5181b05994056af41b50192",
@@ -9,9 +9,10 @@
     "assets/observatory-only-DIRmXDEo.js": "8b1e29c756088c2ef06bc2f2b76897b2b0b07b9219ef368c6998e510660ddc10",
     "assets/observatory-only-DOPqwyW6.css": "584a31e6a6106a5eeed420a884d071755ae719e13c8d07fedcb4c6bbd6aa8033",
     "assets/observatory-only-IC2WLLhq.js": "869cfafe87f4d817dd6ba54c5d6aacdb08d13d8a19d9bc9984684ac9c724438d",
+    "assets/observatory-only-fhGt637e.js": "56634f2d2005456e7348f1398609351210c5b4764a9cd6fb75bae06a9f85c8e8",
     "assets/observatory-only-rRbBt4Vk.css": "7291fe5100e116b9e039d5b36eb403c74f5a3b868c7ef2cefef9a4ff748b66b3",
     "module-inventory.json": "f61cd95f235963d2c3189bc71f2f95a9cf15abf398b160877ca6caf3fb8a1912",
-    "observatory-only.html": "9d9f14dc44b511c4cdddc83e9baac7076765891eb4194e01e0e204b4ac0016f8"
+    "observatory-only.html": "5942e4884a947de785d1b1b7474551e91ce014d3e062b3c018480c704b34c9e8"
   },
   "navigationProductCommit": "65ab277bcfde9a8bb3509fe83ddd735969b964e1"
 }
