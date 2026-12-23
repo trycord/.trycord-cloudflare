@@ -128,3 +128,32 @@ that backend. Account-owned controls are shown only on supporting servers.
 To update the isolated runtime, run `npm run build:portal` in the product
 frontend and copy the output from `dist-portal/` into both `portal-runtime/`
 and `dist/portal-runtime/`. Before publishing, run both verifiers.
+
+## Independently published Observatory
+
+The hosted admin-only performance console is served at
+`/app/admin/observatory/` and linked from the existing administration settings.
+It reuses the product's actual AdminConfiguration, resource graphs, and
+restart confirmation. The shared app/game chunks and pinned chat build
+remain unchanged. Source revision: product
+`5c53fe5c9378012ed0736953499a2312556ed1a9`.
+
+The isolated runtime uses the explicitly selected instance (or the configured
+primary in automatic mode); no automatic standby switching for operator
+actions. It verifies platform administration before rendering and uses the
+existing session scoped to that instance, with no token copies to query
+parameters or other origins, no analytics, and no redirect-following API
+requests. Changes are limited to the performance catalogue and audited
+backend restart endpoint.
+
+To reproduce: check out the exact product revision into a disposable
+workspace, run frontend dependency installation, copy
+`observatory-runtime-src/hosted-observatory`, `observatory-only.html`
+and `vite.observatory.config.ts` into that checkout's frontend directory,
+then run `npm exec vite build -- --config vite.observatory.config.ts`.
+Copy only `dist-observatory/` into `observatory-runtime/`, preserving the
+navigation-only `admin-entry.js`. The build configuration rejects game,
+Activities, Aether, Three and unrelated shared adapters and emits a module
+inventory. The normal wrapper build copies this isolated runtime and adds its
+entry link to the current app documents. No frontend-only deployment starts
+or updates the backend.

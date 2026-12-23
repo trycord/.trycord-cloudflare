@@ -707,6 +707,16 @@ try {
   // Release the independently built Developer Portal without rebuilding chat assets for portal-only changes.
   fs.cpSync(path.join(ROOT, 'portal-runtime'), path.join(DIST, 'portal-runtime'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'install-runtime'), path.join(DIST, 'install-runtime'), { recursive: true });
+  // The admin-only Observatory is compiled separately from the Activities and
+  // chat trees; do not rebuild or publish game assets for a console update.
+  fs.cpSync(path.join(ROOT, 'observatory-runtime'), path.join(DIST, 'observatory-runtime'), { recursive: true });
+  for (const appHtml of ['app/index.html', 'app/mobile/index.html']) {
+    const file = path.join(DIST, appHtml);
+    const html = fs.readFileSync(file, 'utf8');
+    const tag = '<script defer src="/observatory-runtime/admin-entry.js"></script>';
+    if (!html.includes('</head>')) throw new Error('Missing app head for Observatory entry');
+    if (!html.includes(tag)) fs.writeFileSync(file, html.replace('</head>', tag + '\n</head>'));
+  }
   checkPublishedTree(DIST);
 } catch (error) {
   fs.rmSync(DIST, { recursive: true, force: true });

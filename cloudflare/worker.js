@@ -20,6 +20,7 @@ const APP_CHUNK = /^\/app\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/;
 const INSTALL_CODE = '(?:(?:tcbi|tcba)_)?[A-Za-z0-9_-]{43}';
 const APP_INSTALL_PATH = new RegExp('^/app/bot-install/' + INSTALL_CODE + '/?$');
 const PUBLIC_INSTALL_PATH = new RegExp('^/bot-install/' + INSTALL_CODE + '/?$');
+const OBSERVATORY_PATH = /^\/app(?:\/mobile)?\/admin\/observatory\/?$/;
 const PORTAL_PATH = /^\/developers\/(?:console(?:\/(?:applications|keys|webhooks))?\/?)?$/;
 
 // Vite puts content hashes in these filenames. Documents and backend.json
@@ -141,6 +142,13 @@ async function appShell(request, env, route, documentName = 'index.html') {
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store');
   const appPath = new URL(request.url).pathname;
+  if (OBSERVATORY_PATH.test(appPath)) {
+    headers.set('Referrer-Policy', 'no-referrer');
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    headers.set('X-Frame-Options', 'DENY');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; img-src 'self' data:; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'");
+  }
   if (PORTAL_PATH.test(appPath) || /^\/app(?:\/mobile)?\/(?:login|register|forgot|two-step|reset-password|verify-email|invite|bot-install)(?:\/|$)/i.test(appPath)) {
     headers.set('Referrer-Policy', 'no-referrer');
     headers.set('X-Robots-Tag', 'noindex');
@@ -216,6 +224,8 @@ export default {
           request.headers.get('Sec-Fetch-Site') !== 'same-origin') return notFound(request, env);
       return homepageAnalytics(url);
     }
+    if (OBSERVATORY_PATH.test(path)) return appShell(request, env, '/observatory-runtime/', 'observatory-only.html');
+    if (path === '/observatory-runtime/observatory-only.html') return notFound(request, env);
     if (path === ERROR_DOCUMENT) return notFound(request, env);
     if (path === '/developers') return redirect(request, url, '/developers/');
     if (PORTAL_PATH.test(path)) return appShell(request, env, '/portal-runtime/', 'portal-only.html');
