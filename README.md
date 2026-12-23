@@ -132,7 +132,7 @@ and `dist/portal-runtime/`. Before publishing, run both verifiers.
 ## Independently published Observatory
 
 The hosted admin-only performance console is served at
-`/app/admin/observatory/` and linked from the existing administration settings.
+`/app/admin/observatory/` and `/app/mobile/admin/observatory/`. It appears under Infrastructure in the desktop operator tool rail, and as a native Performance row in the mobile overview, configuration, and diagnostics. Both entries require platform administrator access. The mobile entry returns to the mobile admin dashboard.
 It reuses the product's actual AdminConfiguration, resource graphs, and
 restart confirmation. The shared app/game chunks and pinned chat build
 remain unchanged. Source revision: product

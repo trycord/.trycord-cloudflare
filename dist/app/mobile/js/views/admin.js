@@ -37,6 +37,23 @@ function personLead(person) {
 
 // -- sections ------------------------------------------------------------------
 
+async function observatoryCard(host) {
+  // Unlike the legacy operator check, require the same explicit permission
+  // as the Observatory route; never copy or inspect session credentials.
+  const identity = await Api.adminMe().catch(() => null);
+  if (!identity || !Array.isArray(identity.permissions) ||
+      !identity.permissions.some(permission => permission === '*' || permission === 'platform.admin')) return;
+  const mounted = path('/admin/observatory/');
+  // Cloudflare has a dedicated mobile entry. Self-hosted installations open
+  // the responsive operator console at their desktop app mount.
+  const href = /^\/app\/mobile\//.test(mounted) ? mounted : mounted.replace(/\/mobile\/admin\//, '/admin/');
+  host.prepend(cardOf('Performance', [row({
+    title: 'Observatory', sub: 'Live graphs, worker budgets and backend performance',
+    lead: el('span', { class: 'm-row__chevron' }, icon('activity', { size: 18 })),
+    chevron: true, onClick: () => window.location.assign(href),
+  })]));
+}
+
 async function overview(host) {
   const data = await Api.adminOverview();
   const counts = cardOf('The queues', [
@@ -64,6 +81,7 @@ async function overview(host) {
     }))
     : [emptyState('clock', 'Nothing recorded yet', 'Administrative actions appear here as they happen.')]);
   host.append(counts, distribution, appealDistribution, audit);
+  await observatoryCard(host);
 }
 
 async function people(host) {
@@ -617,6 +635,7 @@ async function settings(host) {
     host.appendChild(cardOf(category.label || category.id,
       items(category.settings).map((entry) => settingRow(entry))));
   }
+  await observatoryCard(host);
 }
 
 function settingRow(entry) {
@@ -753,6 +772,7 @@ async function diagnostics(host) {
       sub: entry && entry.message ? entry.message : '',
       side: el('span', { class: 'm-row__note' }, entry && entry.ok === false ? 'not well' : 'well'),
     }))));
+  await observatoryCard(host);
 }
 
 async function voice(host) {

@@ -1,22 +1,48 @@
-/* Navigation only. No session access, network calls, or change to the running app. */
+/* Navigation only. Uses the rendered, permission-filtered admin tool rail.
+ * No session access, network calls, or change to the running app. */
 (() => {
   const ID = 'tc-observatory-entry';
+  const TOOL = 'tc-observatory-tool';
   const selector = 'section[aria-label="Limits and performance"], section[aria-label="Configuration workspace"]';
   let scheduled = false;
   function sync() {
     scheduled = false;
     const existing = document.getElementById(ID);
-    if (!/^\/app(?:\/mobile)?\/admin(?:\/settings)?(?:\/|$)/.test(location.pathname)) {
-      existing?.remove(); return;
+    const oldTool = document.getElementById(TOOL);
+    if (!/^\/app(?:\/mobile)?\/admin(?:\/|$)/.test(location.pathname)) {
+      existing?.remove(); oldTool?.remove(); return;
     }
+    const mobile = /^\/app\/mobile\//.test(location.pathname);
+    const href = mobile ? '/app/mobile/admin/observatory/' : '/app/admin/observatory/';
     const root = document.querySelector('#root, #app');
+    // Diagnostics is rendered by the desktop tool index only for platform
+    // administrators. Never make this a generic public navigation link.
+    const diagnostic = root?.querySelector('nav[aria-label="Administration sections"] a[aria-label="Diagnostics"]');
+    const sibling = diagnostic?.closest('li');
+    if (!sibling || !sibling.parentElement) oldTool?.remove();
+    else if (oldTool?.parentElement !== sibling.parentElement) {
+      oldTool?.remove();
+      const item = sibling.cloneNode(true);
+      item.id = TOOL;
+      const link = item.querySelector('a');
+      link.href = href;
+      link.dataset.external = 'true';
+      link.setAttribute('aria-label', 'Observatory');
+      link.removeAttribute('aria-current');
+      const name = link.querySelector('strong');
+      if (name) name.textContent = 'Observatory';
+      const desc = link.querySelector('small');
+      if (desc) desc.textContent = 'Live graphs, worker budgets and backend performance';
+      sibling.before(item);
+    }
     const target = root?.querySelector(selector);
     if (!target) { existing?.remove(); return; }
-    if (existing?.parentElement === target) return;
+    if (existing?.parentElement === target && existing.href === location.origin + href) return;
     existing?.remove();
     const link = document.createElement('a');
     link.id = ID;
-    link.href = '/app/admin/observatory/';
+    link.href = href;
+    link.dataset.external = 'true';
     link.className = 'ui-button ui-button--quiet';
     link.textContent = 'Open live Observatory';
     link.style.margin = '0.5rem';
@@ -28,5 +54,6 @@
   const root = document.querySelector('#root, #app');
   if (root) new MutationObserver(queue).observe(root, {childList:true,subtree:true});
   window.addEventListener('popstate',queue);
+  window.addEventListener('trycord:navigate',queue);
   queue();
 })();

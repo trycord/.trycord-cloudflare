@@ -13,6 +13,7 @@ const qa=process.env.TRYCORD_TEST_QA;
 if(!product||!qa)throw Error('Set fixture-only product and QA paths');
 const {startInstance,registerUser}=require(path.join(product,'backend/tests/helpers/instance'));
 const {chromium,devices}=require(path.join(qa,'node_modules/playwright-core'));
+const legacy = process.env.TRYCORD_LEGACY_FIXTURE;
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
 (async()=>{
   const workerCode=await fs.readFile(path.join(root,'cloudflare/worker.js'),'utf8');
@@ -32,7 +33,12 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
       try{
         const data=await fs.readFile(file);
         return new Response(req.method==='HEAD'?null:data,{headers:{'Content-Type':types[path.extname(file)]||'application/octet-stream'}});
-      }catch{return new Response('Not found',{status:404});}
+      }catch{
+        if(legacy&&/^\/app\/(?:mobile|packages|js|css)\//.test(pathname)){
+          try { const data=await fs.readFile(path.join(legacy,'dist',pathname)); return new Response(data,{headers:{'Content-Type':types[path.extname(file)]||'application/octet-stream'}}); } catch{}
+        }
+        return new Response('Not found',{status:404});
+      }
     };
     server=http.createServer(async(req,res)=>{
       try{
@@ -43,6 +49,8 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
         if(req.url.startsWith('/api/')){
           const headers=new Headers(request.headers);headers.delete('host');headers.delete('origin');
           response=await fetch(instance.baseUrl+req.url,{method:req.method,headers,...(body?{body}:{})});
+        }else if(req.url==='/fixture-mobile-admin'){
+          response=new Response('<div id="root"></div><script type="module">import {setBase} from "/app/packages/nav.js";import {renderAdmin} from "/app/mobile/js/views/admin.js";setBase("/app/mobile");const view=renderAdmin({page:{id:"admin"}});document.querySelector("#root").append(view.node);await view.onMount();</script>',{headers:{'content-type':'text/html'}});
         }else if(req.url==='/fixture-navigation'){
           response=new Response('<div id="root"></div><script src="/observatory-runtime/admin-entry.js"></script>',{headers:{'content-type':'text/html'}});
         }else response=await worker.fetch(request,{ASSETS:{fetch:asset}});
@@ -64,7 +72,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     assert.ok(appHtml.includes('/observatory-runtime/admin-entry.js'));
     const chrome=(await import(pathToFileURL(path.join(qa,'node_modules/@sparticuz/chromium/build/index.js')).href)).default;
     browser=await chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args});
-    async function open(spec,token,selected=origin) {
+    async function open(spec,token,selected=origin,route=target) {
       const session=await browser.newContext(spec);let requests=[];
       await session.route(u=>u.origin!==origin,route=>route.abort());
       await session.addInitScript(({token,origin,selected})=>{
@@ -72,7 +80,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
         if(token)localStorage.setItem('trycord.token.'+origin,token);
       },{token,origin,selected});
       const page=await session.newPage();page.on('request',req=>requests.push(req.url()));
-      await page.goto(target);
+      await page.goto(route);
       return {page,session,requests};
     }
     const anonymous=await open({},null);
@@ -96,8 +104,10 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await page.getByText(/Multithread CPU work saved.*Restart required/).waitFor();
     assert.equal((await owner.get('/api/admin/settings')).data.categories.find(c=>c.id==='limits').settings.find(s=>s.key==='cpu.multithreading').value,true);
     await page.waitForTimeout(2500);assert.equal(await page.getByRole('region',{name:'Live resource graphs'}).getByRole('img').count(),6);
-    const mobile=await open(devices['iPhone 13'],owner.token);
+    const mobile=await open(devices['iPhone 13'],owner.token,origin,origin+'/app/mobile/admin/observatory/');
     await mobile.page.getByRole('region',{name:'Live resource graphs'}).waitFor();
+    assert.equal(await mobile.page.getByRole('link',{name:'Trycord Admin'}).getAttribute('href'),'/app/mobile/admin');
+    assert.equal(await desk.page.getByRole('link',{name:'Trycord Admin'}).getAttribute('href'),'/app/admin');
     assert.equal(await mobile.page.getByRole('switch',{name:'Multithread CPU work'}).isChecked(),true);
     for(const [name,target] of [['desktop',desk],['mobile',mobile]]){
       const p=target.page;assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -109,11 +119,21 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     assert.equal(await page.getByRole('region',{name:'Live resource graphs'}).count(),0);
     // Verify navigation-only entry on an app-rendered configuration section.
     const navigation=await browser.newPage();await navigation.goto(origin+'/fixture-navigation');
-    await navigation.evaluate(()=>{history.pushState(null,'','/app/admin/settings?area=limits');const section=document.createElement('section');section.setAttribute('aria-label','Limits and performance');document.querySelector('#root').append(section);});
+    await navigation.evaluate(()=>{history.pushState(null,'','/app/admin/settings?area=limits');const section=document.createElement('section');section.setAttribute('aria-label','Limits and performance');document.querySelector('#root').append(section); const rail=document.createElement('nav');rail.setAttribute('aria-label','Administration sections');rail.innerHTML='<ul><li><a href="/app/admin/diagnostics" aria-label="Diagnostics"><span><strong>Diagnostics</strong></span></a></li></ul>';document.querySelector('#root').append(rail);});
     const link=navigation.getByRole('link',{name:'Open live Observatory'});await link.waitFor();
     assert.equal(await link.getAttribute('href'),'/app/admin/observatory/');
+    const tool=navigation.getByRole('link',{name:'Observatory',exact:true});await tool.waitFor();assert.equal(await tool.getAttribute('href'),'/app/admin/observatory/');
+    await navigation.evaluate(()=>document.querySelector('[aria-label="Diagnostics"]').closest('li').remove());await tool.waitFor({state:'detached'});
     await navigation.evaluate(()=>{history.pushState(null,'','/app/home');document.querySelector('#root').append(document.createElement('div'));});
     await link.waitFor({state:'detached'});
+    if(legacy){
+      const onPhone=await open(devices['iPhone 13'],owner.token,origin,origin+'/fixture-mobile-admin');
+      const native=onPhone.page.getByRole('button',{name:/Observatory/});await native.waitFor();
+      await native.click();await onPhone.page.waitForURL('**/app/mobile/admin/observatory/');await onPhone.page.getByRole('region',{name:'Live resource graphs'}).waitFor();
+      const notAdmin=await open(devices['iPhone 13'],member.token,origin,origin+'/fixture-mobile-admin');
+      await notAdmin.page.getByText('Not your console').waitFor();
+      assert.equal(await notAdmin.page.getByRole('button',{name:/Observatory/}).count(),0);
+    }
     console.log('PASS actual product backend, exact isolated Worker route, no authentication bypass, selected instance pin, settings save, four donuts/six graphs, desktop/mobile, navigation link, private headers and missing assets.');
   }finally{await browser?.close();await instance.stop();if(server)await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,11 +1,13 @@
 {
   "productCommit": "5c53fe5c9378012ed0736953499a2312556ed1a9",
-  "scope": "observatory admin only",
+  "scope": "observatory admin only; native mobile entry and permission-filtered desktop navigation",
   "sha256": {
-    "observatory-only.html": "8fe3826678d384930648bb9dc7edbe63d61e258144e3dbf91bc01c627d80c176",
-    "admin-entry.js": "eb31af899483f5eb92f80656c5cec18befe7238310f13070c41f5fd15df518bb",
-    "module-inventory.json": "6825ae7ed946ea5b5cdbd940880e8d00e34a3cdb52707203f3d41bf9c59ba69a",
+    "admin-entry.js": "7327eef04a15b5af23aa2f4bc52618c783d3d04b8d58b8b6892cdbe8e87afe56",
+    "assets/observatory-only-CRB1UcWD.js": "94a777241cee24cbc5207b9de869094d923f0553f03ccf2e67ee2c3bf4d35407",
     "assets/observatory-only-IC2WLLhq.js": "869cfafe87f4d817dd6ba54c5d6aacdb08d13d8a19d9bc9984684ac9c724438d",
-    "assets/observatory-only-rRbBt4Vk.css": "7291fe5100e116b9e039d5b36eb403c74f5a3b868c7ef2cefef9a4ff748b66b3"
-  }
+    "assets/observatory-only-rRbBt4Vk.css": "7291fe5100e116b9e039d5b36eb403c74f5a3b868c7ef2cefef9a4ff748b66b3",
+    "module-inventory.json": "6825ae7ed946ea5b5cdbd940880e8d00e34a3cdb52707203f3d41bf9c59ba69a",
+    "observatory-only.html": "a9357c81f5438ad6eea208f6edce2148819451ffafd348e9c159847403588d20"
+  },
+  "navigationProductCommit": "65ab277bcfde9a8bb3509fe83ddd735969b964e1"
 }

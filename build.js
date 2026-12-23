@@ -717,6 +717,18 @@ try {
     if (!html.includes('</head>')) throw new Error('Missing app head for Observatory entry');
     if (!html.includes(tag)) fs.writeFileSync(file, html.replace('</head>', tag + '\n</head>'));
   }
+  // The legacy phone admin module uses a different view tree. Its reviewed
+  // overlay adds a permission-checked native row without rebuilding chat/games.
+  const mobileAdmin = path.join(DIST, 'app/mobile/js/views/admin.js');
+  const mobileOverlay = path.join(ROOT, 'observatory-runtime-src/mobile-admin.js');
+  const baseline = '82fede3780a603edaa6517dc0b81256d5825d1c60dc9d921ed5331bfe52d00de';
+  const overlay = fs.readFileSync(mobileOverlay);
+  const currentMobile = fs.readFileSync(mobileAdmin);
+  const hashMobile = require('node:crypto').createHash('sha256').update(currentMobile).digest('hex');
+  if (hashMobile !== baseline && !currentMobile.equals(overlay)) {
+    throw new Error('Review the mobile admin Observatory link against the changed mobile module before deployment.');
+  }
+  fs.writeFileSync(mobileAdmin, overlay);
   checkPublishedTree(DIST);
 } catch (error) {
   fs.rmSync(DIST, { recursive: true, force: true });

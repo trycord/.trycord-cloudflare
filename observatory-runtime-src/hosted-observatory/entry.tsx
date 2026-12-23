@@ -28,6 +28,7 @@ api.saveSettings=async(entries:Record<string,SettingValue>,confirm)=>{Object.key
 api.resetSetting=async key=>{requireKey(key);return scope(await rawReset(key));};
 type State={origin:string;ready:boolean;message:string};
 function Observatory(){
+ const mount=location.pathname.startsWith('/app/mobile/')?'/app/mobile':'/app';
  const [state,setState]=useState<State>({origin:'',ready:false,message:'Checking instance and administrator session…'});
  useEffect(()=>{
    let stopped=false;const controller=new AbortController();let boundOrigin='',boundToken:string|null=null;
@@ -55,9 +56,9 @@ function Observatory(){
    return ()=>{stopped=true;controller.abort();window.removeEventListener('storage',changed);observeSessionRejection(()=>{});};
  },[]);
  return <main className="observatory-shell">
-  <header className="observatory-top"><a className="observatory-brand" href="/app/admin/settings?area=limits"><span aria-hidden="true">◀</span> Trycord Admin</a><span>Observatory</span></header>
+  <header className="observatory-top"><a className="observatory-brand" href={mount+'/admin'}><span aria-hidden="true">◀</span> Trycord Admin</a><span>Observatory</span></header>
   <div className="observatory-intro"><p className="tb-kicker">Feather · System performance</p><h1>Live Observatory</h1><p>Monitor and configure the connected backend.</p>{state.origin?<p className="observatory-origin">Instance: <code>{state.origin}</code> · pinned for this session</p>:null}</div>
-  {state.ready?<AdminConfiguration routeArea="limits" />:<section className="observatory-gate" role="status"><p>{state.message}</p><a className="ui-button ui-button--quiet" href="/app/">Return to Trycord</a><button type="button" className="ui-button ui-button--quiet" onClick={()=>location.reload()}>Retry</button></section>}
+  {state.ready?<AdminConfiguration routeArea="limits" />:<section className="observatory-gate" role="status"><p>{state.message}</p><a className="ui-button ui-button--quiet" href={mount+'/'}>Return to Trycord</a><button type="button" className="ui-button ui-button--quiet" onClick={()=>location.reload()}>Retry</button></section>}
  </main>;
 }
 createRoot(document.getElementById('root')!).render(<Observatory/>);
