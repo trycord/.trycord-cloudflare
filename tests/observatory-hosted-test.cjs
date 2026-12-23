@@ -72,9 +72,10 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     assert.ok(appHtml.includes('/observatory-runtime/admin-entry.js'));
     const chrome=(await import(pathToFileURL(path.join(qa,'node_modules/@sparticuz/chromium/build/index.js')).href)).default;
     browser=await chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args});
-    async function open(spec,token,selected=origin,route=target) {
+    async function open(spec,token,selected=origin,route=target,blockCss=false) {
       const session=await browser.newContext(spec);let requests=[];
       await session.route(u=>u.origin!==origin,route=>route.abort());
+      if(blockCss)await session.route('**/observatory-runtime/assets/*.css',route=>route.abort());
       await session.addInitScript(({token,origin,selected})=>{
         localStorage.setItem('trycord.backendUrl',selected);
         if(token)localStorage.setItem('trycord.token.'+origin,token);
@@ -140,10 +141,16 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     assert.equal((await owner.get('/api/admin/settings')).data.categories.find(c=>c.id==='limits').settings.find(s=>s.key==='cpu.multithreading').value,true);
     await page.getByRole('button',{name:'Live overview',exact:true}).click();
     await page.waitForTimeout(2500);assert.equal(await page.getByRole('region',{name:'Live resource graphs'}).getByRole('img').count(),6);
-    const mobile=await open(devices['iPhone 13'],owner.token,origin,origin+'/app/mobile/admin/observatory/');
+    const mobile=await open(devices['iPhone 13'],owner.token,origin,origin+'/app/mobile/admin/observatory/',true);
     await mobile.page.getByRole('region',{name:'Live resource graphs'}).waitFor();
     assert.equal(await mobile.page.evaluate(()=>document.documentElement.dataset.appearancePreset),'frost');
     assert.ok(await mobile.page.locator('.tc-app-winter').isVisible());
+    // Simulate a Safari cache/network stylesheet failure. The exact emitted
+    // CSS lives in the document and does not rely on a separate request.
+    assert.equal(await mobile.page.locator('.observatory-top').evaluate(el=>getComputedStyle(el).display),'flex');
+    assert.doesNotMatch(await mobile.page.evaluate(()=>getComputedStyle(document.body).fontFamily),/Times New Roman/);
+    assert.equal(await mobile.page.locator('style[data-observatory-css]').count(),1);
+    assert.ok(!mobile.requests.some(url=>/observatory-runtime\/assets\/.*\.css(?:\?|$)/.test(url)));
     const mobileFilter=await mobile.page.locator('.observatory-top').evaluate(el=>getComputedStyle(el).backdropFilter);
     assert.equal(mobileFilter,'none');
 

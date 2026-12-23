@@ -1,4 +1,4 @@
-import { startAnnouncementBanner } from './announcement-banner.js';
+import { startAnnouncementBanner } from './announcement-banner.7c153fcac3fc.js';
 const node = document.getElementById('public-announcements');
 if (node && window.TrycordApi) {
   // Always the site's configured instance, never a visitor's saved instance

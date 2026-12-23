@@ -578,6 +578,14 @@ function build() {
     fs.copyFileSync(path.join(ROOT, 'announcement-public', name), path.join(DIST, 'js', name));
   }
   fs.copyFileSync(path.join(ROOT, 'announcement-public', 'home-announcements.css'), path.join(DIST, 'css', 'home-announcements.css'));
+  // Version the imported module as well as the homepage entry. A cached old
+  // announcement renderer must not run with a newer entry document.
+  const publicBanner = fs.readFileSync(path.join(DIST, 'js', 'announcement-banner.js'));
+  const publicBannerName = 'announcement-banner.' + createHash('sha256').update(publicBanner).digest('hex').slice(0,12) + '.js';
+  fs.writeFileSync(path.join(DIST,'js',publicBannerName),publicBanner);
+  const publicEntry = path.join(DIST,'js','home-announcements.js');
+  fs.writeFileSync(publicEntry, fs.readFileSync(publicEntry,'utf8').replace('./announcement-banner.js','./'+publicBannerName));
+
   const homepage = path.join(DIST, homeFrom);
   const originalHome = fs.readFileSync(homepage, 'utf8');
   if (!originalHome.includes('<header class="site-header">') || !originalHome.includes('/js/public-api.js') || !originalHome.includes('</head>')) throw new Error('Review announcement banner insertion for the changed homepage.');
@@ -707,6 +715,21 @@ function writeSiteBackendConfig(dest) {
 }
 
 // Never leave a stale deployable tree behind after a failed build.
+const retainedAnnouncementAssets = [];
+for (const [dir,pattern] of [
+  ['js', /^(?:home-announcements|announcement-banner)\.([a-f0-9]{12})\.js$/],
+  ['css', /^home-announcements\.([a-f0-9]{12})\.css$/],
+  ['announcement-runtime', /^(?:app-entry|announcement-banner|session|manager-startup)[.-]([a-f0-9]{12})\.js$/],
+]) {
+  const folder=path.join(DIST,dir);
+  if(!fs.existsSync(folder))continue;
+  for(const name of fs.readdirSync(folder).filter(n=>pattern.test(n)).slice(-24)){
+    const file=path.join(folder,name);
+    if(!fs.statSync(file).isFile() || fs.statSync(file).size>256*1024)continue;
+    const bytes=fs.readFileSync(file);
+    if(createHash('sha256').update(bytes).digest('hex').slice(0,12)===name.match(pattern)[1])retainedAnnouncementAssets.push({dir,name,bytes});
+  }
+}
 fs.rmSync(DIST, { recursive: true, force: true });
 
 const head = fetchSource();
@@ -742,12 +765,42 @@ try {
   }
   fs.writeFileSync(mobileAdmin, overlay);
   fs.cpSync(path.join(ROOT, 'announcement-runtime'), path.join(DIST, 'announcement-runtime'), { recursive: true });
+  // Deliver the small floating material with the app document itself so a
+  // blocked or slow stylesheet request cannot turn it back into a solid bar.
+  const announcementRoot = path.join(DIST,'announcement-runtime');
+  const announcementCss = ['announcement-surfaces.css','app-banner.css'].map(name=>fs.readFileSync(path.join(announcementRoot,name),'utf8')).join('\n');
+  if (/<\/style/i.test(announcementCss)) throw new Error('Invalid announcement stylesheet');
+  let announcementEntry = fs.readFileSync(path.join(announcementRoot,'app-entry.js'),'utf8');
+  for (const name of ['announcement-banner.js','session.js']) {
+    const source = fs.readFileSync(path.join(announcementRoot,name));
+    const versioned = name.slice(0,-3)+'.'+createHash('sha256').update(source).digest('hex').slice(0,12)+'.js';
+    fs.writeFileSync(path.join(announcementRoot,versioned),source);
+    announcementEntry = announcementEntry.replace('./'+name,'./'+versioned);
+  }
+  const announcementEntryName = 'app-entry.'+createHash('sha256').update(announcementEntry).digest('hex').slice(0,12)+'.js';
+  fs.writeFileSync(path.join(announcementRoot,announcementEntryName),announcementEntry);
+  const managerDocument = path.join(announcementRoot,'manager.html');
+  let managerHtml = fs.readFileSync(managerDocument,'utf8');
+  for (const name of ['announcement-surfaces.css','manager.css']) {
+    const css = fs.readFileSync(path.join(announcementRoot,name),'utf8');
+    if (/<\/style/i.test(css)) throw new Error('Invalid announcement manager stylesheet');
+    const link = '<link rel="stylesheet" href="/announcement-runtime/'+name+'">';
+    if (!managerHtml.includes(link)) throw new Error('Announcement manager stylesheet reference missing: '+name);
+    managerHtml=managerHtml.replace(link,'<style data-announcement-manager-style="'+name+'">'+css+'</style>');
+  }
+  fs.writeFileSync(managerDocument,managerHtml);
+
+
   for (const name of ['app/index.html','app/mobile/index.html']) {
     const file = path.join(DIST,name);
     const html = fs.readFileSync(file,'utf8');
-    const tags = '<link rel="stylesheet" href="/announcement-runtime/announcement-surfaces.css">\n<link rel="stylesheet" href="/announcement-runtime/app-banner.css">\n<script type="module" src="/announcement-runtime/app-entry.js"></script>';
+    const tags = '<style data-announcement-style>\n'+announcementCss+'\n</style>\n<script type="module" src="/announcement-runtime/'+announcementEntryName+'"></script>';
     if (!html.includes('</head>')) throw new Error('Missing app head for announcement banners');
     fs.writeFileSync(file,html.replace('</head>',tags+'\n</head>'));
+  }
+  for (const {dir,name,bytes} of retainedAnnouncementAssets) {
+    const file=path.join(DIST,dir,name);
+    if(!fs.existsSync(file))fs.writeFileSync(file,bytes);
   }
   checkPublishedTree(DIST);
 } catch (error) {

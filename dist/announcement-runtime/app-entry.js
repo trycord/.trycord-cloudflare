@@ -13,10 +13,9 @@ function sync() {
   const top=mobile?root?.querySelector('.m-chrome__top'):root;
   const signedIn=mobile?!!top && document.documentElement.dataset.session==='in':!!root?.querySelector('.tb-workspace,.tc-owned-workspace');
   if (top && !node.isConnected) {
-    if (mobile) top.prepend(node);
-    else document.body.insertBefore(node,root);
+    document.body.appendChild(node);
   }
-  if (!signedIn) {node.hidden=true;node.replaceChildren();}
+  if (!signedIn && !node.hidden) {node.hidden=true;node.replaceChildren();}
   if (!config || !top || started) return;
   started=true;
   const appMount=mobile?'/app/mobile':'/app';

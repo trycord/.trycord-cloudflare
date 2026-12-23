@@ -158,9 +158,12 @@ console.log('\n--- isolated Observatory administration runtime ---');
                        '/app/mobile/admin/observatory', '/app/mobile/admin/observatory/']) {
     const page = await hit(route);
     const script = page.body.match(/src="(\/observatory-runtime\/assets\/[^"]+\.js)"/)?.[1];
-    const css = page.body.match(/href="(\/observatory-runtime\/assets\/[^"]+\.css)"/)?.[1];
+    const inline = page.body.match(/<style data-observatory-css="(\/observatory-runtime\/assets\/[^"]+\.css)">([\s\S]*?)<\/style>/);
+    const css = inline?.[1];
     if (page.status !== 200 || !exactHtml || page.body !== fs.readFileSync(exactHtml, 'utf8') ||
         !script || !css || !hashes[script.slice(runtime.length)] || !hashes[css.slice(runtime.length)] ||
+        !inline || createHash('sha256').update(inline[2]).digest('hex') !== hashes[css.slice(runtime.length)] ||
+        !page.csp.includes("style-src 'self' 'unsafe-inline'") ||
         !page.type.includes('text/html') || page.cache !== 'no-store' ||
         page.robots !== 'noindex, nofollow' || page.referrer !== 'no-referrer' || page.frame !== 'DENY' ||
         !page.csp.includes("script-src 'self'") || !page.csp.includes("frame-ancestors 'none'") ||
@@ -318,11 +321,35 @@ console.log('\n--- system-wide announcement surfaces ---');
   const homeModule = homepage.body.match(/src="(\/js\/home-announcements(?:\.[a-f0-9]+)?\.js)"/)?.[1];
   if (!homepage.body.includes('id="public-announcements" aria-label="Public announcements" hidden') || !homeModule || !(await hit(homeModule)).type.includes('javascript')) fail('Public homepage banner or script missing.');
   if (homepage.body.indexOf('id="public-announcements"') > homepage.body.indexOf('<header class="site-header">')) fail('Public banner is not at the top.');
+  if(homeModule){
+    const homeScript=await hit(homeModule);
+    const dependency=homeScript.body.match(/from '\.\/(announcement-banner\.([a-f0-9]{12})\.js)'/);
+    if(!dependency)fail('Public announcement dependency is not versioned.');
+    else { const script=await hit('/js/'+dependency[1]); if(script.status!==200||createHash('sha256').update(script.body).digest('hex').slice(0,12)!==dependency[2])fail('Public announcement dependency hash mismatch.'); }
+  }
+
   for (const route of ['/app/admin/announcements','/app/admin/announcements/','/app/mobile/admin/announcements','/app/mobile/admin/announcements/']) {
     const page = await hit(route);
     if (page.status !== 200 || !page.body.includes('id="manager-root"') || page.cache !== 'no-store' || page.frame !== 'DENY' || page.referrer !== 'no-referrer' || !page.robots.includes('noindex') || !page.csp.includes("script-src 'self'")) fail('Announcement manager route or security headers incorrect: ' + route);
+    const startup=page.body.match(/<script async src="(\/announcement-runtime\/manager-startup-([a-f0-9]{12})\.js)"><\/script>/);
+    if (!startup || page.body.includes('type="module"') || !page.body.includes('id="manager-retry"')) fail('Missing bounded classic manager startup: '+route);
+    else { const js=await hit(startup[1]); if(js.status!==200||!js.type.includes('javascript')||createHash('sha256').update(js.body).digest('hex').slice(0,12)!==startup[2]) fail('Manager startup bundle invalid: '+route); }
+    for(const name of ['announcement-surfaces.css','manager.css']){
+      const inline=page.body.match(new RegExp('<style data-announcement-manager-style="'+name.replace('.','\\.')+'">([\\s\\S]*?)<\\/style>'));
+      const asset=files.get('/announcement-runtime/'+name);
+      if(!inline || !asset || inline[1]!==fs.readFileSync(asset,'utf8')) fail('Missing exact inline manager stylesheet: '+name);
+    }
   }
-  for (const route of ['/app/','/app/mobile/']) if (!(await hit(route)).body.includes('src="/announcement-runtime/app-entry.js"')) fail('Missing system-wide app entry: ' + route);
+  for (const route of ['/app/','/app/mobile/']) {
+    const page = await hit(route);
+    const entry = page.body.match(/src="(\/announcement-runtime\/app-entry\.[a-f0-9]{12}\.js)"/)?.[1];
+    if (!entry || !page.body.includes('<style data-announcement-style>') || !page.body.includes('position:fixed;inset-block-start:')) { fail('Missing floating announcement entry or inline style: '+route); continue; }
+    const script = await hit(entry);
+    if (script.status !== 200 || !script.type.includes('javascript')) fail('Missing versioned announcement app script: '+entry);
+    for (const name of script.body.matchAll(/from '\.\/((?:announcement-banner|session)\.[a-f0-9]{12}\.js)'/g)) {
+      if ((await hit('/announcement-runtime/'+name[1])).status !== 200) fail('Missing versioned announcement dependency: '+name[1]);
+    }
+  }
   for (const name of ['app-entry.js','manager-entry.js','session.js','announcement-banner.js','announcement-manager.js','announcement-surfaces.css','app-banner.css','manager.css']) {
     const asset = await hit('/announcement-runtime/'+name);
     if (asset.status !== 200 || !/javascript|text\/css/.test(asset.type)) fail('Missing announcement asset: '+name);

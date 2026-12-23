@@ -99,9 +99,26 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     // homepage announcement read is strictly anonymous and leaks no private copy.
     const homepage=await open(devices['iPhone 13'],owner.token,origin+'/');
     await homepage.session.addCookies([{name:'fixture_only',value:'secret',url:origin}]);
-    await homepage.page.reload();
+    await Promise.all([homepage.page.waitForResponse(resp=>resp.url().endsWith('/api/announcements/public')),homepage.page.reload({waitUntil:'domcontentloaded'})]);
     const banner=homepage.page.locator('#public-announcements');
-    await banner.getByText('Maintenance <img src=x onerror=window.bad=true>').waitFor();
+    const beforeHeader=await homepage.page.locator('.site-header').boundingBox();
+    assert.equal(await banner.isVisible(),false);
+    await banner.evaluate(node=>{
+      const times=window.__toastTimes={started:performance.now()};
+      new MutationObserver(()=>{
+        const card=node.querySelector('.tc-system-banner');
+        if(card && times.shown===undefined)times.shown=performance.now();
+        if(card?.dataset.phase==='exit' && times.fading===undefined)times.fading=performance.now();
+        if(!card && times.shown!==undefined && times.hidden===undefined)times.hidden=performance.now();
+      }).observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['data-phase','hidden']});
+    });
+    await homepage.page.waitForTimeout(3000);
+    assert.equal(await banner.isVisible(),false);
+    await banner.getByText('Maintenance <img src=x onerror=window.bad=true>').waitFor({timeout:3000});
+    assert.equal(await banner.evaluate(node=>getComputedStyle(node).position),'fixed');
+    const afterHeader=await homepage.page.locator('.site-header').boundingBox();
+    assert.equal(afterHeader.y,beforeHeader.y);
+    assert.equal(afterHeader.height,beforeHeader.height);
     assert.equal(await banner.getByText('Signed-in-only maintenance').count(),0);
     assert.equal(await banner.locator('img').count(),0);
     assert.equal(await homepage.page.evaluate(()=>window.bad),undefined);
@@ -109,9 +126,17 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     const publicRequest=homepage.requests.find(req=>req.url().endsWith('/api/announcements/public'));
     const headers=await publicRequest.allHeaders();
     assert.equal(headers.authorization,undefined);assert.equal(headers.cookie,undefined);
-    assert.ok(await banner.evaluate(node=>node.getBoundingClientRect().top<=document.querySelector('.site-header').getBoundingClientRect().top));
+    assert.ok(await banner.evaluate(node=>node.getBoundingClientRect().top>=0 && node.getBoundingClientRect().top<80));
     assert.ok(await homepage.page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1));
     if(process.env.TRYCORD_CAPTURE)await homepage.page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'xss-escaped-test.png')});
+    await banner.waitFor({state:'hidden',timeout:7000});
+    const timings=await homepage.page.evaluate(()=>window.__toastTimes);
+    assert.ok(timings.shown-timings.started>=3000 && timings.shown-timings.started<=5500,JSON.stringify(timings));
+    assert.ok(timings.fading-timings.shown>=4900 && timings.fading-timings.shown<=6500,JSON.stringify(timings));
+    assert.ok(timings.hidden-timings.fading>=150 && timings.hidden-timings.fading<=1000,JSON.stringify(timings));
+    await homepage.page.evaluate(()=>window.dispatchEvent(new Event('trycord:announcements-changed')));
+    await homepage.page.waitForTimeout(4500);
+    assert.equal(await banner.isVisible(),false);
     // A readable fictional example for the design preview, separate from the
     // hostile test input. This still writes only to the disposable backend.
     const demo='Example: Scheduled maintenance on Saturday, 02:00–02:15 UTC.';
@@ -120,6 +145,11 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await homepage.page.reload();
     await banner.getByText(demo).waitFor();
     if(process.env.TRYCORD_CAPTURE)await homepage.page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'mobile-homepage.png')});
+    await banner.getByRole('button',{name:'Dismiss announcement'}).click();
+    assert.equal(await banner.isVisible(),false);
+    await homepage.page.evaluate(()=>window.dispatchEvent(new Event('trycord:announcements-changed')));
+    await homepage.page.waitForTimeout(4500);
+    assert.equal(await banner.isVisible(),false);
     const publicDesktop=await open({viewport:{width:1440,height:1000}},null,origin+'/');
     await publicDesktop.page.locator('#public-announcements').getByText(demo).waitFor();
     if(process.env.TRYCORD_CAPTURE)await publicDesktop.page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'desktop-homepage.png')});
@@ -135,9 +165,10 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     assert.equal(await appBanner.getByText(demo).count(),1);
     if(process.env.TRYCORD_CAPTURE)await app.page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'desktop-app.png')});
     const native=await open(devices['iPhone 13'],member.token,origin+'/app/mobile/dms');
-    const nativeBanner=native.page.locator('.m-chrome__top > .tc-system-banners');
+    const nativeBanner=native.page.locator('body > .tc-system-banners');
     await nativeBanner.getByText('Signed-in-only maintenance').waitFor({timeout:15000});
     assert.ok(await native.page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1));
+    assert.equal(await nativeBanner.evaluate(node=>getComputedStyle(node).position),'fixed');
     if(process.env.TRYCORD_CAPTURE)await native.page.screenshot({path:path.join(process.env.TRYCORD_CAPTURE,'mobile-app.png')});
 
     const mobile=await open(devices['iPhone 13'],owner.token,origin+'/app/mobile/admin/announcements/');

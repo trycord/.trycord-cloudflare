@@ -2503,19 +2503,36 @@ body {
 }
 
 </style>
-  <style data-home-style="home-announcements.b2f9d6d6dcb4.css">
-#public-announcements[hidden]{display:none!important}
-#public-announcements{display:grid;max-height:30dvh;overflow:auto;background:var(--public-panel,#18181d)}
-#public-announcements .tc-system-banner{--notice-accent:var(--public-ember,#ff4d24);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem .8rem;padding:.7rem max(1.25rem,env(safe-area-inset-left));border-block-end:1px solid color-mix(in srgb,var(--notice-accent) 48%,var(--public-line,#454750));background:color-mix(in srgb,var(--notice-accent) 12%,var(--public-panel,#18181d));color:var(--public-ink,#f7f7f7);font-size:.875rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
-#public-announcements .tc-system-banner[data-level="warning"]{--notice-accent:#e5ad56}
-#public-announcements .tc-system-banner[data-level="critical"]{--notice-accent:#ff8a84}
-#public-announcements .tc-system-banner strong{color:var(--notice-accent)}
-#public-announcements a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
-:root[data-theme="light"] #public-announcements .tc-system-banner[data-level="warning"]{--notice-accent:#835300}
-:root[data-theme="light"] #public-announcements .tc-system-banner[data-level="critical"]{--notice-accent:#aa2424}
-:root[data-theme="light"] #public-announcements .tc-system-banner[data-level="info"]{--notice-accent:#ad3017}
-@media(max-width:600px){#public-announcements .tc-system-banner{justify-content:flex-start;padding-inline:max(.75rem,env(safe-area-inset-left))}}
-@media(forced-colors:active){#public-announcements .tc-system-banner{border:1px solid CanvasText;background:Canvas;color:CanvasText}#public-announcements .tc-system-banner strong{color:CanvasText}}
+  <style data-home-style="home-announcements.4a0f1e8276a6.css">
+/* Floating Emberglass notices. Fixed positioning never changes app geometry. */
+.tc-system-banners[hidden],#public-announcements[hidden]{display:none!important}
+.tc-system-banners,#public-announcements{position:fixed;inset-block-start:calc(env(safe-area-inset-top,0px) + 12px);inset-inline:0;margin-inline:auto;display:grid;gap:8px;width:min(34rem,calc(100% - 24px));max-height:min(42dvh,26rem);overflow:auto;overscroll-behavior:contain;z-index:35;pointer-events:none;background:transparent;box-sizing:border-box;padding:2px;scrollbar-width:thin}
+#public-announcements{z-index:70}
+.tc-system-banner{--notice-accent:var(--brand,var(--m-brand,var(--public-ember,#ff4d24)));--notice-base:var(--surface,var(--m-card,var(--public-panel,#22242b)));display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem;min-width:0;padding:.75rem .75rem .75rem 1rem;border:1px solid color-mix(in srgb,var(--notice-accent) 24%,var(--edge,var(--m-line,var(--public-line,#454750))));border-radius:16px;background:color-mix(in srgb,var(--notice-base) 90%,transparent);backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);box-shadow:0 12px 30px #0003,inset 0 1px 0 #ffffff0f;color:var(--text,var(--m-ink,var(--public-ink,#f7f7f7)));font:inherit;font-size:.875rem;line-height:1.45;overflow-wrap:anywhere;pointer-events:auto}
+.tc-announcement-copy{min-width:0;display:grid;gap:.2rem}
+.tc-announcement-copy strong{display:flex;align-items:center;gap:.45rem;color:var(--notice-accent);font-size:.77rem;letter-spacing:.02em}
+.tc-announcement-copy strong::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.tc-announcement-message{white-space:pre-wrap}
+.tc-system-banner[data-level="warning"]{--notice-accent:var(--warn,var(--m-warn,#f5b94e))}
+.tc-system-banner[data-level="critical"]{--notice-accent:var(--bad,var(--m-danger,#ff8a84))}
+.tc-system-banner a{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:.2em;width:fit-content}
+.tc-announcement-close{width:36px;height:36px;flex:none;display:grid;place-items:center;margin:-.2rem -.2rem 0 0;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:1.5rem;line-height:1;cursor:pointer}
+.tc-announcement-close:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+.tc-announcement-close:focus-visible,.tc-system-banner a:focus-visible{outline:2px solid var(--notice-accent);outline-offset:2px}
+.tc-system-banner[data-phase="enter"]{animation:tc-announcement-in 200ms ease-out both}
+.tc-system-banner[data-phase="exit"]{animation:tc-announcement-out 200ms ease-in both;pointer-events:none}
+@keyframes tc-announcement-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tc-announcement-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
+:root[data-theme="light"] .tc-system-banner{--notice-accent:#ad3017}
+:root[data-theme="light"] .tc-system-banner[data-level="warning"]{--notice-accent:#835300}
+:root[data-theme="light"] .tc-system-banner[data-level="critical"]{--notice-accent:#aa2424}
+:root[data-theme="light"] .tc-system-banner{box-shadow:0 10px 24px #291b151a,inset 0 1px 0 #fff8}
+:root[data-visual-panels="solid"] .tc-system-banner,:root[data-visual-effects="minimal"] .tc-system-banner,:root[data-visual-contrast="high"] .tc-system-banner{background:var(--notice-base);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-visual-motion="reduced"] .tc-system-banner,:root[data-motion="reduced"] .tc-system-banner{animation:none}
+:root[data-visual-motion="reduced"] .tc-system-banner[data-phase="exit"],:root[data-motion="reduced"] .tc-system-banner[data-phase="exit"]{opacity:0}
+@media(prefers-reduced-motion:reduce){.tc-system-banner{animation:none!important}.tc-system-banner[data-phase="exit"]{opacity:0}}
+@media(max-width:600px){.tc-announcement-close{width:44px;height:44px}.tc-system-banner{padding:.65rem .6rem .65rem .8rem}}
+@media(forced-colors:active){.tc-system-banner{border:1px solid CanvasText;background:Canvas;color:CanvasText;backdrop-filter:none}.tc-announcement-copy strong{color:CanvasText}}
 
 </style>
 </head>
@@ -2808,7 +2825,7 @@ body {
   </footer>
 
   <script src="/js/public-api.24bc332ffae3.js"></script>
-  <script type="module" src="/js/home-announcements.cc962fc7bc2d.js"></script>
+  <script type="module" src="/js/home-announcements.80f799791fd6.js"></script>
   <script src="/js/site.cbec5df9877d.js"></script>
   <script defer src="/js/live-demos.f762953c841a.js"></script>
   <script defer src="/js/public-tour.5eafa75849d8.js"></script>

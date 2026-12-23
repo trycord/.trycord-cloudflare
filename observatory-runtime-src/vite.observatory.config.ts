@@ -1,4 +1,5 @@
 import {fileURLToPath} from 'node:url';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 const root=fileURLToPath(new URL('.',import.meta.url));
@@ -26,6 +27,19 @@ export default defineConfig({
     if(/[/\\](?:activities|games|aether|relay|three)[/\\]/i.test(module.id)||/[/\\]src[/\\]app[/\\]App\.tsx$/.test(module.id))
       this.error('Non-Observatory module: '+module.id);
     if(/[/\\]packages[/\\]/.test(module.id)&&! /[/\\]packages[/\\](?:icons|dom|theme)\.js$/.test(module.id))this.error('Non-Observatory shared adapter: '+module.id);
+  },
+  closeBundle(){
+    // The operator document must remain styled even when Safari/cache/network
+    // drops its stylesheet subrequest. Inline the exact emitted CSS; retain
+    // its fingerprinted file for earlier documents and release checks.
+    const output=root+'dist-observatory/';
+    const htmlPath=output+'observatory-only.html';
+    const html=readFileSync(htmlPath,'utf8');
+    const link=/<link rel="stylesheet" crossorigin href="(\/observatory-runtime\/(assets\/[^"]+\.css))">/.exec(html);
+    if(!link)throw new Error('Missing isolated Observatory stylesheet link');
+    const css=readFileSync(output+link[2],'utf8');
+    if(/<\/style/i.test(css)||/url\((?!["']?data:)/i.test(css))throw new Error('Observatory stylesheet cannot be embedded without reviewing URL/style escaping');
+    writeFileSync(htmlPath,html.replace(link[0],()=>'<style data-observatory-css="'+link[1]+'">'+css+'</style>'));
   },
   generateBundle(_options,bundle){
     const paths=new Set<string>();

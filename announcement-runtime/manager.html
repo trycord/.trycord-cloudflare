@@ -5,8 +5,14 @@
 <title>System announcements | Trycord Admin</title>
 <link rel="stylesheet" href="/announcement-runtime/announcement-surfaces.css">
 <link rel="stylesheet" href="/announcement-runtime/manager.css">
-<script type="module" src="/announcement-runtime/manager-entry.js"></script>
 </head><body><main class="tc-manager">
-<header class="tc-manager-heading"><a id="manager-back" href="/app/admin">← Administration</a><h1>Announcements</h1><p id="manager-target" role="status">Connecting to Trycord…</p></header>
+<header class="tc-manager-heading"><a id="manager-back" href="/app/admin">← Administration</a><h1>Announcements</h1>
+<p id="manager-target" role="status" data-state="loading">The announcement editor is loading.</p>
+<p id="manager-help">If the editor does not appear, retry loading or return to Administration.</p>
+<a id="manager-retry" href="">Retry loading</a>
+<noscript><p>JavaScript is required to open the announcement editor.</p></noscript>
+</header>
 <div id="manager-root"></div>
-</main></body></html>
+</main>
+<script async src="/announcement-runtime/manager-startup-c33b6b2d169a.js"></script>
+</body></html>
