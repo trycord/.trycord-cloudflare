@@ -56,9 +56,9 @@ function Observatory(){
    return ()=>{stopped=true;controller.abort();window.removeEventListener('storage',changed);observeSessionRejection(()=>{});};
  },[]);
  return <main className="observatory-shell">
-  <header className="observatory-top"><a className="observatory-brand" href={mount+'/admin'}><span aria-hidden="true">◀</span> Trycord Admin</a><span>Observatory</span></header>
-  <div className="observatory-intro"><p className="tb-kicker">Feather · System performance</p><h1>Live Observatory</h1><p>Monitor and configure the connected backend.</p>{state.origin?<p className="observatory-origin">Instance: <code>{state.origin}</code> · pinned for this session</p>:null}</div>
-  {state.ready?<AdminConfiguration routeArea="limits" />:<section className="observatory-gate" role="status"><p>{state.message}</p><a className="ui-button ui-button--quiet" href={mount+'/'}>Return to Trycord</a><button type="button" className="ui-button ui-button--quiet" onClick={()=>location.reload()}>Retry</button></section>}
+  <header className="observatory-top"><a className="observatory-brand" href={mount+'/admin'}><span aria-hidden="true">←</span> Trycord Admin</a><span className="observatory-top-label">Infrastructure / Observatory</span></header>
+  <div className="observatory-intro"><p className="tb-kicker">Feather · System performance</p><h1>Live Observatory</h1>{state.origin?<p className="observatory-origin">Instance: <code>{state.origin}</code> · pinned for this session</p>:null}</div>
+  {state.ready?<AdminConfiguration routeArea="limits" observatory />:<section className="observatory-gate" role="status"><p>{state.message}</p><a className="ui-button ui-button--quiet" href={mount+'/'}>Return to Trycord</a><button type="button" className="ui-button ui-button--quiet" onClick={()=>location.reload()}>Retry</button></section>}
  </main>;
 }
 createRoot(document.getElementById('root')!).render(<Observatory/>);
