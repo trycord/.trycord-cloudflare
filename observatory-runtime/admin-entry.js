@@ -3,18 +3,43 @@
 (() => {
   const ID = 'tc-observatory-entry';
   const TOOL = 'tc-observatory-tool';
+  const QUICK = 'tc-observatory-quick';
   const selector = 'section[aria-label="Limits and performance"], section[aria-label="Configuration workspace"]';
   let scheduled = false;
   function sync() {
     scheduled = false;
     const existing = document.getElementById(ID);
     const oldTool = document.getElementById(TOOL);
+    const oldQuick = document.getElementById(QUICK);
     if (!/^\/app(?:\/mobile)?\/admin(?:\/|$)/.test(location.pathname)) {
-      existing?.remove(); oldTool?.remove(); return;
+      existing?.remove(); oldTool?.remove(); oldQuick?.remove(); return;
     }
     const mobile = /^\/app\/mobile\//.test(location.pathname);
     const href = mobile ? '/app/mobile/admin/observatory/' : '/app/admin/observatory/';
     const root = document.querySelector('#root, #app');
+    // The responsive admin landing shows only categories, not their tools.
+    // Use the existing permission-filtered Infrastructure category as proof;
+    // keep the normal nested link and add exactly one direct entry here.
+    const categoryList = root?.querySelector('nav[aria-label="Administration sections"] .ta-category-list');
+    const infrastructure = categoryList && Array.from(categoryList.querySelectorAll(':scope > li > a')).find(link => {
+      const address = new URL(link.href, location.href);
+      return address.origin === location.origin && address.searchParams.get('tools') === 'infrastructure';
+    });
+    const categoryItem = infrastructure?.closest('li');
+    if (!categoryItem || !categoryList) oldQuick?.remove();
+    else if (!categoryList.querySelector('a[data-observatory-native-quick]') && oldQuick?.parentElement !== categoryList) {
+      oldQuick?.remove();
+      const quick = categoryItem.cloneNode(true);
+      quick.id = QUICK;
+      const link = quick.querySelector('a');
+      link.href = href;
+      link.dataset.external = 'true';
+      link.setAttribute('aria-label', 'Observatory');
+      link.removeAttribute('aria-current');
+      const label = link.querySelector('strong');
+      if (label) label.textContent = 'Observatory';
+      categoryList.prepend(quick);
+    } else if (categoryList.querySelector('a[data-observatory-native-quick]')) oldQuick?.remove();
     // Diagnostics is rendered by the desktop tool index only for platform
     // administrators. Never make this a generic public navigation link.
     const diagnostic = root?.querySelector('nav[aria-label="Administration sections"] a[aria-label="Diagnostics"]');
