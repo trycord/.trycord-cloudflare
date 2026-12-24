@@ -1,18 +1,20 @@
 {
-  "productCommit": "5aeeb9f80bc02700a976f766b481511b00afadfc",
-  "scope": "Observatory admin only; dashboard-managed supervised restart policy, shared appearance and telemetry",
+  "productCommit": "c8020f93d8daeb0ecde86a6a0a390df846278d26",
+  "scope": "Observatory admin only; bounded local CPU stress lab and staged Trycord performance boost",
   "sha256": {
     "admin-entry.js": "7327eef04a15b5af23aa2f4bc52618c783d3d04b8d58b8b6892cdbe8e87afe56",
+    "assets/observatory-only-BxmEb34P.css": "857854857cd8949e6f76515c0d5b108c60c442a19b5d179fd0fecefd494418f4",
     "assets/observatory-only-C6bI5LFm.js": "af1cca3f519734ff97edeac49e57861b1170b76dc5181b05994056af41b50192",
     "assets/observatory-only-CKI352ho.css": "eb804a3aba7a26b8c1f7e1b7c750119f24c76f457ba357b08ccc661df19c0dc3",
     "assets/observatory-only-CRB1UcWD.js": "94a777241cee24cbc5207b9de869094d923f0553f03ccf2e67ee2c3bf4d35407",
     "assets/observatory-only-DIRmXDEo.js": "8b1e29c756088c2ef06bc2f2b76897b2b0b07b9219ef368c6998e510660ddc10",
     "assets/observatory-only-DOPqwyW6.css": "584a31e6a6106a5eeed420a884d071755ae719e13c8d07fedcb4c6bbd6aa8033",
+    "assets/observatory-only-HfxvRSXv.js": "14a11c592a7c9b485e0e62bd79b45d41d4351f7f2b3039e4e665c7172d6596f6",
     "assets/observatory-only-IC2WLLhq.js": "869cfafe87f4d817dd6ba54c5d6aacdb08d13d8a19d9bc9984684ac9c724438d",
     "assets/observatory-only-fhGt637e.js": "56634f2d2005456e7348f1398609351210c5b4764a9cd6fb75bae06a9f85c8e8",
     "assets/observatory-only-rRbBt4Vk.css": "7291fe5100e116b9e039d5b36eb403c74f5a3b868c7ef2cefef9a4ff748b66b3",
-    "module-inventory.json": "f61cd95f235963d2c3189bc71f2f95a9cf15abf398b160877ca6caf3fb8a1912",
-    "observatory-only.html": "2d24a828568e64b04298d61d1e1a0cf5d516b9f5a042d5d0502928147b63a340"
+    "module-inventory.json": "2e68cb27ae65289184edbd80a3ab9f03732bab8cd36bb209a33e1d8d83cf9763",
+    "observatory-only.html": "35658d32946e8b37074583f0181df444bd98a45328a24adc29a317def7f577c2"
   },
   "navigationProductCommit": "65ab277bcfde9a8bb3509fe83ddd735969b964e1"
 }

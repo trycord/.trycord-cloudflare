@@ -25,6 +25,7 @@
   "src/platform/visualPreferences.ts",
   "src/screens/AdminBackendRestart.tsx",
   "src/screens/AdminConfiguration.tsx",
+  "src/screens/AdminStressTest.tsx",
   "src/screens/RuntimeGraphs.tsx",
   "src/screens/RuntimeMetricsPanel.tsx",
   "src/screens/RuntimeUtilization.tsx",
