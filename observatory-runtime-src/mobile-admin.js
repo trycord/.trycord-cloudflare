@@ -7,6 +7,8 @@
 // diagnostics, backups, Continuum and the public page editor. A reader who is
 // not an operator is told so once, by the server's own answer.
 
+import { blocksToSource, sourceToBlocks } from '../../../js/features/pageSource.js';
+import { pageOperatorPrompts } from '../../../js/features/pageOperatorPrompts.js';
 import { avatar } from '../../../js/ui/primitives.js';
 import { nameOf } from '../../../packages/store.js';
 import { navigate, path } from '../../../packages/nav.js';
@@ -876,7 +878,7 @@ async function pages(host) {
           title: entry.title || entry.route,
           sub: entry.route + (entry.publishedAt ? ' · published ' + when(entry.publishedAt) : ' · draft'),
           chevron: true,
-          onClick: () => pageEditor(host, entry.route, paint),
+          onClick: () => pageEditor(host, entry.route),
         }))
         : [emptyState('file-text', 'No public pages', 'The pages this instance serves appear here.')]));
     } catch (error) {
@@ -886,53 +888,86 @@ async function pages(host) {
   await paint();
 }
 
-async function pageEditor(host, route, back) {
+async function pageEditor(host, route) {
   clear(host);
   host.appendChild(hold());
-  const current = await Api.adminPage(route);
+  let current;
+  try { current = await Api.adminPage(route); }
+  catch (error) { clear(host); host.appendChild(failure(error, () => pageEditor(host, route))); return; }
   clear(host);
-  host.appendChild(el('button', { class: 'm-go m-go--quiet', type: 'button', onClick: () => back() }, 'Back to the pages'));
+  host.appendChild(el('button', { class: 'm-go m-go--quiet', type: 'button', onClick: () => { clear(host); void pages(host); } }, 'Back to the pages'));
   host.appendChild(cardOf('/' + route, [
-    fact('State', current.publishedAt ? 'published' : 'draft'),
+    fact('State', current.status === 'PUBLISHED' ? 'published' : 'draft'),
     fact('Legal page', current.legal ? 'yes — publishing asks for the route' : 'no'),
   ]));
-  const body = el('textarea', { class: 'm-area', rows: '10', 'aria-label': 'The page body' }, current.body || current.draft || '');
-  host.appendChild(cardOf('The body', [field('HTML', body)]));
-
+  const title = el('input', { class: 'm-input', type: 'text', 'aria-label': 'Page title' });
+  title.value = current.title;
+  const body = el('textarea', { class: 'm-area', rows: '10', 'aria-label': 'The page body' });
+  body.value = blocksToSource(current.draft?.length ? current.draft : current.published || []);
+  let savedSource = body.value;
+  host.appendChild(cardOf('The body', [field('Title', title), field('Page source', body)]));
+  const notice = el('p', { role: 'status' });
   const save = el('button', { class: 'm-go', type: 'button' }, 'Save the draft');
+  const publish = el('button', { class: 'm-go m-go--block', type: 'button' }, 'Publish draft');
+  let busy = false;
+
+  function parse() {
+    const parsed = sourceToBlocks(body.value);
+    if (!title.value.trim() || !parsed.blocks.length || parsed.errors.length) {
+      throw new Error(parsed.errors.map(error => error.message || String(error)).join(' ') || 'Enter a title and valid page content.');
+    }
+    return parsed.blocks;
+  }
+  async function checkCurrent() {
+    const fresh = await Api.adminPage(route);
+    if (fresh.draftAt !== current.draftAt || fresh.title !== current.title || JSON.stringify(fresh.draft) !== JSON.stringify(current.draft)) {
+      throw new Error('Someone changed the draft. Copy your edits and reopen the saved version.');
+    }
+  }
+  async function saveDraft(blocks) {
+    await checkCurrent();
+    current = await Api.savePageDraft(route, { title: title.value.trim(), body: blocks });
+    title.value = current.title;
+    savedSource = body.value = blocksToSource(current.draft);
+  }
+  function working(value) {
+    busy = value;
+    save.disabled = publish.disabled = body.disabled = title.disabled = value;
+  }
+  function report(error) { notice.textContent = error.message || String(error); failed(error); }
   save.addEventListener('click', async () => {
-    save.disabled = true;
+    if (busy) return;
+    working(true); notice.textContent = '';
     try {
-      await Api.savePageDraft(route, { body: body.value });
-      toast('Draft saved');
-      save.disabled = false;
-    } catch (error) { failed(error); save.disabled = false; }
+      await saveDraft(parse());
+      notice.textContent = 'Draft saved. The public page has not changed.';
+    } catch (error) { report(error); }
+    finally { working(false); }
   });
 
-  const publish = el('button', { class: 'm-go m-go--block', type: 'button' }, 'Publish');
   publish.addEventListener('click', async () => {
-    let confirmRoute = true;
-    if (current.legal) {
-      const typed = window.prompt('Type the route to confirm publishing: ' + route);
-      if (typed === null) return;
-      if (typed !== route) {
-        toast('The route did not match, so nothing was published', { type: 'danger' });
-        return;
-      }
-      confirmRoute = typed;
-    }
-    publish.disabled = true;
+    if (busy) return;
+    working(true); notice.textContent = '';
     try {
-      await Api.savePageDraft(route, { body: body.value });
-      await Api.publishPage(route, confirmRoute);
+      const blocks = parse();
+      if (current.legal && pageOperatorPrompts(blocks).length) throw new Error('Remove the remaining operator instructions before publishing.');
+      if (!(await confirm({ title: 'Publish /' + route + '?', text: 'Visitors will see this revision. The previous version stays in history.', confirmLabel: 'Publish' }))) return;
+      if (current.legal) {
+        const typed = window.prompt('Type the route to confirm publishing: ' + route);
+        if (typed === null) return;
+        if (typed.trim() !== route) throw new Error('The route did not match, so nothing was published.');
+      }
+      if (body.value !== savedSource || title.value.trim() !== current.title || !current.draft?.length) await saveDraft(blocks);
+      else await checkCurrent();
+      current = await Api.publishPage(route, route);
+      savedSource = body.value = blocksToSource(current.draft);
+      title.value = current.title;
+      notice.textContent = 'Published /' + route;
       toast('Published /' + route);
-      await back();
-    } catch (error) {
-      failed(error);
-      publish.disabled = false;
-    }
+    } catch (error) { report(error); }
+    finally { working(false); }
   });
-  host.appendChild(cardOf('What next', [save, publish]));
+  host.appendChild(cardOf('What next', [notice, save, publish]));
 }
 
 const SECTIONS = {
