@@ -48,6 +48,7 @@ const CLIENT_TOAST_REF = 'ff5ddc356c7ab27f4aa30086dc3357c3f30c0881';
 const MARKETPLACE_BUILDER_REF = 'aac20e1d2445f7f8f13adaf3f6cf27350bc4f71b';
 const PAGE_RELIABILITY_REF = '4e4cfedd50dad9b8757ea779e8b7b780dd14aec2';
 const PAGE_PUBLISH_REF = 'c3a7e0cdf4a819b4e82a8ece792ad69b2f139c90';
+const CUSTOM_HTML_REF = 'fdae27eac1c28d967a915b3b8ae819741c18a97d';
 const ADMIN_FEATURE_SWITCHES_REF = 'da68822452cacb6ee383c4ac44339e8ebb36ead3';
 const REF = process.env.TRYCORD_REF || DEPLOY_REF;
 const AUTH_STYLE_REF = '9755509bb19d2d439e6fd9335ad594fe631dc5ba';
@@ -392,6 +393,12 @@ function buildClient() {
       'frontend/src/screens/AdminPublicPages.tsx', 'frontend/js/features/pageOperatorPrompts.js',
       'frontend/release-names.json', 'backend/package.json',
       'public/js/public-api.js', 'public/js/site.js',
+    ]);
+    stagePatch('isolated Custom HTML blocks RC19', PAGE_PUBLISH_REF, CUSTOM_HTML_REF, [
+      'frontend/js/features/pageSource.js', 'frontend/js/features/pageOperatorPrompts.js',
+      'frontend/src/screens/AdminPageBlockEditor.tsx', 'frontend/src/screens/AdminPageBlocks.tsx',
+      'frontend/src/screens/AdminPublicPages.tsx', 'frontend/release-names.json', 'backend/package.json',
+      'public/js/site.js', 'public/support.html', 'public/css/site.css',
     ]);
     const nativeObservatory = fs.readFileSync(path.join(ROOT, 'patches', 'observatory-native-navigation.patch'));
     execFileSync('git', ['-C', SRC, 'apply', '--check', '--index'], { input: nativeObservatory });
@@ -834,7 +841,7 @@ try {
 fs.writeFileSync(
   path.join(DIST, 'build-info.json'),
   JSON.stringify({ ref: REF, commit: head, releaseVersion: JSON.parse(fs.readFileSync(path.join(SRC, 'backend', 'package.json'), 'utf8')).version, ...(REF === COMPATIBLE_REF ? { authStyleCommit: AUTH_STYLE_REF, authMotionCommit: AUTH_MOTION_REF, startupCommit: STARTUP_REF, logoCommit: LOGO_REF, voiceOccupantsCommit: OCCUPANTS_REF, workspaceLoadCommit: WORKSPACE_LOAD_REF, expansionCommit: EXPANSION_REF, settingsCommit: SETTINGS_REF, showcaseCommit: SHOWCASE_REF, homeMediaCommit: HOME_MEDIA_REF, homeCopyCommit: HOME_COPY_REF, federatedRailCommit: FEDERATED_RAIL_REF, hostedPickerCommit: HOSTED_PICKER_REF, homeHeadlineCommit: HOME_HEADLINE_REF, authExperienceCommit: AUTH_EXPERIENCE_REF, appPolishCommit: APP_POLISH_REF, adminFederationCommit: ADMIN_FEDERATION_REF, botInstallCommit: BOT_INSTALL_REF, mobileInboxCommit: MOBILE_INBOX_REF, settingsUxCommit: SETTINGS_UX_REF, dmBubblesCommit: DM_BUBBLES_REF, earnedBadgesCommit: EARNED_BADGES_REF, emberRestoreCommit: EMBER_RESTORE_REF, parityRestoreCommit: PARITY_RESTORE_REF, glassRangeCommit: GLASS_RANGE_REF, encryptionContinuationCommit: ENCRYPTION_CONTINUATION_REF, canonicalAdminCommit: CANONICAL_ADMIN_REF, fullBleedDmCommit: FULL_BLEED_DM_REF, adminRemakeCommit: ADMIN_REMAKE_REF, loadingAdminEntryCommit: LOADING_AND_ADMIN_ENTRY_REF, voiceEntryCommit: VOICE_ENTRY_REF, mobilePolishCommit: MOBILE_POLISH_REF, adminAccessCommit: ADMIN_ACCESS_REF, adminVisualCommit: ADMIN_VISUAL_REF, sketchCommit: SKETCH_REF, templatesCommit: TEMPLATES_REF, profileAmbienceCommit: PROFILE_AMBIENCE_REF, appearancePresetsCommit: APPEARANCE_PRESETS_REF, visualControlsCommit: VISUAL_CONTROLS_REF, typedHeadlineCommit: TYPED_HEADLINE_REF, editorialSiteCommit: EDITORIAL_SITE_REF, recoveryCommit: RECOVERY_REF, glassRefinementCommit: GLASS_REFINEMENT_REF, connectionReviewCommit: CONNECTION_REVIEW_REF, demoPolishCommit: DEMO_POLISH_REF, standalonePortalCommit: STANDALONE_PORTAL_REF, rc3Commit: RC3_REF, rc4Commit: RC4_REF, rc5Commit: RC5_REF, rc6Commit: RC6_REF, rc7Commit: RC7_REF, rc8Commit: RC8_REF, ...(RC9_REF ? { rc9Commit: RC9_REF } : {}), rc10Commit: RC10_REF, rc11Commit: RC11_REF, rc12Commit: RC12_REF, rc13Commit: RC13_REF, rc14Commit: RC14_REF, adminClientCommit: ADMIN_CLIENT_REF } : {}),
-    ...(REF === DEPLOY_REF ? { webRefinementsCommit: WEB_REFINEMENTS_REF, appPortalCommit: STANDALONE_APP_PORTAL_REF, pageReliabilityCommit: PAGE_RELIABILITY_REF, pagePublishCommit: PAGE_PUBLISH_REF } : {}),
+    ...(REF === DEPLOY_REF ? { webRefinementsCommit: WEB_REFINEMENTS_REF, appPortalCommit: STANDALONE_APP_PORTAL_REF, pageReliabilityCommit: PAGE_RELIABILITY_REF, pagePublishCommit: PAGE_PUBLISH_REF, customHtmlCommit: CUSTOM_HTML_REF } : {}),
     builtAt: new Date().toISOString() }, null, 2) + '\n',
 );
 

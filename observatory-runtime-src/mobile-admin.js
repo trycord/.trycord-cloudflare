@@ -907,6 +907,13 @@ async function pageEditor(host, route) {
   let savedSource = body.value;
   host.appendChild(cardOf('The body', [field('Title', title), field('Page source', body)]));
   const notice = el('p', { role: 'status' });
+  const addHtml = el('button', {class:'m-go m-go--quiet',type:'button'}, 'Add Custom HTML');
+  const preview = el('button', {class:'m-go m-go--quiet',type:'button'}, 'Preview draft');
+  const rendered = el('div', {'aria-label':'Rendered draft preview'});
+  addHtml.addEventListener('click', () => {
+    body.value = [body.value.trimEnd(), blocksToSource([{type:'custom-html', html:'<section class="card"><h2>Section title</h2><p>Write your content here.</p></section>',css:'.card{padding:16px;border:1px solid var(--tc-border);border-radius:var(--tc-radius-lg);background:var(--tc-surface)}',height:480}])].filter(Boolean).join('\n\n');
+    body.focus(); queuePreview();
+  });
   const save = el('button', { class: 'm-go', type: 'button' }, 'Save the draft');
   const publish = el('button', { class: 'm-go m-go--block', type: 'button' }, 'Publish draft');
   let busy = false;
@@ -932,9 +939,29 @@ async function pageEditor(host, route) {
   }
   function working(value) {
     busy = value;
-    save.disabled = publish.disabled = body.disabled = title.disabled = value;
+    save.disabled = publish.disabled = preview.disabled = addHtml.disabled = body.disabled = title.disabled = value;
   }
   function report(error) { notice.textContent = error.message || String(error); failed(error); }
+  let previewTimer, previewGeneration = 0;
+  async function renderPreview() {
+    const generation = ++previewGeneration;
+    try {
+      const blocks = parse();
+      const result = await Api.savePageDraft(route, { preview:true,body:blocks });
+      if (generation !== previewGeneration || !host.isConnected || typeof result.html !== 'string') return;
+      const frame = el('iframe', { title:'Rendered page preview', sandbox:'', referrerpolicy:'no-referrer', width:'100%', height:'520' });
+      frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; frame-src &apos;self&apos; about:"><style>body{font:1rem/1.6 system-ui;margin:.75rem;overflow-wrap:anywhere}iframe{border:0;max-width:100%}pre{white-space:pre-wrap}</style>' + result.html;
+      rendered.replaceChildren(frame);
+    } catch (error) {
+      if (generation === previewGeneration) rendered.replaceChildren(el('p',{role:'alert'},error.message || String(error)));
+    }
+  }
+  function queuePreview() {
+    clearTimeout(previewTimer); ++previewGeneration;
+    if (body.value.includes('custom-html')) previewTimer = setTimeout(() => { if (!busy && host.isConnected) void renderPreview(); }, 600);
+  }
+  body.addEventListener('input', queuePreview);
+  preview.addEventListener('click', () => { clearTimeout(previewTimer); void renderPreview(); });
   save.addEventListener('click', async () => {
     if (busy) return;
     working(true); notice.textContent = '';
@@ -967,7 +994,8 @@ async function pageEditor(host, route) {
     } catch (error) { report(error); }
     finally { working(false); }
   });
-  host.appendChild(cardOf('What next', [notice, save, publish]));
+  host.appendChild(cardOf('What next', [notice, addHtml, preview, rendered, save, publish]));
+  queuePreview();
 }
 
 const SECTIONS = {
