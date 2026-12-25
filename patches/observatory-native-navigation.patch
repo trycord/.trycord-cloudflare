@@ -1,0 +1,42 @@
+--- a/frontend/src/screens/PlatformAdmin.tsx
++++ b/frontend/src/screens/PlatformAdmin.tsx
+@@ -121,7 +121,7 @@
+   { id: 'features', name: 'Features', icon: 'settings', workspace: 'instance', tools: ['feature-availability', 'settings'] },
+   { id: 'access', name: 'People & access', icon: 'users', workspace: 'instance', tools: ['approvals', 'roles'] },
+   { id: 'communications', name: 'Communications', icon: 'message', workspace: 'instance', tools: ['voice', 'mail', 'announcements', 'pages'] },
+-  { id: 'infrastructure', name: 'Infrastructure', icon: 'database', workspace: 'instance', tools: ['diagnostics', 'database', 'credentials', 'federation', 'incidents'] },
++  { id: 'infrastructure', name: 'Infrastructure', icon: 'database', workspace: 'instance', tools: ['observatory', 'diagnostics', 'database', 'credentials', 'federation', 'incidents'] },
+   { id: 'overview', name: 'Overview', icon: 'home', workspace: 'trust', tools: ['trust'] },
+   { id: 'safety', name: 'People & safety', icon: 'shield', workspace: 'trust', tools: ['users', 'communities', 'reports', 'federated-reports', 'cases', 'appeals'] },
+   { id: 'records', name: 'Support & records', icon: 'book', workspace: 'trust', tools: ['support', 'gdpr', 'audit'] },
+@@ -131,6 +131,10 @@
+ function availableToolCategories(identity: PlatformIdentity, area: AdminWorkspace): ToolCategory[] {
+   return toolCategories.filter(category => category.workspace === area.id).flatMap(category => {
+     const items = category.tools.flatMap((id): ToolItem[] => {
++      if (id === 'observatory') return allowed(identity, 'platform.admin') ? [{
++        id, name: 'Observatory', icon: 'activity', summary: 'Live graphs, database and worker budgets, backend performance',
++        to: '/app/admin/observatory/',
++      }] : [];
+       if (id === 'feature-availability') return allowed(identity, 'platform.admin') ? [{
+         id, name: 'Features and availability', icon: 'settings',
+         summary: 'Activities and instance feature switches', to: FEATURES_ROUTE,
+@@ -193,6 +197,9 @@
+     return items.length ? [{ ...category, items }] : [];
+   });
+   const renderLinks = (items: ToolItem[], detail = false) => <ul>{items.map(entry =>
++    entry.id === 'observatory' ? <li key={entry.id}><a href={entry.to} data-external="true" data-observatory-native="true" aria-label="Observatory">
++      <Icon name="activity" size={17} /><span><strong>Observatory</strong>{detail ? <small>{entry.summary}</small> : null}</span>
++      <Icon name="chevron-right" size={14} /></a></li> :
+     <li key={entry.id}><Link to={entry.to} aria-label={entry.name} aria-current={entry.id === current ? 'page' : undefined}>
+       <Icon name={entry.icon} size={17} />
+       <span><strong>{entry.name}</strong>{detail ? <small>{entry.summary}</small> : null}</span>
+@@ -215,6 +222,9 @@
+       {tokens.length ? <section className="ta-tool-group" aria-label="Matching tools">{renderLinks(filtered.flatMap(category => category.items), true)}</section>
+         : mobileCategory ? <section className="ta-tool-group" aria-label={mobileCategory.name}>{renderLinks(mobileCategory.items, true)}</section>
+           : <ul className="ta-category-list">
++            {categories.some(group => group.items.some(entry => entry.id === 'observatory')) ? <li>
++              <a href="/app/admin/observatory/" data-external="true" data-observatory-native-quick="true" aria-label="Observatory"><Icon name="activity" size={19} /><strong>Observatory</strong><Icon name="chevron-right" size={16} /></a>
++            </li> : null}
+             {categories.map(group => <li key={group.id}><Link to={toolsRoute(area, group.id)}>
+               <Icon name={group.icon} size={19} /><strong>{group.name}</strong>
+               <Icon name="chevron-right" size={16} />

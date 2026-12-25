@@ -87,7 +87,8 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
       const test=await open(spec,owner.token,origin,origin+route);const page=test.page;
       const entry = name==='Legacy mobile' ? page.getByText('Observatory',{exact:true}) : page.getByRole('link',{name:'Observatory',exact:true});
       await entry.waitFor(); assert.equal(await entry.count(),1);
-      if(name==='Responsive')assert.equal(await page.locator('#tc-observatory-quick').count(),1);
+      if(name==='Responsive')assert.equal(await page.locator('[data-observatory-native-quick], #tc-observatory-quick').count(),1);
+      if(name==='Desktop') assert.equal(await page.locator('a[data-observatory-native]').count(),1);
       await entry.click(); await page.waitForURL('**/admin/observatory/');
       await page.getByRole('button',{name:'Stress lab',exact:true}).waitFor();
       if(name==='Responsive') {
@@ -95,10 +96,31 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
         await page.getByRole('link',{name:'Observatory',exact:true}).waitFor();
         assert.equal(await page.getByRole('link',{name:'Observatory',exact:true}).count(),1);
         assert.equal(await page.locator('#tc-observatory-quick').count(),0);
-        await page.getByRole('link',{name:'All admin tools'}).click();await page.locator('#tc-observatory-quick').waitFor();
+        await page.getByRole('link',{name:'All admin tools'}).click();await page.locator('[data-observatory-native-quick], #tc-observatory-quick').waitFor();
       }
       console.log('PASS',name,'actual admin menu leads to live Observatory; no duplicate'); await test.session.close();
     }
+    // Exercise the same hosted publishing UI on an authenticated disposable
+    // account. A one-off rejected write must preserve the draft and session.
+    const draft=await open({viewport:{width:1440,height:1000}},owner.token,origin,origin+'/app/admin/pages/privacy');
+    const page=draft.page;
+    await page.getByLabel('Page source').fill('Fixture-only privacy policy draft.');
+    let rejected=false;
+    await page.route('**/api/admin/pages/privacy',async route=>{
+      if(!rejected&&route.request().method()==='PUT'){
+        rejected=true;
+        return route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({error:{code:'AUTH_REQUIRED',message:'Transient route refusal'}})});
+      }
+      return route.continue();
+    });
+    await page.getByRole('button',{name:'Save draft',exact:true}).click();
+    await page.getByText('The instance refused this page operation.',{exact:false}).waitFor();
+    assert.equal(await page.getByLabel('Page source').inputValue(),'Fixture-only privacy policy draft.');
+    await page.getByRole('button',{name:'Save draft',exact:true}).click();
+    await page.getByText('Draft saved on this instance. The public page has not changed.',{exact:true}).waitFor();
+    assert.ok(await page.evaluate(origin=>localStorage.getItem('trycord.token.'+origin),origin));
+    console.log('PASS draft rejection preserves session and input; retry persists draft');
+    await draft.session.close();
     const denied=await open(devices['iPhone 13'],member.token,origin,origin+'/app/admin/');
     await denied.page.waitForTimeout(3000);assert.equal(await denied.page.getByRole('link',{name:'Observatory',exact:true}).count(),0);assert.equal(await denied.page.locator('#tc-observatory-quick').count(),0);await denied.session.close();
     console.log('PASS ordinary member cannot see the admin shortcut');

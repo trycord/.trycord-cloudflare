@@ -122,6 +122,10 @@ for (const f of ['terms', 'privacy']) {
   ok(f + ' states its version and date', /Template last revised:/.test(page) &&
     /Effective on this instance:/.test(page), 'missing policy dates');
 }
+for (const f of ['terms', 'privacy', 'instances-terms', 'security', 'trust-and-safety']) {
+  const page = fs.readFileSync(path.join(DIST, f + '.html'), 'utf8');
+  ok(f + ' hides operator-only drafting banner', !/<strong>Legal review required before publication\.<\/strong>/.test(page));
+}
 ok('index.html and home.html are identical',
   has('index.html') && has('home.html') &&
   fs.readFileSync(path.join(DIST, 'index.html'), 'utf8') === fs.readFileSync(path.join(DIST, 'home.html'), 'utf8'), 'differ');
