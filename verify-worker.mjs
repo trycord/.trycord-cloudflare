@@ -439,7 +439,7 @@ console.log('\n--- the public support desk opens the mounted ticket app ---');
   const landing = await hit('/support');
   const desk = await hit('/app/support/tickets');
   const appeal = await hit('/support/tickets');
-  if (landing.status !== 200 || landing.desktop || !landing.body.includes('href="/app/support/tickets"') ||
+  if (landing.status !== 200 || landing.desktop || !landing.body.includes('href="/app/support/tickets#support-ticket-new"') || !landing.body.includes('href="/app/support/tickets#support-appeal-new"') ||
       [desk, appeal].some(result => result.status !== 200 || !result.desktop || !result.base.includes('/app/'))) {
     fail('The support landing or its ticket application is not reachable.');
   } else {
