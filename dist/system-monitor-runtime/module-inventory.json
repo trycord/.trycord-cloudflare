@@ -23,6 +23,7 @@
   "src/platform/visualPreferences.ts",
   "src/screens/AdminSystemMonitor.tsx",
   "src/screens/SmpManagementPanel.tsx",
+  "src/screens/SmpPluginPanel.tsx",
   "src/screens/SystemMonitorHost.tsx",
   "src/screens/admin-system-monitor.css",
   "src/styles/appearance-presets.css",

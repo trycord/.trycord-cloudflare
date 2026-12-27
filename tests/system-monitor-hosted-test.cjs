@@ -122,6 +122,14 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
         else payload={whitelist:[{name:'Player'}],banned:[],operators:[]};
         await route.fulfill({json:payload,status:200});
       });
+      let grant;
+      await client.session.route('**/api/admin/smp-plugins/**',async route=>{
+        const url=new URL(route.request().url()),kind=url.pathname.split('/').at(-1);let payload;
+        if(kind==='status')payload={stage:true,install:true,tokens:true,status:'stopped',plugins:[],staged:[{id:'a'.repeat(32),filename:'fixture.jar',name:'Fixture',version:'1.0',sha256:'b'.repeat(64),size:1024,at:0}],maxUploadBytes:16*1024*1024};
+        else if(kind==='tokens'&&route.request().method()==='POST'){grant=route.request().postDataJSON();payload={token:'fixture-no-real-credential'};}
+        else payload={tokens:[]};
+        await route.fulfill({json:payload,status:200});
+      });
       await client.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
       await client.page.getByRole('heading',{name:'Server management'}).waitFor();
       await client.page.getByText('Player',{exact:true}).waitFor();
@@ -132,8 +140,21 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
       await client.page.getByRole('button',{name:'Confirm save'}).click();
       await client.page.getByText(/Saved. Configuration will be loaded/).waitFor();
       assert.deepEqual(save,{confirmation:'save-properties',version:'a'.repeat(64),changes:{'max-players':'20'}});
+      await client.page.getByRole('button',{name:'Plugins',exact:true}).click();
+      await client.page.getByRole('heading',{name:'Plugin deployment'}).waitFor();
+      await client.page.getByRole('button',{name:'Review installation'}).click();
+      await client.page.getByRole('button',{name:'Confirm plugin installation'}).waitFor();
+      await client.page.getByRole('button',{name:'Cancel',exact:true}).click();
+      assert.ok(await client.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      await client.page.getByRole('button',{name:'Issue service credential'}).click();assert.equal(grant,undefined);
+      await client.page.getByRole('button',{name:'Confirm credential issuance'}).click();
+      await client.page.getByRole('textbox',{name:'One-time service credential'}).waitFor();
+      assert.deepEqual(grant,{label:'Cloud plugin deployment',minutes:30,scopes:['read'],confirmation:'issue-service-token'});
+      await client.page.getByRole('button',{name:'Hide credential'}).click();
+      assert.equal(await client.page.getByRole('textbox',{name:'One-time service credential'}).count(),0);
+
     }
     for(const width of [1440,390]){const home=await open({viewport:{width,height:900}},null,origin,origin+'/');await home.page.getByRole('heading',{name:'We now have a Minecraft server!'}).waitFor();assert.ok(await home.page.getByText('smp.trycord.dev',{exact:true}).isVisible());assert.equal(await home.page.locator('#public-announcements').count(),1);assert.ok(await home.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));}
-    console.log('PASS isolated Cloudflare runtime: authorization, desktop/mobile live host charts, missing SMP, refresh controls, homepage notice, stopped-server management desktop/mobile, explicit save and no overflow');
+    console.log('PASS isolated Cloudflare runtime: authorization, desktop/mobile live host charts, missing SMP, refresh controls, homepage notice, stopped-server management desktop/mobile, explicit save, plugin review, one-time scoped credential and no overflow');
   } finally {await browser?.close();await new Promise(r=>server?server.close(r):r());await instance.stop();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
