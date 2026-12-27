@@ -109,7 +109,31 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await phone.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
     await phone.page.getByText('Unavailable on this backend').waitFor();
     assert.ok(await phone.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    // Fixture-only SMP payload, behind the actual hosted administrator entry.
+    // Backend authorization and stopped-process filesystem writes have separate real API tests.
+    for(const width of [1440,390]){
+      const client=await open({viewport:{width,height:900}},owner.token);let save;
+      await client.session.route('**/api/admin/diagnostics/system-monitor/smp**',async route=>{
+        const url=new URL(route.request().url()),kind=url.pathname.split('/').at(-1);
+        let payload;
+        if(kind==='smp')payload={available:true,service:'trycord-smp',status:'stopped',reason:null,pending:false,consoleAvailable:true,gracefulLifecycle:true,logs:['Server stopped']};
+        else if(kind==='properties'&&route.request().method()==='POST'){save=route.request().postDataJSON();payload={changed:true,version:'b'.repeat(64),restartRequired:true};}
+        else if(kind==='properties')payload={version:'a'.repeat(64),fields:[{key:'max-players',label:'Player limit',group:'Server',value:'10',type:'integer',editable:true,min:1,max:1000}]};
+        else payload={whitelist:[{name:'Player'}],banned:[],operators:[]};
+        await route.fulfill({json:payload,status:200});
+      });
+      await client.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
+      await client.page.getByRole('heading',{name:'Server management'}).waitFor();
+      await client.page.getByText('Player',{exact:true}).waitFor();
+      await client.page.getByRole('button',{name:'Server properties'}).click();
+      await client.page.getByRole('spinbutton',{name:/Player limit/}).fill('20');
+      assert.ok(await client.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      await client.page.getByRole('button',{name:'Save configuration'}).click();assert.equal(save,undefined);
+      await client.page.getByRole('button',{name:'Confirm save'}).click();
+      await client.page.getByText(/Saved. Configuration will be loaded/).waitFor();
+      assert.deepEqual(save,{confirmation:'save-properties',version:'a'.repeat(64),changes:{'max-players':'20'}});
+    }
     for(const width of [1440,390]){const home=await open({viewport:{width,height:900}},null,origin,origin+'/');await home.page.getByRole('heading',{name:'We now have a Minecraft server!'}).waitFor();assert.ok(await home.page.getByText('smp.trycord.dev',{exact:true}).isVisible());assert.equal(await home.page.locator('#public-announcements').count(),1);assert.ok(await home.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));}
-    console.log('PASS isolated Cloudflare runtime: authorization, desktop/mobile live host charts, missing SMP, refresh controls, homepage notice and no overflow');
+    console.log('PASS isolated Cloudflare runtime: authorization, desktop/mobile live host charts, missing SMP, refresh controls, homepage notice, stopped-server management desktop/mobile, explicit save and no overflow');
   } finally {await browser?.close();await new Promise(r=>server?server.close(r):r());await instance.stop();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
