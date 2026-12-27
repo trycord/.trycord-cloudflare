@@ -130,6 +130,21 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
         else payload={tokens:[]};
         await route.fulfill({json:payload,status:200});
       });
+      let backupRequest,hostSave;
+      await client.session.route('**/api/admin/smp-backups',async route=>{
+        let result={backups:[],job:null,status:'stopped',maxArchiveBytes:256*1024**2};
+        if(route.request().method()==='POST'){backupRequest=route.request().postDataJSON();result.job={status:'running',files:0,total:10};}
+        await route.fulfill({json:result,status:200});
+      });
+      const rootFixture={id:'wiki',label:'Wiki',kind:'wiki',mode:'write',allowHtml:true};
+      await client.session.route('**/api/admin/host-files/**',async route=>{
+        const url=new URL(route.request().url()),kind=url.pathname.split('/').at(-1);let result;
+        if(kind==='roots')result={roots:[rootFixture]};
+        else if(kind==='list')result={path:'',root:rootFixture,entries:[{name:'index.html',kind:'file',size:15,writable:true,editable:true}],truncated:false};
+        else if(kind==='file')result={path:'index.html',textual:true,text:'<h1>Wiki</h1>',editable:true,writable:true,size:15,version:'a'.repeat(64)};
+        else if(kind==='save'){hostSave=route.request().postDataJSON();result={saved:true,version:'b'.repeat(64)};}
+        await route.fulfill({json:result,status:200});
+      });
       await client.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
       await client.page.getByRole('heading',{name:'Server management'}).waitFor();
       await client.page.getByText('Player',{exact:true}).waitFor();
@@ -152,9 +167,25 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
       assert.deepEqual(grant,{label:'Cloud plugin deployment',minutes:30,scopes:['read'],confirmation:'issue-service-token'});
       await client.page.getByRole('button',{name:'Hide credential'}).click();
       assert.equal(await client.page.getByRole('textbox',{name:'One-time service credential'}).count(),0);
+      await client.page.getByRole('button',{name:'Backups',exact:true}).click();
+      await client.page.getByText('No archives yet.').waitFor();
+      await client.page.getByRole('button',{name:'Create world backup'}).click();
+      assert.equal(backupRequest,undefined);
+      await client.page.getByRole('button',{name:'Confirm backup'}).click();
+      await client.page.waitForTimeout(100);
+      assert.deepEqual(backupRequest,{confirmation:'create-world-backup'});
+      await client.page.getByRole('button',{name:'Host files',exact:true}).click();
+      await client.page.getByRole('button',{name:/index.html/}).click();
+      await client.page.getByRole('textbox',{name:'Edit index.html'}).fill('<h1>Updated</h1>');
+      assert.ok(await client.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      await client.page.getByRole('button',{name:'Save file',exact:true}).click();assert.equal(hostSave,undefined);
+      await client.page.getByRole('button',{name:'Confirm save',exact:true}).click();
+      await client.page.getByText('File saved.').waitFor();
+      assert.deepEqual(hostSave,{root:'wiki',path:'index.html',text:'<h1>Updated</h1>',version:'a'.repeat(64),confirmation:'save-file'});
+
 
     }
     for(const width of [1440,390]){const home=await open({viewport:{width,height:900}},null,origin,origin+'/');await home.page.getByRole('heading',{name:'We now have a Minecraft server!'}).waitFor();assert.ok(await home.page.getByText('smp.trycord.dev',{exact:true}).isVisible());assert.equal(await home.page.locator('#public-announcements').count(),1);assert.ok(await home.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));}
-    console.log('PASS isolated Cloudflare runtime: authorization, desktop/mobile live host charts, missing SMP, refresh controls, homepage notice, stopped-server management desktop/mobile, explicit save, plugin review, one-time scoped credential and no overflow');
+    console.log('PASS isolated Cloudflare runtime: authorization, desktop/mobile live host charts, missing SMP, refresh controls, homepage notice, stopped-server management desktop/mobile, explicit save, plugin review, one-time scoped credential, offline backups, versioned host file edits and no overflow');
   } finally {await browser?.close();await new Promise(r=>server?server.close(r):r());await instance.stop();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

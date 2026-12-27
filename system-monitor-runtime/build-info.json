@@ -1,7 +1,7 @@
 {
-  "productCommit": "b610d6d9d1986a0ac7ec753f2062bf5948d4a4c0",
-  "productTree": "2d0a0b1ef03633abbf11ba21eeeeb693b590bac6",
-  "scope": "Isolated admin runtime: guarded Minecraft management and opt-in staged plugin deployment, scoped temporary credentials",
+  "productCommit": "3bf038d17c3f662c8f8ef88fcacebad993f0474e",
+  "productTree": "65553b31cf27e43eece8f328481fd0c27fd7c08c",
+  "scope": "Isolated admin runtime: guarded Minecraft management, plugin deployment, offline world backups and explicitly scoped host file manager",
   "sha256": {
     "admin-entry.js": "0ea31d964cf8fa8afc2b24ebd25d7a64d546d072b92c9ea55aba4925ea789c8f",
     "assets/system-monitor-only-B7HRav35.js": "8bef94f5aac1d0b8245ea543f7e00316729c1900075ecfb6c0ed7884c289cbce",
@@ -10,9 +10,11 @@
     "assets/system-monitor-only-Bjs5g56o.js": "8157269f4d8303efb6fb2272731403ff657d179ae0672faff73bfff60ef0b98f",
     "assets/system-monitor-only-Bs8Ew1sS.js": "bf2ccd1227b88d239aa58f07c54a66be8e18e988de76962c4969656c357a4270",
     "assets/system-monitor-only-CmHnrX1D.css": "93b21c843a8004d9ccb803fba0cdea4d5581bf8e438b4a3a716486b1f45d2fda",
+    "assets/system-monitor-only-CqTMcs3d.css": "79a9530588183afbdccc272cf38fd1caa7e65b12327b433017fff3a902864c01",
     "assets/system-monitor-only-D9Nn6wra.css": "9d76efcc9734ff71ff9463919a4715684216bbe0a8c211bcb8901d199d54ff3c",
     "assets/system-monitor-only-OHszzedl.css": "e944ae2494f75e4e50efa3e10b8b51905c813090c8827f6dd169119ba9c22fb6",
-    "module-inventory.json": "fae0acb23d7ba37d38a8710a5314752cf12f9ba030d3bdd9af2f19069989cbb2",
-    "system-monitor-only.html": "95c77e2500ed35c6f15352287870e284972e67c907b82ce636ea9719fd1d8255"
+    "assets/system-monitor-only-WHnPkx4p.js": "ff45e0bbb5bd63c14b98452978bbad69861b7a4b1c8898fe4b86dee8d699743e",
+    "module-inventory.json": "e6ba907b45cc1af8984ad738a22ab259fa3844deb36e32d5a998c329d067ecfb",
+    "system-monitor-only.html": "60bea412c05716268200c41c9c0016cd16e5ec100fb0f058d108ec3649d619a6"
   }
 }
