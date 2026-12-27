@@ -129,6 +129,26 @@ for (const code of ['a'.repeat(43), 'tcbi_' + 'b'.repeat(43), 'tcba_' + 'c'.repe
       (await hit(script)).status !== 200 || (await hit('/bot-install/' + code)).location !== 'https://trycord.dev' + route)
     fail('Bot install page or alias failed.');
 }
+console.log('\n--- isolated System Monitor administration runtime ---');
+{
+  const runtime='/system-monitor-runtime/';
+  const metadata=JSON.parse((await hit(runtime+'build-info.json')).body);
+  if(!/^[a-f0-9]{40}$/.test(metadata.productCommit)||!metadata.sha256) fail('System Monitor build manifest invalid.');
+  for(const [name,hash] of Object.entries(metadata.sha256)){
+    const asset=files.get(runtime+name);
+    if(!asset||createHash('sha256').update(fs.readFileSync(asset)).digest('hex')!==hash) fail('System Monitor checksum mismatch: '+name);
+  }
+  for(const route of ['/app/admin/system-monitor','/app/admin/system-monitor/','/app/mobile/admin/system-monitor','/app/mobile/admin/system-monitor/']){
+    const page=await hit(route),script=page.body.match(/src="(\/system-monitor-runtime\/assets\/[^"\s]+\.js)"/)?.[1],inline=page.body.match(/<style data-system-monitor-css="(\/system-monitor-runtime\/assets\/[^"\s]+\.css)">([\s\S]*?)<\/style>/);
+    if(page.status!==200||!script||!inline||page.cache!=='no-store'||page.robots!=='noindex, nofollow'||page.referrer!=='no-referrer'||page.frame!=='DENY'||!page.csp.includes("frame-ancestors 'none'")||!page.csp.includes("script-src 'self'")||/src="[^"]*\/app\/assets\//.test(page.body)) fail('System Monitor isolated private admin route invalid: '+route);
+    else if((await hit(script)).status!==200||(await hit(inline[1])).status!==200||createHash('sha256').update(inline[2]).digest('hex')!==metadata.sha256[inline[1].slice(runtime.length)])fail('System Monitor runtime assets invalid: '+route);
+    else ok(true,'System Monitor route and privacy headers '+route);
+  }
+  if((await hit(runtime+'system-monitor-only.html')).status!==404||(await hit(runtime+'assets/missing-monitor.js')).status!==404)fail('System Monitor raw HTML or missing assets must not return a shell.');
+  for(const route of ['/app/','/app/mobile/'])if(!(await hit(route)).body.includes('src="'+runtime+'admin-entry.js"'))fail('Missing System Monitor navigation script: '+route);
+  const inventory=JSON.parse((await hit(runtime+'module-inventory.json')).body);
+  if(inventory.some(name=>/(?:^|\/)(?:activities|games|aether|relay|three)(?:\/|$)/i.test(name)))fail('Unrelated game assets in System Monitor runtime.');
+}
 console.log('\n--- isolated Observatory administration runtime ---');
 {
   const before = bad;
@@ -486,7 +506,7 @@ console.log('\n--- the homepage has self-contained styling and preview images --
 
 console.log('\n--- every public document includes its own styles ---');
 {
-  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html','/observatory-runtime/observatory-only.html','/announcement-runtime/manager.html'].includes(file) && file !== '/_errors/unavailable.html');
+  const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html','/observatory-runtime/observatory-only.html','/system-monitor-runtime/system-monitor-only.html','/announcement-runtime/manager.html'].includes(file) && file !== '/_errors/unavailable.html');
   const checkPublicStyles = (body, label) => {
     const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
     if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {

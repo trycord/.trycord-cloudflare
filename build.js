@@ -775,12 +775,15 @@ try {
   // The admin-only Observatory is compiled separately from the Activities and
   // chat trees; do not rebuild or publish game assets for a console update.
   fs.cpSync(path.join(ROOT, 'observatory-runtime'), path.join(DIST, 'observatory-runtime'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'system-monitor-runtime'), path.join(DIST, 'system-monitor-runtime'), { recursive: true });
   for (const appHtml of ['app/index.html', 'app/mobile/index.html']) {
     const file = path.join(DIST, appHtml);
     const html = fs.readFileSync(file, 'utf8');
     const tag = '<script defer src="/observatory-runtime/admin-entry.js"></script>';
     if (!html.includes('</head>')) throw new Error('Missing app head for Observatory entry');
-    if (!html.includes(tag)) fs.writeFileSync(file, html.replace('</head>', tag + '\n</head>'));
+    const monitorTag = '<script defer src="/system-monitor-runtime/admin-entry.js"></script>';
+    const tags = [tag, monitorTag].filter(entry => !html.includes(entry));
+    if (tags.length) fs.writeFileSync(file, html.replace('</head>', tags.join('\n') + '\n</head>'));
   }
   // The legacy phone admin module uses a different view tree. Its reviewed
   // overlay adds a permission-checked native row without rebuilding chat/games.

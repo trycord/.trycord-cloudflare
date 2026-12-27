@@ -1,0 +1,12 @@
+{
+  "productCommit": "13bbada0288679d98970ce81f1a406f4762359d7",
+  "productTree": "6e6789f85f52ed25d8a9ebbe141cbb83cbde2908",
+  "scope": "System Monitor isolated platform-admin runtime; local host metrics and guarded Minecraft service",
+  "sha256": {
+    "admin-entry.js": "0ea31d964cf8fa8afc2b24ebd25d7a64d546d072b92c9ea55aba4925ea789c8f",
+    "assets/system-monitor-only-B7HRav35.js": "8bef94f5aac1d0b8245ea543f7e00316729c1900075ecfb6c0ed7884c289cbce",
+    "assets/system-monitor-only-BUOSkmts.css": "4813eb91d6e1c612c36a54cfa39e9952e42e9e98df29fb4b3c2bfbcb81c0fd25",
+    "module-inventory.json": "14403616e41629bb6db29ae6391ef6966d76fb7b224b46b52fe4f424bb020539",
+    "system-monitor-only.html": "15bbec01e5faa5ea964708c4f0b15f05cfcced65f08fc91e830a82c11ad2e416"
+  }
+}

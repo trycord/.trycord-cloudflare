@@ -49,7 +49,8 @@ async function observatoryCard(host) {
   // Cloudflare has a dedicated mobile entry. Self-hosted installations open
   // the responsive operator console at their desktop app mount.
   const href = /^\/app\/mobile\//.test(mounted) ? mounted : mounted.replace(/\/mobile\/admin\//, '/admin/');
-  host.prepend(cardOf('Performance', [row({
+  const systemHref = path('/admin/system-monitor/');
+  host.prepend(cardOf('Performance', [row({ title: 'System Monitor', sub: 'Entire host metrics and Trycord SMP', lead: el('span', { class: 'm-row__chevron' }, icon('activity', { size: 18 })), chevron: true, onClick: () => window.location.assign(systemHref) }), row({
     title: 'Observatory', sub: 'Live graphs, worker budgets and backend performance',
     lead: el('span', { class: 'm-row__chevron' }, icon('activity', { size: 18 })),
     chevron: true, onClick: () => window.location.assign(href),

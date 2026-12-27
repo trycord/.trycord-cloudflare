@@ -1,0 +1,109 @@
+'use strict';
+// Local-only fixture: actual product backend behind a test HTTP bridge, exact
+// deployed Worker and isolated static assets. Production calls go straight to
+// selected API origin; this fixture never touches production.
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const http=require('node:http');
+const {pathToFileURL}=require('node:url');
+const root=path.join(__dirname,'..');
+const product=process.env.TRYCORD_TEST_PRODUCT;
+if(!product)throw Error('Set TRYCORD_TEST_PRODUCT to the fixture product checkout');
+const {startInstance,registerUser}=require(path.join(product,'backend/tests/helpers/instance'));
+const {chromium}=require('playwright-core');
+const legacy = process.env.TRYCORD_LEGACY_FIXTURE;
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2'};
+(async()=>{
+  const workerCode=await fs.readFile(path.join(root,'cloudflare/worker.js'),'utf8');
+  const worker=(await import('data:text/javascript;base64,'+Buffer.from(workerCode).toString('base64'))).default;
+  const instance=await startInstance({jobs:true,client:false,publicSite:false,env:{ADMIN_USERNAMES:'observatory_admin',TRYCORD_RESOURCE_PROFILE:'core',JOBS_WORKERS:'4',TRYCORD_METRICS_INTERVAL_MS:'1000'}});
+  let browser,server;
+  try {
+    const owner=await registerUser(instance,'observatory_admin');
+    const member=await registerUser(instance,'observatory_member');
+    let origin;
+    const asset=async req=>{
+      const pathname=new URL(req.url).pathname;
+      if(pathname==='/app/backend.json')return Response.json({backendUrl:origin,connectionSelector:false});
+      if(pathname==='/404.html')return new Response('Not found',{headers:{'Content-Type':'text/html'}});
+      const file=path.resolve(root,'dist','.'+pathname);
+      if(!file.startsWith(path.resolve(root,'dist')+path.sep))return new Response('Not found',{status:404});
+      try{
+        const data=await fs.readFile(file);
+        return new Response(req.method==='HEAD'?null:data,{headers:{'Content-Type':types[path.extname(file)]||'application/octet-stream'}});
+      }catch{
+        if(legacy&&/^\/app\/(?:mobile|packages|js|css)\//.test(pathname)){
+          try { const data=await fs.readFile(path.join(legacy,'dist',pathname)); return new Response(data,{headers:{'Content-Type':types[path.extname(file)]||'application/octet-stream'}}); } catch{}
+        }
+        return new Response('Not found',{status:404});
+      }
+    };
+    server=http.createServer(async(req,res)=>{
+      try{
+        const chunks=[];for await(const chunk of req)chunks.push(chunk);
+        const body=chunks.length?Buffer.concat(chunks):undefined;
+        const request=new Request(origin+req.url,{method:req.method,headers:req.headers,...(body?{body}:{})});
+        let response;
+        if(req.url.startsWith('/api/')){
+          const headers=new Headers(request.headers);headers.delete('host');headers.delete('origin');
+          response=await fetch(instance.baseUrl+req.url,{method:req.method,headers,...(body?{body}:{})});
+        }else if(req.url==='/fixture-mobile-admin'){
+          response=new Response('<div id="root"></div><script type="module">import {setBase} from "/app/packages/nav.js";import {renderAdmin} from "/app/mobile/js/views/admin.js";setBase("/app/mobile");const view=renderAdmin({page:{id:"admin"}});document.querySelector("#root").append(view.node);await view.onMount();</script>',{headers:{'content-type':'text/html'}});
+        }else if(req.url==='/fixture-navigation'){
+          response=new Response('<div id="root"></div><script src="/system-monitor-runtime/admin-entry.js"></script>',{headers:{'content-type':'text/html'}});
+        }else response=await worker.fetch(request,{ASSETS:{fetch:asset}});
+        res.writeHead(response.status,Object.fromEntries(response.headers));
+        res.end(Buffer.from(await response.arrayBuffer()));
+      }catch(error){res.writeHead(500);res.end(String(error));}
+    });
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    origin='http://127.0.0.1:'+server.address().port;
+    const target=origin+'/app/admin/system-monitor/';
+    const response=await fetch(target);
+    assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+    assert.equal(response.headers.get('referrer-policy'),'no-referrer');assert.equal(response.headers.get('x-frame-options'),'DENY');
+    assert.ok(response.headers.get('content-security-policy').includes("script-src 'self'"));
+    assert.equal((await fetch(origin+'/system-monitor-runtime/system-monitor-only.html')).status,404);
+    assert.equal((await fetch(origin+'/system-monitor-runtime/assets/missing.js')).status,404);
+    assert.equal((await fetch(origin+'/app/mobile/admin/system-monitor/')).status,200);
+    const appHtml=await (await fetch(origin+'/app/')).text();
+    assert.ok(appHtml.includes('/system-monitor-runtime/admin-entry.js'));
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+    async function open(spec,token,selected=origin,route=target,blockCss=false) {
+      const session=await browser.newContext(spec);let requests=[];
+      await session.route(u=>u.origin!==origin,route=>route.abort());
+      if(blockCss)await session.route('**/system-monitor-runtime/assets/*.css',route=>route.abort());
+      await session.addInitScript(({token,origin,selected})=>{
+        localStorage.setItem('trycord.backendUrl',selected);
+        if(token)localStorage.setItem('trycord.token.'+origin,token);
+      },{token,origin,selected});
+      const page=await session.newPage();await page.clock.setFixedTime(new Date('2026-12-23T21:55:00Z'));page.on('request',req=>requests.push(req.url()));
+      await page.goto(route);
+      return {page,session,requests};
+    }
+    const anonymous=await open({},null);
+    await anonymous.page.getByText('Sign in to this instance in Trycord first.').waitFor();
+    assert.equal(anonymous.requests.filter(x=>x.includes('/api/')).length,0);
+    const denied=await open({},member.token);
+    await denied.page.getByText('Platform administrator access is required.').waitFor();
+    assert.ok(!denied.requests.some(x=>x.includes('/diagnostics/system-monitor')));
+    const wrong=await open({},owner.token,'https://different.example');
+    await wrong.page.getByText('Sign in to this instance in Trycord first.').waitFor();
+    assert.ok(!wrong.requests.some(x=>x.startsWith('https://different.example/')));
+    const desk=await open({viewport:{width:1440,height:1000}},owner.token);
+    await desk.page.getByRole('heading',{name:'CPU',exact:true}).waitFor();
+    assert.ok(await desk.page.getByRole('heading',{name:'Memory',exact:true}).isVisible());
+    assert.ok(desk.requests.some(x=>x.endsWith('/api/admin/diagnostics/system-monitor')));
+    await desk.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
+    await desk.page.getByText('Unavailable on this backend').waitFor();
+    assert.equal(await desk.page.getByRole('button',{name:'Restart',exact:true}).count(),0);
+    const phone=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true},owner.token,origin,origin+'/app/mobile/admin/system-monitor/');
+    await phone.page.getByRole('heading',{name:'CPU',exact:true}).waitFor();
+    assert.ok(await phone.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    await phone.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
+    await phone.page.getByText('Unavailable on this backend').waitFor();
+    assert.ok(await phone.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    console.log('PASS isolated Cloudflare runtime: anonymous, nonadmin, other instance, desktop, real host metrics, mobile, SMP unavailable and no overflow');
+  } finally {await browser?.close();await new Promise(r=>server?server.close(r):r());await instance.stop();}
+})().catch(err=>{console.error(err);process.exitCode=1;});
