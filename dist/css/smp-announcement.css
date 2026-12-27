@@ -1,0 +1,15 @@
+/* Community news belongs beneath the main invitation, not in the live announcement overlay. */
+[data-home-experience] .smp-news {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .75rem;
+  width: min(100%, 28rem); margin: 18px 0 0; padding: .8rem 1rem; text-align: start;
+  border: 1px solid color-mix(in srgb, var(--public-ember) 28%, var(--public-line)); border-radius: 15px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--public-ember) 8%, transparent), transparent 60%), var(--public-panel);
+  color: var(--public-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.035); overflow-wrap: anywhere;
+}
+.smp-news-mark { color: var(--public-ember); width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid color-mix(in srgb,var(--public-ember) 24%,var(--public-line)); border-radius: 10px; background: color-mix(in srgb,var(--public-ember) 8%,var(--public-panel)); }
+.smp-news-mark svg { width: 21px; height: 21px; }
+.smp-news-kicker { display: block; font-size: .64rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--public-ember); }
+.smp-news h2 { font-size: .96rem; font-weight: 740; line-height: 1.25; letter-spacing: -.015em; margin: .25rem 0; color: var(--public-ink); }
+.smp-news p { margin: .3rem 0 0; font-size: .75rem; line-height: 1.45; color: var(--public-dim); }
+.smp-news code { color: var(--public-ink); font-size: .75rem; padding: .12rem .35rem; background: var(--public-panel-raised); border: 1px solid var(--public-line); border-radius: .3rem; }
+@media (max-width: 570px) { [data-home-experience] .smp-news { width:100%;margin-top:12px;padding:.7rem;gap:.55rem; } .smp-news-mark{width:32px;height:32px;} }

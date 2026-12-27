@@ -38,3 +38,6 @@ body:has(.tc-app-winter) .observatory-shell{padding-top:calc(30px + env(safe-are
 :root:is([data-visual-effects="minimal"],[data-visual-contrast="high"]) body:has(.tc-app-winter) .observatory-shell{padding-top:12px;}
 @media(max-width:650px){.observatory-top{padding:.2rem .4rem;gap:.35rem;}.observatory-top-label{font-size:.65rem;}.observatory-brand{gap:.3rem;font-size:.81rem;}.observatory-brand img{width:20px;height:20px;}.observatory-shell{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}}
 :root:is([data-theme="light"],[data-personal-palette="light"],[data-visual-contrast="high"]) .observatory-intro .tb-kicker{color:var(--text);}
+/* The dedicated system workspace uses the full viewport without duplicating its page heading. */
+.observatory-shell{width:min(1720px,100%);padding-inline:clamp(12px,2.4vw,36px)}
+.observatory-intro{margin:.75rem 0 .85rem}

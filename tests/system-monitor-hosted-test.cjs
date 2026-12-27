@@ -94,6 +94,11 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     const desk=await open({viewport:{width:1440,height:1000}},owner.token);
     await desk.page.getByRole('heading',{name:'CPU',exact:true}).waitFor();
     assert.ok(await desk.page.getByRole('heading',{name:'Memory',exact:true}).isVisible());
+    assert.equal(await desk.page.getByRole('heading',{name:'System Monitor',exact:true}).count(),1);
+    await desk.page.getByRole('img',{name:/CPU utilization, actual measurements/}).waitFor();
+    await desk.page.getByRole('button',{name:'Pause',exact:true}).click();
+    await desk.page.getByText('Auto-refresh paused').waitFor();
+    await desk.page.getByRole('button',{name:'Resume',exact:true}).click();
     assert.ok(desk.requests.some(x=>x.endsWith('/api/admin/diagnostics/system-monitor')));
     await desk.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
     await desk.page.getByText('Unavailable on this backend').waitFor();
@@ -104,6 +109,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await phone.page.getByRole('button',{name:'Minecraft · Trycord SMP'}).click();
     await phone.page.getByText('Unavailable on this backend').waitFor();
     assert.ok(await phone.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-    console.log('PASS isolated Cloudflare runtime: anonymous, nonadmin, other instance, desktop, real host metrics, mobile, SMP unavailable and no overflow');
+    for(const width of [1440,390]){const home=await open({viewport:{width,height:900}},null,origin,origin+'/');await home.page.getByRole('heading',{name:'We now have a Minecraft server!'}).waitFor();assert.ok(await home.page.getByText('smp.trycord.dev',{exact:true}).isVisible());assert.equal(await home.page.locator('#public-announcements').count(),1);assert.ok(await home.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));}
+    console.log('PASS isolated Cloudflare runtime: authorization, desktop/mobile live host charts, missing SMP, refresh controls, homepage notice and no overflow');
   } finally {await browser?.close();await new Promise(r=>server?server.close(r):r());await instance.stop();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

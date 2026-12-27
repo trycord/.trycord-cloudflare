@@ -1,12 +1,14 @@
 {
-  "productCommit": "13bbada0288679d98970ce81f1a406f4762359d7",
-  "productTree": "6e6789f85f52ed25d8a9ebbe141cbb83cbde2908",
-  "scope": "System Monitor isolated platform-admin runtime; local host metrics and guarded Minecraft service",
+  "productCommit": "b9cd0347a7122afc16706fdb42e84ae75858022e",
+  "productTree": "8b51e6ce6d68ca6f5c62d4aa33f582ce7a24b8a4",
+  "scope": "System Monitor isolated platform-admin runtime; rolling live history, host metrics and guarded Minecraft service",
   "sha256": {
     "admin-entry.js": "0ea31d964cf8fa8afc2b24ebd25d7a64d546d072b92c9ea55aba4925ea789c8f",
     "assets/system-monitor-only-B7HRav35.js": "8bef94f5aac1d0b8245ea543f7e00316729c1900075ecfb6c0ed7884c289cbce",
     "assets/system-monitor-only-BUOSkmts.css": "4813eb91d6e1c612c36a54cfa39e9952e42e9e98df29fb4b3c2bfbcb81c0fd25",
-    "module-inventory.json": "14403616e41629bb6db29ae6391ef6966d76fb7b224b46b52fe4f424bb020539",
-    "system-monitor-only.html": "15bbec01e5faa5ea964708c4f0b15f05cfcced65f08fc91e830a82c11ad2e416"
+    "assets/system-monitor-only-Bjs5g56o.js": "8157269f4d8303efb6fb2272731403ff657d179ae0672faff73bfff60ef0b98f",
+    "assets/system-monitor-only-OHszzedl.css": "e944ae2494f75e4e50efa3e10b8b51905c813090c8827f6dd169119ba9c22fb6",
+    "module-inventory.json": "b52c43be6d3aaa797bbd6dd0092901963685cc9da5dd0a10173cd09dce7eba22",
+    "system-monitor-only.html": "2e2de6b39bc7d1b7a4f9bd9cdb18d842011f2de9a6776aa77da02c19996c8700"
   }
 }

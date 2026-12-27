@@ -2535,6 +2535,24 @@ body {
 @media(forced-colors:active){.tc-system-banner{border:1px solid CanvasText;background:Canvas;color:CanvasText;backdrop-filter:none}.tc-announcement-copy strong{color:CanvasText}}
 
 </style>
+<style data-home-style="smp-announcement.51ac7e6bec8c.css">
+/* Community news belongs beneath the main invitation, not in the live announcement overlay. */
+[data-home-experience] .smp-news {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .75rem;
+  width: min(100%, 28rem); margin: 18px 0 0; padding: .8rem 1rem; text-align: start;
+  border: 1px solid color-mix(in srgb, var(--public-ember) 28%, var(--public-line)); border-radius: 15px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--public-ember) 8%, transparent), transparent 60%), var(--public-panel);
+  color: var(--public-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.035); overflow-wrap: anywhere;
+}
+.smp-news-mark { color: var(--public-ember); width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid color-mix(in srgb,var(--public-ember) 24%,var(--public-line)); border-radius: 10px; background: color-mix(in srgb,var(--public-ember) 8%,var(--public-panel)); }
+.smp-news-mark svg { width: 21px; height: 21px; }
+.smp-news-kicker { display: block; font-size: .64rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--public-ember); }
+.smp-news h2 { font-size: .96rem; font-weight: 740; line-height: 1.25; letter-spacing: -.015em; margin: .25rem 0; color: var(--public-ink); }
+.smp-news p { margin: .3rem 0 0; font-size: .75rem; line-height: 1.45; color: var(--public-dim); }
+.smp-news code { color: var(--public-ink); font-size: .75rem; padding: .12rem .35rem; background: var(--public-panel-raised); border: 1px solid var(--public-line); border-radius: .3rem; }
+@media (max-width: 570px) { [data-home-experience] .smp-news { width:100%;margin-top:12px;padding:.7rem;gap:.55rem; } .smp-news-mark{width:32px;height:32px;} }
+
+</style>
 </head>
 <body class="workbench-page">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -2651,6 +2669,10 @@ body {
         <a class="ember-door" href="/app/" data-app-link><span>Try Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
         <a class="ember-door" href="/install"><span>Self-host Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       </div>
+      <aside class="smp-news" aria-label="Trycord SMP community news">
+        <span class="smp-news-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m12 2.5 9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9M3 11l9 5 9-5"/></svg></span>
+        <div><span class="smp-news-kicker">Community · Survival</span><h2>We now have a Minecraft server!</h2><p>Trycord SMP, a small community survival server. No pay-to-win.</p><p>Join in Minecraft: <code>smp.trycord.dev</code></p></div>
+      </aside>
     </section>
     <div class="wrap workbench-stage-wrap">
       <div class="workbench-stage">

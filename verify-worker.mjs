@@ -129,6 +129,12 @@ for (const code of ['a'.repeat(43), 'tcbi_' + 'b'.repeat(43), 'tcba_' + 'c'.repe
       (await hit(script)).status !== 200 || (await hit('/bot-install/' + code)).location !== 'https://trycord.dev' + route)
     fail('Bot install page or alias failed.');
 }
+console.log('\n--- homepage Trycord SMP notice ---');
+{
+  const page=await hit('/');
+  if(page.status!==200||!page.body.includes('We now have a Minecraft server!')||!page.body.includes('smp.trycord.dev')||!page.body.includes('No pay-to-win.')||(page.body.match(/id="public-announcements"/g)||[]).length!==1||!page.body.includes('data-home-style="smp-announcement.')) fail('Trycord SMP notice or independent live announcement container missing.');
+  else ok(true,'Homepage community SMP notice preserves independent public announcement container');
+}
 console.log('\n--- isolated System Monitor administration runtime ---');
 {
   const runtime='/system-monitor-runtime/';

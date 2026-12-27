@@ -49,6 +49,7 @@ const MARKETPLACE_BUILDER_REF = 'aac20e1d2445f7f8f13adaf3f6cf27350bc4f71b';
 const PAGE_RELIABILITY_REF = '4e4cfedd50dad9b8757ea779e8b7b780dd14aec2';
 const PAGE_PUBLISH_REF = 'c3a7e0cdf4a819b4e82a8ece792ad69b2f139c90';
 const CUSTOM_HTML_REF = 'fdae27eac1c28d967a915b3b8ae819741c18a97d';
+const SMP_HOMEPAGE_REF = 'ff7e0a100f680d59d7bed330a2f643d5c2f1525f';
 const SUPPORT_WORKSPACE_REF = '46f4c52afcd69cd0fd003128531d71c1df64c73e';
 const ADMIN_FEATURE_SWITCHES_REF = 'da68822452cacb6ee383c4ac44339e8ebb36ead3';
 const REF = process.env.TRYCORD_REF || DEPLOY_REF;
@@ -622,7 +623,21 @@ function build() {
   fs.writeFileSync(homepage, originalHome.replace('</head>', '  <link rel="stylesheet" href="/css/home-announcements.css">\n</head>')
     .replace('<header class="site-header">', '<section id="public-announcements" aria-label="Public announcements" hidden></section>\n  <header class="site-header">')
     .replace('<script src="/js/public-api.js"></script>', '<script src="/js/public-api.js"></script>\n  <script type="module" src="/js/home-announcements.js"></script>'));
-  fingerprintHomeAssets(path.join(DIST, homeFrom));
+  // The announcement markup and stylesheet are assets of the exact reviewed product commit.
+  ensurePinnedCommit(SMP_HOMEPAGE_REF);
+  const smpSource = execFileSync('git', ['-C', SRC, 'show', SMP_HOMEPAGE_REF + ':public/home.html'], {encoding:'utf8'});
+  const smpMarkup = smpSource.match(/<aside class="smp-news"[\s\S]*?<\/aside>/)?.[0];
+  if (!smpMarkup) throw new Error('Trycord SMP announcement markup missing from product pin');
+  fs.writeFileSync(path.join(DIST,'css','smp-announcement.css'),execFileSync('git',['-C',SRC,'show',SMP_HOMEPAGE_REF+':public/css/smp-announcement.css']));
+  let smpHomepage = fs.readFileSync(homepage,'utf8');
+  if (!smpHomepage.includes('class="smp-news"')) {
+    const anchor = '    </section>\n    <div class="wrap workbench-stage-wrap">';
+    if (!smpHomepage.includes(anchor)) throw new Error('Review Trycord SMP notice placement on the updated homepage');
+    smpHomepage=smpHomepage.replace(anchor,'      '+smpMarkup+'\n'+anchor);
+  }
+  if (!smpHomepage.includes('/css/smp-announcement.css')) smpHomepage=smpHomepage.replace('</head>','<link rel="stylesheet" href="/css/smp-announcement.css">\n</head>');
+  fs.writeFileSync(homepage,smpHomepage);
+    fingerprintHomeAssets(path.join(DIST, homeFrom));
   fs.copyFileSync(path.join(DIST, homeFrom), path.join(DIST, 'index.html'));
   process.stdout.write(`  index.html <- ${homeFrom}\n`);
 
