@@ -93,8 +93,9 @@ async function withPageMeta(request, response) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const titleM = /<title>([\s\S]*?)<\/title>/i.exec(html);
   const descM = /<meta\s+name="description"\s+content="([^"]*)"/i.exec(html);
-  const title = titleM ? esc(titleM[1].trim()) : 'Trycord';
-  const image = origin + '/assets/trycord-assets/app/trycord-og-image.png';
+  const promo = path === '/' || path === '/welcome';
+  const title = promo ? 'Trycord | Your community. Your infrastructure.' : titleM ? esc(titleM[1].trim()) : 'Trycord';
+  const image = origin + (promo ? '/media/trycord-social-card.png' : '/assets/trycord-assets/app/trycord-og-image.png');
   const meta = [
     '<link rel="canonical" href="' + esc(url) + '">',
     '<meta property="og:url" content="' + esc(url) + '">',
@@ -106,11 +107,16 @@ async function withPageMeta(request, response) {
     '<meta name="twitter:title" content="' + title + '">',
     '<meta name="twitter:image" content="' + esc(image) + '">',
   ];
-  if (descM) {
-    meta.push('<meta property="og:description" content="' + esc(descM[1]) + '">');
-    meta.push('<meta name="twitter:description" content="' + esc(descM[1]) + '">');
+  if (descM || promo) {
+    const description = promo ? 'Chat · Voice · Activities · Free · Open-source · Self-hostable.' : descM[1];
+    meta.push('<meta property="og:description" content="' + esc(description) + '">');
+    meta.push('<meta name="twitter:description" content="' + esc(description) + '">');
   }
-  let head = html.replace('</head>', '  ' + meta.join('\n  ') + '\n</head>');
+  if (promo) meta.push('<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">');
+  // The intentionally authored static campaign document has a complete set.
+  // Do not append a second, conflicting preview for Discord crawlers.
+  const authoredPromo = (path === '/try' || path === '/try.html') && html.includes('property="og:title"');
+  let head = authoredPromo ? html : html.replace('</head>', '  ' + meta.join('\n  ') + '\n</head>');
   if (request.method === 'GET' && path === '/') {
     // Keep the visible disclosure in the footer and retain normal site layout.
     const footer = '<div class="wrap footer-bottom">';
@@ -215,10 +221,81 @@ function homepageAnalytics(url) {
   } });
 }
 
+const CODE = '[a-zA-Z0-9][a-zA-Z0-9-]{1,22}[a-zA-Z0-9]';
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+function codeFromPath(path) {
+  return new RegExp('^/invite/(' + CODE + ')/?$').exec(path)?.[1]?.toUpperCase() || null;
+}
+async function fetchMetadata(apiBase, code) {
+  try {
+    const r = await fetch(apiBase + '/api/invites/' + encodeURIComponent(code) + '/social', {
+      redirect: 'error', signal: AbortSignal.timeout(1500), headers: { Accept: 'application/json' },
+    });
+    if (!r.ok) return null;
+    // The destination is configured by the operator, not by the link or requester.
+    return await r.json();
+  } catch { return null; }
+}
+function injectInviteMeta(html, { origin, path, apiBase, code, info }) {
+  if (!/<\/head\s*>/i.test(html)) return html;
+  const valid = info && typeof info.name === 'string' && info.name.trim();
+  const title = valid ? 'Join ' + info.name.trim().slice(0,100) + ' on Trycord' : 'You’re invited to Trycord';
+  const count = valid && Number.isSafeInteger(info.memberCount) && info.memberCount >= 0
+    ? info.memberCount.toLocaleString('en-US') + (info.memberCount === 1 ? ' member' : ' members') : '';
+  const description = valid
+    ? [count, typeof info.description === 'string' ? info.description.trim().slice(0,240) : ''].filter(Boolean).join(' · ') || 'Join the community on Trycord.'
+    : 'Open the invitation in Trycord to see details and join.';
+  const media = apiBase + '/api/invites/' + encodeURIComponent(code) + '/social/';
+  const banner = valid && info.banner === true ? media + 'banner' : null;
+  const icon = valid && info.icon === true ? media + 'icon' : null;
+  const primary = banner || icon || origin + '/assets/trycord-assets/app/trycord-pwa-512.png';
+  const attrs = [
+    ['og:type','website'], ['og:site_name','Trycord'], ['og:title',title],
+    ['og:description',description], ...(valid ? [['og:url',origin+path]] : []), ['og:image',primary],
+    ['og:image:alt', banner ? 'Community banner' : icon ? 'Community icon' : 'Trycord'],
+    ...(banner && icon ? [['og:image',icon],['og:image:alt','Community icon']] : []),
+  ].map(([k,v])=>'<meta property="'+esc(k)+'" content="'+esc(v)+'">');
+  attrs.push(...[['twitter:card',banner?'summary_large_image':'summary'],['twitter:title',title],
+    ['twitter:description',description],['twitter:image',primary]].map(([k,v])=>'<meta name="'+esc(k)+'" content="'+esc(v)+'">'));
+  // Drop default OG/Twitter fields rather than sending two conflicting cards.
+  const clean = html.replace(/<meta\b[^>]*\b(?:property|name)\s*=\s*["'](?:og:|twitter:)[^"']*["'][^>]*>/gi,'')
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/i,()=>'<title>'+esc(title)+'</title>');
+  return clean.replace(/<\/head\s*>/i,()=>attrs.join('\n')+'\n</head>');
+}
+
+
+// This is an HTML metadata lookup only, never an API proxy. No cookies, auth,
+// user-selected host, redirect follow, or request query is forwarded.
+async function inviteShell(request, env, code) {
+  const url = new URL(request.url);
+  const page = await appShell(request, env, '/app/');
+  if (!page.ok || request.method !== 'GET') return page;
+  const upstream = 'https://api.trycord.dev';
+  const info = url.origin === 'https://trycord.dev' ? await fetchMetadata(upstream, code) : null;
+  const html = injectInviteMeta(await page.text(), {
+    origin: url.origin, path: url.pathname, apiBase: upstream, code, info,
+  });
+  const headers = new Headers(page.headers);
+  for (const k of ['content-length','content-encoding','etag']) headers.delete(k);
+  headers.set('Cache-Control', 'no-store');
+  headers.set('Referrer-Policy','no-referrer');
+  headers.set('X-Robots-Tag','noindex');
+  headers.set('Content-Type','text/html; charset=utf-8');
+  return new Response(html, {status:200, headers});
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const inviteCode = codeFromPath(path.startsWith('/app/') ? path.slice(4) : path);
+    if (inviteCode && ['GET','HEAD'].includes(request.method)) {
+      if (!path.startsWith('/app/')) return new Response(null, {status:302, headers: {
+        Location: new URL('/app' + path + url.search, url).href,
+        'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex',
+      }});
+      return inviteShell(request, env, inviteCode);
+    }
     if (path === HOME_ANALYTICS_FRAME) {
       // Only a same-origin embedded visit should run the tracker.
       if (url.origin !== 'https://trycord.dev' || request.method !== 'GET' ||

@@ -150,7 +150,10 @@ export function renderInvite(ctx) {
       ],
     }));
     Api.invitePreview(code).then((p) => {
-      if (p && (p.name || p.serverName || p.communityName)) {
+      const state = p?.invite?.state;
+      if (state && state !== 'valid') { showEnding('INVITE_' + state.toUpperCase()); return; }
+      if (p?.server?.name) title.textContent = 'Join ' + p.server.name + '.';
+      else if (p && (p.name || p.serverName || p.communityName)) {
         title.textContent = 'Join ' + (p.name || p.serverName || p.communityName) + '.';
       }
     }).catch((error) => {

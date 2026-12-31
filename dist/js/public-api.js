@@ -357,6 +357,9 @@
     assetUrl: assetUrl,
     instance: function () { return request('/api/instance', { auth: false }); },
     legal: function () { return request('/api/legal', { auth: false }); },
+    publishedPage: function (route) {
+      return request('/api/pages/published/' + encodeURIComponent(route), { auth: false, cache: 'no-store' });
+    },
     me: function () { return request('/api/users/me'); },
     servers: function (params) {
       var qs = new URLSearchParams();

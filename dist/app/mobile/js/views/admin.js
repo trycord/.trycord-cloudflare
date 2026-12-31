@@ -1,3 +1,7 @@
+import { mountAnnouncementManager } from '../../../packages/announcement-manager.js';
+import { request } from '../../../packages/api.js';
+import { blocksToSource, sourceToBlocks } from '../../../js/features/pageSource.js';
+import { pageOperatorPrompts } from '../../../js/features/pageOperatorPrompts.js';
 // The instance console on the phone.
 //
 // Every section the desk's console offers is answered here with the same API
@@ -47,7 +51,7 @@ async function observatoryCard(host) {
   // Cloudflare has a dedicated mobile entry. Self-hosted installations open
   // the responsive operator console at their desktop app mount.
   const href = /^\/app\/mobile\//.test(mounted) ? mounted : mounted.replace(/\/mobile\/admin\//, '/admin/');
-  const systemHref = path('/admin/system-monitor/');
+  const systemHref = path('/admin/system-monitor/').replace(/\/mobile\/admin\//, '/admin/');
   host.prepend(cardOf('Performance', [row({ title: 'System Monitor', sub: 'Entire host metrics and Trycord SMP', lead: el('span', { class: 'm-row__chevron' }, icon('activity', { size: 18 })), chevron: true, onClick: () => window.location.assign(systemHref) }), row({
     title: 'Observatory', sub: 'Live graphs, worker budgets and backend performance',
     lead: el('span', { class: 'm-row__chevron' }, icon('activity', { size: 18 })),
@@ -678,57 +682,11 @@ async function editSetting(entry) {
 }
 
 async function announcements(host) {
-  const list = el('div', { class: 'm-card' });
-  host.appendChild(list);
-  const paint = async () => {
-    list.replaceChildren(hold());
-    try {
-      const rows = items(await Api.allAnnouncements());
-      list.replaceChildren(...(rows.length
-        ? rows.map((announcement) => row({
-          lead: el('span', { class: 'm-row__chevron' }, icon('bell', { size: 16 })),
-          title: announcement.title || 'An announcement',
-          sub: announcement.body ? String(announcement.body).slice(0, 90) : '',
-          side: el('button', {
-            class: 'm-go m-go--quiet', type: 'button', 'aria-label': 'Delete ' + (announcement.title || ''),
-            onClick: async () => {
-              if (!(await confirm({ title: 'Delete this announcement?', text: 'Everyone stops seeing it at once.', confirmLabel: 'Delete', danger: true }))) return;
-              try {
-                await Api.deleteAnnouncement(announcement.id);
-                toast('Removed');
-                await paint();
-              } catch (error) { failed(error); }
-            },
-          }, 'Delete'),
-        }))
-        : [emptyState('bell', 'Nothing announced', 'An announcement reaches everyone who opens this instance.')]));
-    } catch (error) {
-      list.replaceChildren(failure(error, paint));
-    }
-  };
-  await paint();
-
-  const title = el('input', { class: 'm-input', type: 'text', placeholder: 'What it says at a glance', 'aria-label': 'Announcement title' });
-  const body = el('textarea', { class: 'm-area', rows: '3', placeholder: 'The words everyone reads', 'aria-label': 'Announcement body' });
-  const post = el('button', { class: 'm-go m-go--block', type: 'button' }, 'Announce it');
-  post.addEventListener('click', async () => {
-    if (!title.value.trim()) {
-      toast('A title first.', { type: 'danger' });
-      return;
-    }
-    post.disabled = true;
-    try {
-      await Api.createAnnouncement({ title: title.value.trim(), body: body.value.trim() });
-      title.value = '';
-      body.value = '';
-      toast('Announced');
-      await paint();
-    } catch (error) {
-      failed(error);
-      post.disabled = false;
-    }
-  });
-  host.appendChild(cardOf('Write one', [field('Title', title), field('The words', body), post]));
+  await mountAnnouncementManager(host, {
+    all: Api.allAnnouncements,
+    capabilities: () => request('GET','/api/announcements/capabilities'),
+    create: Api.createAnnouncement, update: Api.updateAnnouncement, remove: Api.deleteAnnouncement,
+  }, { allowLegacy: true });
 }
 
 async function incidents(host) {
@@ -877,7 +835,7 @@ async function pages(host) {
           title: entry.title || entry.route,
           sub: entry.route + (entry.publishedAt ? ' · published ' + when(entry.publishedAt) : ' · draft'),
           chevron: true,
-          onClick: () => pageEditor(host, entry.route, paint),
+          onClick: () => pageEditor(host, entry.route),
         }))
         : [emptyState('file-text', 'No public pages', 'The pages this instance serves appear here.')]));
     } catch (error) {
@@ -887,53 +845,114 @@ async function pages(host) {
   await paint();
 }
 
-async function pageEditor(host, route, back) {
+async function pageEditor(host, route) {
   clear(host);
   host.appendChild(hold());
-  const current = await Api.adminPage(route);
+  let current;
+  try { current = await Api.adminPage(route); }
+  catch (error) { clear(host); host.appendChild(failure(error, () => pageEditor(host, route))); return; }
   clear(host);
-  host.appendChild(el('button', { class: 'm-go m-go--quiet', type: 'button', onClick: () => back() }, 'Back to the pages'));
+  host.appendChild(el('button', { class: 'm-go m-go--quiet', type: 'button', onClick: () => { clear(host); void pages(host); } }, 'Back to the pages'));
   host.appendChild(cardOf('/' + route, [
-    fact('State', current.publishedAt ? 'published' : 'draft'),
+    fact('State', current.status === 'PUBLISHED' ? 'published' : 'draft'),
     fact('Legal page', current.legal ? 'yes — publishing asks for the route' : 'no'),
   ]));
-  const body = el('textarea', { class: 'm-area', rows: '10', 'aria-label': 'The page body' }, current.body || current.draft || '');
-  host.appendChild(cardOf('The body', [field('HTML', body)]));
-
+  const title = el('input', { class: 'm-input', type: 'text', 'aria-label': 'Page title' });
+  title.value = current.title;
+  const body = el('textarea', { class: 'm-area', rows: '10', 'aria-label': 'The page body' });
+  body.value = blocksToSource(current.draft?.length ? current.draft : current.published || []);
+  let savedSource = body.value;
+  host.appendChild(cardOf('The body', [field('Title', title), field('Page source', body)]));
+  const notice = el('p', { role: 'status' });
+  const addHtml = el('button', {class:'m-go m-go--quiet',type:'button'}, 'Add Custom HTML');
+  const preview = el('button', {class:'m-go m-go--quiet',type:'button'}, 'Preview draft');
+  const rendered = el('div', {'aria-label':'Rendered draft preview'});
+  addHtml.addEventListener('click', () => {
+    body.value = [body.value.trimEnd(), blocksToSource([{type:'custom-html', html:'<section class="card"><h2>Section title</h2><p>Write your content here.</p></section>',css:'.card{padding:16px;border:1px solid var(--tc-border);border-radius:var(--tc-radius-lg);background:var(--tc-surface)}',height:480}])].filter(Boolean).join('\n\n');
+    body.focus(); queuePreview();
+  });
   const save = el('button', { class: 'm-go', type: 'button' }, 'Save the draft');
-  save.addEventListener('click', async () => {
-    save.disabled = true;
+  const publish = el('button', { class: 'm-go m-go--block', type: 'button' }, 'Publish draft');
+  let busy = false;
+
+  function parse() {
+    const parsed = sourceToBlocks(body.value);
+    if (!title.value.trim() || !parsed.blocks.length || parsed.errors.length) {
+      throw new Error(parsed.errors.map(error => error.message || String(error)).join(' ') || 'Enter a title and valid page content.');
+    }
+    return parsed.blocks;
+  }
+  async function checkCurrent() {
+    const fresh = await Api.adminPage(route);
+    if (fresh.draftAt !== current.draftAt || fresh.title !== current.title || JSON.stringify(fresh.draft) !== JSON.stringify(current.draft)) {
+      throw new Error('Someone changed the draft. Copy your edits and reopen the saved version.');
+    }
+  }
+  async function saveDraft(blocks) {
+    await checkCurrent();
+    current = await Api.savePageDraft(route, { title: title.value.trim(), body: blocks });
+    title.value = current.title;
+    savedSource = body.value = blocksToSource(current.draft);
+  }
+  function working(value) {
+    busy = value;
+    save.disabled = publish.disabled = preview.disabled = addHtml.disabled = body.disabled = title.disabled = value;
+  }
+  function report(error) { notice.textContent = error.message || String(error); failed(error); }
+  let previewTimer, previewGeneration = 0;
+  async function renderPreview() {
+    const generation = ++previewGeneration;
     try {
-      await Api.savePageDraft(route, { body: body.value });
-      toast('Draft saved');
-      save.disabled = false;
-    } catch (error) { failed(error); save.disabled = false; }
+      const blocks = parse();
+      const result = await Api.savePageDraft(route, { preview:true,body:blocks });
+      if (generation !== previewGeneration || !host.isConnected || typeof result.html !== 'string') return;
+      const frame = el('iframe', { title:'Rendered page preview', sandbox:'', referrerpolicy:'no-referrer', width:'100%', height:'520' });
+      frame.srcdoc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; frame-src &apos;self&apos; about:"><style>body{font:1rem/1.6 system-ui;margin:.75rem;overflow-wrap:anywhere}iframe{border:0;max-width:100%}pre{white-space:pre-wrap}</style>' + result.html;
+      rendered.replaceChildren(frame);
+    } catch (error) {
+      if (generation === previewGeneration) rendered.replaceChildren(el('p',{role:'alert'},error.message || String(error)));
+    }
+  }
+  function queuePreview() {
+    clearTimeout(previewTimer); ++previewGeneration;
+    if (body.value.includes('custom-html')) previewTimer = setTimeout(() => { if (!busy && host.isConnected) void renderPreview(); }, 600);
+  }
+  body.addEventListener('input', queuePreview);
+  preview.addEventListener('click', () => { clearTimeout(previewTimer); void renderPreview(); });
+  save.addEventListener('click', async () => {
+    if (busy) return;
+    working(true); notice.textContent = '';
+    try {
+      await saveDraft(parse());
+      notice.textContent = 'Draft saved. The public page has not changed.';
+    } catch (error) { report(error); }
+    finally { working(false); }
   });
 
-  const publish = el('button', { class: 'm-go m-go--block', type: 'button' }, 'Publish');
   publish.addEventListener('click', async () => {
-    let confirmRoute = true;
-    if (current.legal) {
-      const typed = window.prompt('Type the route to confirm publishing: ' + route);
-      if (typed === null) return;
-      if (typed !== route) {
-        toast('The route did not match, so nothing was published', { type: 'danger' });
-        return;
-      }
-      confirmRoute = typed;
-    }
-    publish.disabled = true;
+    if (busy) return;
+    working(true); notice.textContent = '';
     try {
-      await Api.savePageDraft(route, { body: body.value });
-      await Api.publishPage(route, confirmRoute);
+      const blocks = parse();
+      if (current.legal && pageOperatorPrompts(blocks).length) throw new Error('Remove the remaining operator instructions before publishing.');
+      if (!(await confirm({ title: 'Publish /' + route + '?', text: 'Visitors will see this revision. The previous version stays in history.', confirmLabel: 'Publish' }))) return;
+      if (current.legal) {
+        const typed = window.prompt('Type the route to confirm publishing: ' + route);
+        if (typed === null) return;
+        if (typed.trim() !== route) throw new Error('The route did not match, so nothing was published.');
+      }
+      if (body.value !== savedSource || title.value.trim() !== current.title || !current.draft?.length) await saveDraft(blocks);
+      else await checkCurrent();
+      current = await Api.publishPage(route, route);
+      savedSource = body.value = blocksToSource(current.draft);
+      title.value = current.title;
+      notice.textContent = 'Published /' + route;
       toast('Published /' + route);
-      await back();
-    } catch (error) {
-      failed(error);
-      publish.disabled = false;
-    }
+    } catch (error) { report(error); }
+    finally { working(false); }
   });
-  host.appendChild(cardOf('What next', [save, publish]));
+  host.appendChild(cardOf('What next', [notice, addHtml, preview, rendered, save, publish]));
+  queuePreview();
 }
 
 const SECTIONS = {

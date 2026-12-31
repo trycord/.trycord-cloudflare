@@ -50,6 +50,8 @@ export const LIMITS = {
   quote: 4000,
   attribution: 200,
   code: 20000,
+  html: 24000,
+  css: 12000,
   language: 32,
   columns: 12,
   rows: 200,
@@ -199,6 +201,7 @@ const IMAGE = /^!\[((?:\\.|[^\]\\])*)\]\(((?:\\.|[^)\\])*)\)(?:\s+"([^"]*)")?\s*
 // image, so it is read to the last parenthesis rather than refused.
 const IMAGE_LOOSE = /^!\[((?:\\.|[^\]\\])*)\]\((.*)\)(?:\s+"([^"]*)")?\s*$/;
 const FENCE = /^(`{3,})\s*(.*)$/;
+const HTML_FENCE = /^(~{3,})custom-html(?:\s+(\d+))?\s*$/;
 const TABLE_ROW = /^\|.*$/;
 const CAPTION = /^:\s+(.*)$/;
 const MARKDOWN_LINK = /\[([^\]]*)\]\(([^)]*)\)/g;
@@ -421,6 +424,25 @@ export function sourceToBlocks(text) {
     const trimmed = line.trim();
     if (!trimmed) { flush(); continue; }
 
+    const custom = HTML_FENCE.exec(trimmed);
+    if (custom) {
+      flush();
+      const marker = custom[1];
+      const height = custom[2] ? Number(custom[2]) : 480;
+      const html = [], css = [];
+      let inCss = false, closed = false;
+      for (++index; index < lines.length; index += 1) {
+        const next = lines[index];
+        if (next.trim() === marker) { closed = true; break; }
+        if (!inCss && next.trim() === marker + 'css') { inCss = true; continue; }
+        (inCss ? css : html).push(next);
+      }
+      if (!closed) errors.push({line:number, message:'Custom HTML needs a closing ' + marker + ' fence'});
+      else if (!html.join('\n').trim() || html.join('\n').length > LIMITS.html || css.join('\n').length > LIMITS.css || height < 160 || height > 1600) {
+        errors.push({line:number, message:'Custom HTML needs source (up to 24000 characters), CSS up to 12000 characters, and a height from 160 to 1600'});
+      } else blocks.push({type:'custom-html', html:html.join('\n'), css:css.join('\n'), height});
+      continue;
+    }
     const fence = FENCE.exec(trimmed);
     if (fence) {
       flush();
@@ -606,6 +628,11 @@ export function blockToSource(block) {
       if (block.attribution) lines.push('> -- ' + escapeValue(block.attribution));
       return lines.join('\n');
     }
+    case 'custom-html': {
+      const html = String(block.html || ''), css = String(block.css || '');
+      const fence = '~'.repeat(Math.max(3, longestRun(html + css, '~') + 1));
+      return fence + 'custom-html ' + (block.height || 480) + '\n' + html + '\n' + fence + 'css\n' + (css ? css + '\n' : '') + fence;
+    }
     case 'code': {
       const text = String(block.text || '');
       const fence = '`'.repeat(Math.max(3, longestRun(text, '`') + 1));
@@ -728,6 +755,11 @@ export function blockErrors(blocks) {
         }
         break;
       }
+      case 'custom-html':
+        if (typeof block.html !== 'string' || !block.html.trim() || block.html.length > LIMITS.html) message = 'Custom HTML needs source up to 24000 characters';
+        else if (typeof block.css !== 'string' || block.css.length > LIMITS.css) message = 'Custom HTML CSS may be at most 12000 characters';
+        else if (!Number.isInteger(block.height) || block.height < 160 || block.height > 1600) message = 'Custom HTML height must be between 160 and 1600 pixels';
+        break;
       case 'code': {
         if (text.length > LIMITS.code) {
           message = 'a code block may be at most ' + LIMITS.code + ' characters';

@@ -492,7 +492,7 @@
 }
 
 </style>
-  <style data-home-style="site.405688a27651.css">
+  <style data-home-style="site.e6d36f7ab213.css">
 /* Trycord's public site — drawn from the ground up on the shared tokens.
  * An editorial product site: large type, calm surfaces, one ember accent, and
  * the interface itself as the proof. No old layout or decoration carried over. */
@@ -1334,6 +1334,29 @@ button { cursor: pointer; }
   .login-legal input[type="checkbox"] { appearance: auto; background: none; }
 }
 
+/* Passive, independently sandboxed custom page blocks. */
+.page-custom-html{display:block;width:100%;max-width:100%;border:0;border-radius:var(--tc-radius-lg,14px);margin-block:1rem;background:transparent}
+
+/* A custom block chooses its own reading measure inside its sandbox. Do not
+   constrain the entire iframe to a native policy paragraph's narrow column. */
+.legal-page .legal-article:has(> .page-custom-html) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  justify-self: center;
+}
+.legal-page .legal-article:has(> .page-custom-html) > :not(.page-custom-html) {
+  max-width: 72ch;
+  margin-inline: auto;
+}
+.legal-page .legal-sidebar[hidden] + .legal-article:has(> .page-custom-html) {
+  grid-column: 1 / -1;
+}
+.utility-page > .page-custom-html {
+  width: min(calc(100% - 32px), 1280px);
+  margin-inline: auto;
+}
+
 </style>
   <style data-home-style="ember-docs.db7c80984c8c.css">
 /* Trycord public Ember design. Shared by the showcase and written guides. */
@@ -1992,7 +2015,7 @@ button { cursor: pointer; }
 
 </style>
   <script src="/js/theme.73a715b76a02.js"></script>
-  <style data-home-style="public-ground.7c71d3c966d4.css">
+  <style data-home-style="public-ground.bac38e390108.css">
 /* Public identity: a graphite canvas, a warm paper alternative, and one Ember
    accent. Shared markup, app behavior, and instance policy data stay outside. */
 :root {
@@ -2502,6 +2525,9 @@ body {
   [data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { font-size: .82rem; gap: .35rem; }
 }
 
+/* Effective-date metadata is not an operator form field. */
+.legal-article .op-field[data-op="effective-date"] { display: inline; padding: 0; border: 0; background: transparent; color: inherit; }
+
 </style>
   <style data-home-style="home-announcements.4a0f1e8276a6.css">
 /* Floating Emberglass notices. Fixed positioning never changes app geometry. */
@@ -2535,7 +2561,7 @@ body {
 @media(forced-colors:active){.tc-system-banner{border:1px solid CanvasText;background:Canvas;color:CanvasText;backdrop-filter:none}.tc-announcement-copy strong{color:CanvasText}}
 
 </style>
-<style data-home-style="smp-announcement.51ac7e6bec8c.css">
+  <style data-home-style="smp-announcement.51ac7e6bec8c.css">
 /* Community news belongs beneath the main invitation, not in the live announcement overlay. */
 [data-home-experience] .smp-news {
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .75rem;
@@ -2773,7 +2799,7 @@ body {
       <header><h2 id="privacy-title">Who runs your chat?</h2></header>
       <dl class="workbench-list">
         <div><dt>Your account belongs to an instance</dt><dd>An invite takes you to the instance that issued it. Accounts don’t automatically carry over to another independent instance, so check who runs it and read its rules before signing up. <a href="/docs#getting-started">How invites and accounts work</a>.</dd></div>
-        <div><dt>There’s a way to challenge a decision</dt><dd>Instance staff can review reports, issue warnings, suspend accounts for a set time or ban them. If a suspension or ban keeps you from signing in, use the action ID in your notice to submit an appeal. <a href="/app/support/tickets" data-app-link="support/tickets">Open moderation appeals</a>.</dd></div>
+        <div><dt>There’s a way to challenge a decision</dt><dd>Instance staff can review reports, issue warnings, suspend accounts for a set time or ban them. If a suspension or ban keeps you from signing in, use the action ID in your notice to submit an appeal. <a href="/app/support/tickets#support-appeals" data-app-link="support/tickets#support-appeals">Open moderation appeals</a>.</dd></div>
         <div><dt>Self-hosted doesn’t mean everything is encrypted</dt><dd>Check the conversation before relying on end-to-end encryption. Where it’s enabled, it protects message contents, not all account and operational data. Whoever runs the instance is still responsible for access, retention and backups. <a href="/docs#privacy-and-data">Check the privacy guide</a>.</dd></div>
       </dl>
     </section>
@@ -2846,9 +2872,9 @@ body {
     </div>
   </footer>
 
-  <script src="/js/public-api.24bc332ffae3.js"></script>
+  <script src="/js/public-api.03049d9c9be3.js"></script>
   <script type="module" src="/js/home-announcements.80f799791fd6.js"></script>
-  <script src="/js/site.cbec5df9877d.js"></script>
+  <script src="/js/site.6efba9b9f62e.js"></script>
   <script defer src="/js/live-demos.f762953c841a.js"></script>
   <script defer src="/js/public-tour.5eafa75849d8.js"></script>
 </body>

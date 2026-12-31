@@ -506,3 +506,6 @@ body {
   [data-home-experience] .zero-home-grid .workbench-paths .ember-door { padding-inline: .5rem; }
   [data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { font-size: .82rem; gap: .35rem; }
 }
+
+/* Effective-date metadata is not an operator form field. */
+.legal-article .op-field[data-op="effective-date"] { display: inline; padding: 0; border: 0; background: transparent; color: inherit; }

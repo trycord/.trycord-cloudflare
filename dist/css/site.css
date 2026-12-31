@@ -838,3 +838,26 @@ button { cursor: pointer; }
 @media (forced-colors: active) {
   .login-legal input[type="checkbox"] { appearance: auto; background: none; }
 }
+
+/* Passive, independently sandboxed custom page blocks. */
+.page-custom-html{display:block;width:100%;max-width:100%;border:0;border-radius:var(--tc-radius-lg,14px);margin-block:1rem;background:transparent}
+
+/* A custom block chooses its own reading measure inside its sandbox. Do not
+   constrain the entire iframe to a native policy paragraph's narrow column. */
+.legal-page .legal-article:has(> .page-custom-html) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  justify-self: center;
+}
+.legal-page .legal-article:has(> .page-custom-html) > :not(.page-custom-html) {
+  max-width: 72ch;
+  margin-inline: auto;
+}
+.legal-page .legal-sidebar[hidden] + .legal-article:has(> .page-custom-html) {
+  grid-column: 1 / -1;
+}
+.utility-page > .page-custom-html {
+  width: min(calc(100% - 32px), 1280px);
+  margin-inline: auto;
+}

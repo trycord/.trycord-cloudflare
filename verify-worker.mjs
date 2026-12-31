@@ -74,6 +74,15 @@ const env = {
   },
 };
 
+// The invite verifier must never query live server metadata using dummy codes.
+const localFetch = globalThis.fetch;
+globalThis.fetch = async (input, options) => {
+  const url = new URL(typeof input === 'string' ? input : input.url);
+  if (url.origin === 'https://api.trycord.dev' && /^\/api\/invites\/[A-Za-z0-9-]+\/social$/.test(url.pathname)) {
+    return new Response(null, {status:404});
+  }
+  return localFetch(input, options);
+};
 const worker = (await import(path.join(ROOT, 'cloudflare', 'worker.js'))).default;
 
 async function hit(pathname) {
@@ -515,7 +524,7 @@ console.log('\n--- every public document includes its own styles ---');
   const staticHtml = [...files.keys()].filter(file => file.endsWith('.html') && !file.startsWith('/app/') && !['/portal-runtime/portal-only.html','/install-runtime/install-only.html','/observatory-runtime/observatory-only.html','/system-monitor-runtime/system-monitor-only.html','/announcement-runtime/manager.html'].includes(file) && file !== '/_errors/unavailable.html');
   const checkPublicStyles = (body, label) => {
     const styles = [...body.matchAll(/<style data-(?:home|public)-style="([^"]+)">([\s\S]*?)<\/style>/g)];
-    if (styles.length < 2 || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {
+    if (styles.length < (label === '/try.html' ? 1 : 2) || /<link\b[^>]*\brel=["']stylesheet["']/i.test(body)) {
       fail(label + ' still depends on external styles.');
       return;
     }

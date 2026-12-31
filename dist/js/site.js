@@ -395,6 +395,7 @@
      It lives outside the page:begin/page:end markers on purpose: an
      administrator publishing replaces the marked region, and the contents list
      is generated after the browser has it, so publishing cannot lose it. */
+  function buildPageContents() {
   var toc = document.querySelector('.toc');
   var prose = document.querySelector('.prose');
   if (toc && prose) {
@@ -456,6 +457,69 @@
       }
     }
   }
+  }
+
+  // The static Cloudflare site has the shipped template, while the actual
+  // revision lives on its configured backend. Keep the fallback readable if
+  // the backend is offline or has not been upgraded. Never send credentials.
+  function readPublishedPage() {
+    var route = String(window.location.pathname || '').replace(/^\/+|\/+$/g, '').replace(/\.html$/i, '');
+    if (['terms', 'privacy', 'instances-terms', 'trust-and-safety', 'support', 'security'].indexOf(route) < 0 ||
+        !window.TrycordApi || typeof window.TrycordApi.publishedPage !== 'function' ||
+        typeof document.createTreeWalker !== 'function') return null;
+    var walker = document.createTreeWalker(document.body, 128); // SHOW_COMMENT
+    var begin, end, node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue.trim() === 'page:begin') begin = node;
+      if (node.nodeValue.trim() === 'page:end' && begin) { end = node; break; }
+    }
+    if (!begin || !end || begin.parentNode !== end.parentNode) return null;
+    return window.TrycordApi.apiBase().then(function (base) {
+      if (new URL(base).origin === window.location.origin) return null; // already server-rendered
+      return window.TrycordApi.publishedPage(route);
+    }).then(function (result) {
+      if (!result || typeof result.html !== 'string' || !result.html.trim()) return;
+      var template = document.createElement('template');
+      template.innerHTML = result.html;
+      // Defence in depth: only accept the renderer's inert document vocabulary.
+      var tags = /^(H[1-6]|P|UL|OL|LI|DIV|A|HR|FIGURE|IMG|BLOCKQUOTE|FOOTER|PRE|CODE|TABLE|CAPTION|THEAD|TBODY|TR|TH|TD|B|STRONG|I|EM|U|S|DEL|BR|SPAN|MARK|SUB|SUP|CITE|SPAN-LEFT|SPAN-RIGHT|SPAN-CENTER|SPAN-JUSTIFY)$/;
+      var attrs = /^(class|role|href|src|alt|width|loading|decoding|referrerpolicy|scope|rel|target|title|tabindex|style)$/;
+      var valid = Array.from(template.content.querySelectorAll('*')).every(function (element) {
+        if (element.tagName === 'IFRAME') {
+          var height = Number(element.getAttribute('height'));
+          return element.getAttribute('class') === 'page-custom-html' &&
+            element.getAttribute('title') === 'Custom HTML content' &&
+            element.getAttribute('width') === '100%' &&
+            Number.isInteger(height) && height >= 160 && height <= 1600 &&
+            element.getAttribute('sandbox') === 'allow-popups allow-popups-to-escape-sandbox' &&
+            element.getAttribute('referrerpolicy') === 'no-referrer' &&
+            (element.getAttribute('srcdoc') || '').startsWith(
+              '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; form-action \'none\'; base-uri \'none\'"><style>') &&
+            Array.from(element.attributes).every(function (attribute) {
+              return /^(class|title|width|height|sandbox|referrerpolicy|srcdoc)$/.test(attribute.name);
+            });
+        }
+        return tags.test(element.tagName) && Array.from(element.attributes).every(function (attribute) {
+          if (!attrs.test(attribute.name)) return false;
+          if (attribute.name === 'style') return /^color:(?:#[0-9a-f]{3,8}|[a-z]+)$/i.test(attribute.value);
+          if (attribute.name === 'tabindex') return attribute.value === '0';
+          if (attribute.name !== 'href' && attribute.name !== 'src') return true;
+          try {
+            var protocol = new URL(attribute.value, window.location.origin).protocol;
+            return protocol === 'https:' || protocol === 'http:' || (attribute.name === 'href' && protocol === 'mailto:');
+          } catch (_) { return false; }
+        });
+      });
+      if (!valid) return;
+      var range = document.createRange();
+      range.setStartAfter(begin); range.setEndBefore(end);
+      range.deleteContents();
+      range.insertNode(template.content);
+    }).catch(function () { /* shipped template remains readable */ });
+  }
+  var publishedPage = readPublishedPage();
+  if (publishedPage) publishedPage.then(buildPageContents);
+  else buildPageContents();
 
   var yearEl = document.querySelector('[data-year]');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());

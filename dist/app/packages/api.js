@@ -175,7 +175,9 @@ export async function request(method, path, options) {
     res = await fetch(url, { method, headers, body: payload, credentials: 'omit', signal: controller.signal });
   } catch (error) {
     clearTimeout(timer);
-    if (await maybeFailover()) return request(method, path, options);
+    // Never change instance or replay an ambiguous draft/publication write.
+    // The operator must remain on the instance whose document they opened.
+    if (!/^\/api\/admin\/pages(?:\/|$)/.test(path) && await maybeFailover()) return request(method, path, options);
     if (error && error.name === 'AbortError') {
       throw new ApiError('TIMEOUT', 'The server took too long to answer.', 0);
     }

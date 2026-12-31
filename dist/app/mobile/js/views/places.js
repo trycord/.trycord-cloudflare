@@ -26,6 +26,9 @@ export function renderInvite(ctx) {
     try {
       const preview = await Api.invitePreview(code);
       clear(host);
+      if (preview?.invite?.state && preview.invite.state !== 'valid') {
+        host.appendChild(emptyState('user-plus', 'Invitation unavailable', 'Ask the sender for a new invitation.')); return;
+      }
       const place = preview && (preview.server || preview);
       host.appendChild(emptyState('user-plus', place && place.name ? place.name : 'An invitation',
         'You were invited' + (place && place.name ? ' to ' + place.name : '') + '. The code rides this link.'));

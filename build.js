@@ -52,7 +52,9 @@ const CUSTOM_HTML_REF = 'fdae27eac1c28d967a915b3b8ae819741c18a97d';
 const SMP_HOMEPAGE_REF = 'ff7e0a100f680d59d7bed330a2f643d5c2f1525f';
 const SUPPORT_WORKSPACE_REF = '46f4c52afcd69cd0fd003128531d71c1df64c73e';
 const ADMIN_FEATURE_SWITCHES_REF = 'da68822452cacb6ee383c4ac44339e8ebb36ead3';
-const REF = process.env.TRYCORD_REF || DEPLOY_REF;
+// The integrated product now carries the invite implementation; do not replay legacy overlays.
+const INVITE_DEPLOY_REF = '576a256bda2fce6d44b8f6a9e6062110ddd08be6';
+const REF = process.env.TRYCORD_REF || INVITE_DEPLOY_REF;
 const AUTH_STYLE_REF = '9755509bb19d2d439e6fd9335ad594fe631dc5ba';
 const AUTH_MOTION_REF = '001e10e001634de1939a3dfbf5ceef32013ba68c';
 const STARTUP_REF = '5a84c8011daadb2198ce3f0b4e8d3a28b08ad29b';
@@ -620,9 +622,11 @@ function build() {
   const homepage = path.join(DIST, homeFrom);
   const originalHome = fs.readFileSync(homepage, 'utf8');
   if (!originalHome.includes('<header class="site-header">') || !originalHome.includes('/js/public-api.js') || !originalHome.includes('</head>')) throw new Error('Review announcement banner insertion for the changed homepage.');
-  fs.writeFileSync(homepage, originalHome.replace('</head>', '  <link rel="stylesheet" href="/css/home-announcements.css">\n</head>')
-    .replace('<header class="site-header">', '<section id="public-announcements" aria-label="Public announcements" hidden></section>\n  <header class="site-header">')
-    .replace('<script src="/js/public-api.js"></script>', '<script src="/js/public-api.js"></script>\n  <script type="module" src="/js/home-announcements.js"></script>'));
+  let announcementHome = originalHome;
+  if (!announcementHome.includes('/css/home-announcements.css')) announcementHome = announcementHome.replace('</head>', '  <link rel="stylesheet" href="/css/home-announcements.css">\n</head>');
+  if (!announcementHome.includes('id="public-announcements"')) announcementHome = announcementHome.replace('<header class="site-header">', '<section id="public-announcements" aria-label="Public announcements" hidden></section>\n  <header class="site-header">');
+  if (!announcementHome.includes('/js/home-announcements.js')) announcementHome = announcementHome.replace('<script src="/js/public-api.js"></script>', '<script src="/js/public-api.js"></script>\n  <script type="module" src="/js/home-announcements.js"></script>');
+  fs.writeFileSync(homepage, announcementHome);
   // The announcement markup and stylesheet are assets of the exact reviewed product commit.
   ensurePinnedCommit(SMP_HOMEPAGE_REF);
   const smpSource = execFileSync('git', ['-C', SRC, 'show', SMP_HOMEPAGE_REF + ':public/home.html'], {encoding:'utf8'});
@@ -780,7 +784,7 @@ fs.rmSync(DIST, { recursive: true, force: true });
 const head = fetchSource();
 try {
   build();
-  if (REF === DEPLOY_REF || REF === COMPATIBLE_REF) {
+  if (REF === DEPLOY_REF || REF === COMPATIBLE_REF || REF === INVITE_DEPLOY_REF) {
     const retained = protectRollout(ROOT);
     process.stdout.write('retained ' + retained + ' chunks for open tabs\n');
   }
@@ -808,10 +812,18 @@ try {
   const overlay = fs.readFileSync(mobileOverlay);
   const currentMobile = fs.readFileSync(mobileAdmin);
   const hashMobile = require('node:crypto').createHash('sha256').update(currentMobile).digest('hex');
-  if (hashMobile !== baseline && !currentMobile.equals(overlay)) {
-    throw new Error('Review the mobile admin Observatory link against the changed mobile module before deployment.');
+  if (REF === INVITE_DEPLOY_REF) {
+    // The pinned integrated source now includes native Observatory and System
+    // Monitor links and the newer announcement manager. Do not overwrite it
+    // with the older overlay (that would remove working functionality).
+    const integratedHash = 'e099c0d3f439fa0deb8b8686970468b9bf409f1bc2c980209dd151bacf6595df';
+    if (hashMobile !== integratedHash) throw new Error('Review the integrated mobile operator module.');
+  } else {
+    if (hashMobile !== baseline && !currentMobile.equals(overlay)) {
+      throw new Error('Review the mobile admin Observatory link against the changed mobile module before deployment.');
+    }
+    fs.writeFileSync(mobileAdmin, overlay);
   }
-  fs.writeFileSync(mobileAdmin, overlay);
   fs.cpSync(path.join(ROOT, 'announcement-runtime'), path.join(DIST, 'announcement-runtime'), { recursive: true });
   // Deliver the small floating material with the app document itself so a
   // blocked or slow stylesheet request cannot turn it back into a solid bar.

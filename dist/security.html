@@ -1334,6 +1334,29 @@ button { cursor: pointer; }
   .login-legal input[type="checkbox"] { appearance: auto; background: none; }
 }
 
+/* Passive, independently sandboxed custom page blocks. */
+.page-custom-html{display:block;width:100%;max-width:100%;border:0;border-radius:var(--tc-radius-lg,14px);margin-block:1rem;background:transparent}
+
+/* A custom block chooses its own reading measure inside its sandbox. Do not
+   constrain the entire iframe to a native policy paragraph's narrow column. */
+.legal-page .legal-article:has(> .page-custom-html) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  justify-self: center;
+}
+.legal-page .legal-article:has(> .page-custom-html) > :not(.page-custom-html) {
+  max-width: 72ch;
+  margin-inline: auto;
+}
+.legal-page .legal-sidebar[hidden] + .legal-article:has(> .page-custom-html) {
+  grid-column: 1 / -1;
+}
+.utility-page > .page-custom-html {
+  width: min(calc(100% - 32px), 1280px);
+  margin-inline: auto;
+}
+
 </style>
   <style data-public-style="ember-docs.css">
 /* Trycord public Ember design. Shared by the showcase and written guides. */
@@ -2183,6 +2206,9 @@ body {
   [data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { font-size: .82rem; gap: .35rem; }
 }
 
+/* Effective-date metadata is not an operator form field. */
+.legal-article .op-field[data-op="effective-date"] { display: inline; padding: 0; border: 0; background: transparent; color: inherit; }
+
 </style>
 </head>
 <body class="ember-legal">
@@ -2304,18 +2330,6 @@ body {
         </details>
         <article class="prose legal-article">
           <!-- page:begin -->
-          <div class="draft-note" role="note">
-            <strong>Legal review required before publication.</strong> This
-            document comes from the Trycord project as a starting point for an
-            instance. It is not legal advice, and nobody has reviewed it for the
-            instance serving it. These instance-specific details can only
-            come from whoever runs the service: a security contact for the
-            instance, and the disclosure terms the operator commits to. Fill
-            them in, and have a qualified lawyer read the result, before
-            presenting this document as binding.
-            The contact points in these documents are the project's own. If you run your own
-            instance, replace them with yours before you publish them.
-          </div>
           <p class="small muted">
             <strong>Version:</strong> <code>1.0</code> &middot;
             <strong>Template last revised:</strong> <code>2026-09-20</code> &middot;

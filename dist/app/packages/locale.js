@@ -30,8 +30,13 @@ const state = {
 };
 
 const listeners = new Set();
+let revision = 0;
+let pending = 0;
+export const localeRevision = () => revision;
 
 function notify() {
+  revision++;
+  if (typeof document !== 'undefined') document.documentElement.lang = currentLocale();
   for (const handler of Array.from(listeners)) {
     try { handler(state.locale, state.source); } catch { /* a listener must not break the locale */ }
   }
@@ -82,7 +87,9 @@ export function onLocaleChange(handler) {
 // answering with. A signed-in reader gets their own preference; a reader who
 // is not signed in gets the instance's.
 export async function loadLocale(serverId) {
+  const request = ++pending;
   const answer = await Api.localisation(serverId);
+  if (request !== pending) return state;
   state.locale = (answer && answer.locale) || 'en';
   state.source = (answer && answer.source) || 'fallback';
   state.pack = (answer && answer.pack) || null;
@@ -90,6 +97,12 @@ export async function loadLocale(serverId) {
   state.locales = Array.isArray(answer && answer.locales) ? answer.locales : [];
   notify();
   return state;
+}
+
+export function resetLocale() {
+  pending++;
+  Object.assign(state, { locale: 'en', source: 'fallback', strings: {}, locales: [], pack: null });
+  notify();
 }
 
 // The reader's own preference: the locale they chose, or nothing when they

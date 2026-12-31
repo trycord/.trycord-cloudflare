@@ -26,7 +26,9 @@
   <!-- The stored theme, applied before the first paint. Shared with the
        desktop entry; the policy refuses inline script. -->
   <script src="../js/theme-bootstrap.js"></script>
+  <link rel="stylesheet" href="../packages/announcement-surfaces.css">
 <script defer src="/observatory-runtime/admin-entry.js"></script>
+<script defer src="/system-monitor-runtime/admin-entry.js"></script>
 <style data-announcement-style>
 /* Floating Emberglass notices. Fixed positioning never changes app geometry. */
 .tc-system-banners[hidden],#public-announcements[hidden]{display:none!important}
@@ -84,7 +86,6 @@
 
 </style>
 <script type="module" src="/announcement-runtime/app-entry.f130dbd6b21b.js"></script>
-<script defer src="/system-monitor-runtime/admin-entry.js"></script>
 </head>
 <body>
   <!-- One mount point. The whole interface is built by js/main.js. -->

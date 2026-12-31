@@ -12,7 +12,7 @@ import {
 } from './kit.js';
 import { State } from '../../../packages/store.js';
 import { request } from '../../../packages/api.js';
-import { path, publicPath } from '../../../packages/nav.js';
+import { BASE, path, publicPath } from '../../../packages/nav.js';
 import { renderPlaces } from './places.js';
 
 const V1 = '/api/v1';
@@ -525,7 +525,12 @@ function docLink(label) {
 
 export function renderSupport() {
   const instance = State.instance || {};
+  const supportDesk = BASE.replace(/\/mobile$/, '') + '/home/support/tickets';
   const actions = [
+    el('a', { class: 'm-go m-go--block', href: supportDesk + '#support-ticket-new' }, 'Open a support ticket'),
+    el('a', { class: 'm-go m-go--block', href: supportDesk + '#support-ticket-history' }, 'Your support tickets'),
+    el('a', { class: 'm-go m-go--block', href: supportDesk + '#support-appeal-new' }, 'Submit a moderation appeal'),
+    el('a', { class: 'm-go m-go--block', href: supportDesk + '#support-appeal-history' }, 'Your appeal history'),
     docLink(PAPERS.support),
     instance.supportUrl
       ? el('a', { class: 'm-go m-go--block', href: instance.supportUrl }, 'Contact the operators')

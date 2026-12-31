@@ -669,3 +669,5 @@ svg { flex: none; }
 }
 .m-dm-full-chat .m-msg--own .m-msg__reactions { justify-content: flex-end; }
 .m-dm-full-chat .m-msg__file { max-width: 100%; }
+
+.m-chrome--raw .tc-system-banners {display:none!important}

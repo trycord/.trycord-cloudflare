@@ -42,9 +42,11 @@
     } else if (categoryList.querySelector('a[data-observatory-native-quick]')) oldQuick?.remove();
     // Diagnostics is rendered by the desktop tool index only for platform
     // administrators. Never make this a generic public navigation link.
-    const diagnostic = root?.querySelector('nav[aria-label="Administration sections"] a[aria-label="Diagnostics"]');
+    const diagnostic = Array.from(root?.querySelectorAll('nav[aria-label="Administration sections"] a') || []).find(link => link.getAttribute('aria-label') === 'Diagnostics' || link.querySelector('strong')?.textContent?.trim() === 'Diagnostics');
     const sibling = diagnostic?.closest('li');
-    if (!sibling || !sibling.parentElement) oldTool?.remove();
+    const native = root?.querySelector('a[data-observatory-native="true"]');
+    if (native) oldTool?.remove();
+    if (native || !sibling || !sibling.parentElement) oldTool?.remove();
     else if (oldTool?.parentElement !== sibling.parentElement) {
       oldTool?.remove();
       const item = sibling.cloneNode(true);

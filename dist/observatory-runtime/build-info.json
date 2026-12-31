@@ -2,7 +2,7 @@
   "productCommit": "c8020f93d8daeb0ecde86a6a0a390df846278d26",
   "scope": "Observatory admin only; bounded local CPU stress lab and staged Trycord performance boost",
   "sha256": {
-    "admin-entry.js": "86e30cc978ec79323010ed9c40c61aee03be813cba107dd125c310b8ce4fa658",
+    "admin-entry.js": "a2ba2fdb6758555187f2e0e77f3cb78aa74e12416409cb4135264d20cef860be",
     "assets/observatory-only-BxmEb34P.css": "857854857cd8949e6f76515c0d5b108c60c442a19b5d179fd0fecefd494418f4",
     "assets/observatory-only-C6bI5LFm.js": "af1cca3f519734ff97edeac49e57861b1170b76dc5181b05994056af41b50192",
     "assets/observatory-only-CKI352ho.css": "eb804a3aba7a26b8c1f7e1b7c750119f24c76f457ba357b08ccc661df19c0dc3",
@@ -16,5 +16,5 @@
     "module-inventory.json": "2e68cb27ae65289184edbd80a3ab9f03732bab8cd36bb209a33e1d8d83cf9763",
     "observatory-only.html": "35658d32946e8b37074583f0181df444bd98a45328a24adc29a317def7f577c2"
   },
-  "navigationProductCommit": "d1f311548505f1d70585a50837f4597cd294ef89"
+  "navigationProductCommit": "4e4cfedd50dad9b8757ea779e8b7b780dd14aec2"
 }

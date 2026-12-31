@@ -1328,6 +1328,29 @@ button { cursor: pointer; }
   .login-legal input[type="checkbox"] { appearance: auto; background: none; }
 }
 
+/* Passive, independently sandboxed custom page blocks. */
+.page-custom-html{display:block;width:100%;max-width:100%;border:0;border-radius:var(--tc-radius-lg,14px);margin-block:1rem;background:transparent}
+
+/* A custom block chooses its own reading measure inside its sandbox. Do not
+   constrain the entire iframe to a native policy paragraph's narrow column. */
+.legal-page .legal-article:has(> .page-custom-html) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  justify-self: center;
+}
+.legal-page .legal-article:has(> .page-custom-html) > :not(.page-custom-html) {
+  max-width: 72ch;
+  margin-inline: auto;
+}
+.legal-page .legal-sidebar[hidden] + .legal-article:has(> .page-custom-html) {
+  grid-column: 1 / -1;
+}
+.utility-page > .page-custom-html {
+  width: min(calc(100% - 32px), 1280px);
+  margin-inline: auto;
+}
+
 </style>
   <style data-public-style="ember-docs.css">
 /* Trycord public Ember design. Shared by the showcase and written guides. */
@@ -2041,6 +2064,9 @@ body {
   [data-home-experience] .zero-home-grid .workbench-paths .ember-door { padding-inline: .5rem; }
   [data-home-experience] .zero-home-grid .workbench-paths .ember-door > span { font-size: .82rem; gap: .35rem; }
 }
+
+/* Effective-date metadata is not an operator form field. */
+.legal-article .op-field[data-op="effective-date"] { display: inline; padding: 0; border: 0; background: transparent; color: inherit; }
 
 </style>
 </head>
