@@ -2579,6 +2579,93 @@ body {
 @media (max-width: 570px) { [data-home-experience] .smp-news { width:100%;margin-top:12px;padding:.7rem;gap:.55rem; } .smp-news-mark{width:32px;height:32px;} }
 
 </style>
+  <style data-home-style="new-year-countdown.f2b5626dd720.css">
+.tc-new-year[hidden], .tc-new-year [hidden] { display: none !important; }
+.tc-new-year {
+  isolation: isolate;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 1.15rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  margin: 1rem 0;
+  color: #fff3e9;
+  background: radial-gradient(ellipse at 100% 0%, #ff4d2433, transparent 70%), linear-gradient(116deg,#17181d,#262027);
+  border: 1px solid #ff82435e;
+  border-radius: 15px;
+  box-shadow: inset 0 1px #ffffff12, 0 8px 26px #100a0a26;
+}
+.tc-new-year::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle at 88% 18%,#ffb477 0 1px, transparent 2px),radial-gradient(circle at 72% 70%,#ffb47799 0 1px,transparent 2px),radial-gradient(circle at 96% 73%,#ffb477 0 1px,transparent 2px),radial-gradient(circle at 61% 21%,#ffb477aa 0 1px,transparent 2px);
+}
+.tc-new-year-kicker { color: #ffb477; font-size: .68rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.tc-new-year h2 { color: inherit; margin: .25rem 0; font-size: clamp(1.15rem, 3vw, 1.7rem); line-height: 1.15; letter-spacing: -.025em; }
+.tc-new-year p { color: #ded4d1; font-size: .8rem; margin: 0; line-height: 1.4; }
+.tc-new-year-clock { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .45rem; font-variant-numeric: tabular-nums; }
+.tc-new-year-clock > span { display: grid; justify-items: center; padding: .5rem .65rem; min-width: 3.2rem; box-sizing: border-box; background: #100e135c; border: 1px solid #ffffff20; border-radius: 9px; }
+.tc-new-year-clock strong { font-size: clamp(1.25rem,3vw,1.8rem); line-height: 1; font-weight: 700; }
+.tc-new-year-clock small { margin-top: .35rem; font-size: .61rem; color: #ded4d1; letter-spacing: .04em; }
+.tc-new-year[data-phase="celebrate"] { grid-template-columns: 1fr; background: radial-gradient(ellipse at 90% 30%, #ff4d2455, transparent 65%), #211c22; }
+@media (max-width: 570px) {
+  .tc-new-year { grid-template-columns: 1fr; gap: .9rem; }
+  .tc-new-year-clock { max-width: 18rem; }
+}
+@media (forced-colors: active) {
+  .tc-new-year, .tc-new-year-clock > span { border: 1px solid CanvasText; background: Canvas; color: CanvasText; box-shadow: none; }
+  .tc-new-year p, .tc-new-year-kicker, .tc-new-year-clock small { color: CanvasText; }
+}
+
+/* Quiet, contained digital fireworks: no sound, no full-screen flashes. */
+.tc-new-year-fireworks { display: none; }
+.tc-new-year[data-phase="celebrate"] .tc-new-year-fireworks {
+  display: block;
+  position: absolute;
+  inset: 0 0 0 44%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 26%);
+}
+.tc-new-year-fireworks i {
+  --spark: #ffb477;
+  --delay: 0s;
+  position: absolute;
+  top: 50%;
+  left: 30%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--spark);
+  box-shadow: 0 -43px var(--spark), 21px -37px var(--spark),
+    37px -21px var(--spark), 43px 0 var(--spark), 37px 21px var(--spark),
+    21px 37px var(--spark), 0 43px var(--spark), -21px 37px var(--spark),
+    -37px 21px var(--spark), -43px 0 var(--spark), -37px -21px var(--spark),
+    -21px -37px var(--spark);
+  animation: tc-new-year-burst 2.8s var(--delay) ease-out 3 both;
+}
+.tc-new-year-fireworks i:nth-child(2) { --spark:#ffe0a2; --delay:.7s; left:73%; top:34%; }
+.tc-new-year-fireworks i:nth-child(3) { --spark:#ff754c; --delay:1.35s; left:92%; top:74%; }
+@keyframes tc-new-year-burst {
+  0% { transform:scale(.06); opacity:0; }
+  19% { opacity:.9; }
+  63% { opacity:.64; }
+  100% { transform:scale(1.5); opacity:0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-new-year-fireworks i { animation:none; transform:scale(.8); opacity:.4; }
+}
+:root:is([data-visual-effects="minimal"], [data-visual-contrast="high"], [data-visual-motion="reduced"]) .tc-new-year-fireworks { display:none !important; }
+@media (forced-colors: active) { .tc-new-year-fireworks { display:none !important; } }
+
+</style>
 </head>
 <body class="workbench-page">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -2695,6 +2782,18 @@ body {
         <a class="ember-door" href="/app/" data-app-link><span>Try Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
         <a class="ember-door" href="/install"><span>Self-host Trycord <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       </div>
+      <aside class="tc-new-year" data-new-year-countdown hidden aria-label="Trycord New Year celebration">
+        <div class="tc-new-year-fireworks" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div><span class="tc-new-year-kicker">Trycord · New Year 2027</span>
+          <h2 data-new-year-title>Counting down to 2027</h2>
+          <p data-new-year-caption>Midnight in Bucharest · UTC+2</p>
+        </div>
+        <div class="tc-new-year-clock" data-new-year-clock role="timer" aria-live="off">
+          <span><strong data-new-year-hours>00</strong><small>Hours</small></span>
+          <span><strong data-new-year-minutes>00</strong><small>Minutes</small></span>
+          <span><strong data-new-year-seconds>00</strong><small>Seconds</small></span>
+        </div>
+      </aside>
       <aside class="smp-news" aria-label="Trycord SMP community news">
         <span class="smp-news-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m12 2.5 9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9M3 11l9 5 9-5"/></svg></span>
         <div><span class="smp-news-kicker">Community · Survival</span><h2>We now have a Minecraft server!</h2><p>Trycord SMP, a small community survival server. No pay-to-win.</p><p>Join in Minecraft: <code>smp.trycord.dev</code></p></div>
@@ -2877,5 +2976,6 @@ body {
   <script src="/js/site.6efba9b9f62e.js"></script>
   <script defer src="/js/live-demos.f762953c841a.js"></script>
   <script defer src="/js/public-tour.5eafa75849d8.js"></script>
+  <script type="module" src="/js/new-year-countdown.mjs"></script>
 </body>
 </html>
