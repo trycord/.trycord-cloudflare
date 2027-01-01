@@ -53,7 +53,7 @@ const SMP_HOMEPAGE_REF = 'ff7e0a100f680d59d7bed330a2f643d5c2f1525f';
 const SUPPORT_WORKSPACE_REF = '46f4c52afcd69cd0fd003128531d71c1df64c73e';
 const ADMIN_FEATURE_SWITCHES_REF = 'da68822452cacb6ee383c4ac44339e8ebb36ead3';
 // The integrated product now carries the invite implementation; do not replay legacy overlays.
-const INVITE_DEPLOY_REF = '522e8efd6a7603edde11ebf57abee22a330ee532';
+const INVITE_DEPLOY_REF = '410bd17702a6c3e7d07c24389b7e5a7240718621';
 const REF = process.env.TRYCORD_REF || INVITE_DEPLOY_REF;
 const AUTH_STYLE_REF = '9755509bb19d2d439e6fd9335ad594fe631dc5ba';
 const AUTH_MOTION_REF = '001e10e001634de1939a3dfbf5ceef32013ba68c';
