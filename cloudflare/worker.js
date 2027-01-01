@@ -355,6 +355,7 @@ export default {
       '/reset-password': '/app/reset-password',
       '/verify-email': '/app/verify-email',
       '/home': '/app/home',
+      '/home/activities': '/app/home/activities',
     };
     // A trailing slash is the same path: `/home/` is `/home`.
     const clean = path.replace(/\/+$/, '').replace(/\.html$/i, '');
